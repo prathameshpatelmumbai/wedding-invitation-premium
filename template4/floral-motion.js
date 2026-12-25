@@ -174,8 +174,18 @@
     }
     if (location.protocol === 'file:') return fallback();
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+    // An empty or discarded drawing buffer must expose the original artwork.
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: false });
     if (!gl) return fallback();
+    canvas.hidden = true;
+    let failed = false;
+    function useFallback() {
+      if (failed) return;
+      failed = true;
+      canvas.remove();
+      fallback();
+    }
+    canvas.addEventListener("webglcontextlost", useFallback, { once: true });
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -207,7 +217,12 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    try {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    } catch {
+      return useFallback();
+    }
+    if (gl.getError() !== gl.NO_ERROR) return useFallback();
     gl.uniform1f(gl.getUniformLocation(program, 'design'), design);
     gl.uniform1f(gl.getUniformLocation(program, 'side'), side);
     gl.uniform1f(gl.getUniformLocation(program, 'phase'), Math.random() * 6.28);
@@ -218,17 +233,18 @@
     image.after(canvas);
     let previous = 0;
     function tick(now) {
-      if (gl.isContextLost()) {
-        canvas.remove();
-        return fallback();
-      }
+      if (failed) return;
+      if (gl.isContextLost()) return useFallback();
       const hidden = motion.matches || (interior ? Number(layer.style.opacity) < 0.01 :
         image.closest('.t4-intro-overlay').classList.contains('curtains-parting'));
-      canvas.hidden = hidden;
-      if (!hidden && now - previous >= 16) {
+      if (hidden) {
+        canvas.hidden = true;
+      } else if (canvas.hidden || now - previous >= 16) {
         gl.uniform1f(clock, now / 1000);
         if (design === 5) gl.uniform1f(paint, Number(layer.dataset.paint ?? 1));
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (canvas.hidden && gl.getError() !== gl.NO_ERROR) return useFallback();
+        canvas.hidden = false;
         previous = now;
       }
       requestAnimationFrame(tick);
