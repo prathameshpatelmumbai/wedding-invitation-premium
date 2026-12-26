@@ -1177,7 +1177,27 @@ body {
   object-fit: cover;
 }
 
-/* Ceremony Details Meta Plaque */
+/* Cover the baked-in flourish with clean parchment from the same picture.
+   Match the image's cover geometry, including the crop on narrow phones. */
+#art-rings, #art-mandap {
+  container-type: size;
+  --event-art: url("assets/bg_mandap.webp");
+}
+#art-rings { --event-art: url("assets/bg_rings.webp"); }
+#art-rings::after, #art-mandap::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 56.5cqh);
+  height: max(100%, 176.9912cqw);
+  transform: translate(-50%, -58.75%);
+  background: var(--event-art) center top / 100% 100% no-repeat;
+  mask-image: linear-gradient(to bottom, transparent 42.75%, black 43.75%, black 48.75%, transparent 49.75%);
+  clip-path: inset(0 14% 0 14%);
+}
 /* The flourish occupies its own row, even with longer customized messages. */
 .t4-event-divider {
   flex: none;
@@ -1799,8 +1819,7 @@ body {
   }
 }
 .t4-art-layer img,
-.t4-floral-motion,
-.t4-parchment-patch {
+.t4-floral-motion {
   position: absolute;
   inset: 0;
   width: 100%;
