@@ -872,6 +872,31 @@
     mandap: document.getElementById('art-mandap'),
   };
 
+  // Replace the painted divider with a clean strip from the same parchment.
+  // The matching divider is placed in the event layout, where text can wrap.
+  for (const layer of [artLayers.rings, artLayers.mandap]) {
+    const image = layer.querySelector('img');
+    function coverDivider() {
+      const patch = document.createElement('canvas');
+      patch.className = 't4-parchment-patch';
+      patch.width = image.naturalWidth;
+      patch.height = image.naturalHeight;
+      const ctx = patch.getContext('2d');
+      ctx.drawImage(image, 130, 690, 644, 100, 130, 550, 644, 100);
+      ctx.globalCompositeOperation = 'destination-in';
+      const fade = ctx.createLinearGradient(0, 550, 0, 650);
+      fade.addColorStop(0, 'transparent');
+      fade.addColorStop(0.16, 'white');
+      fade.addColorStop(0.84, 'white');
+      fade.addColorStop(1, 'transparent');
+      ctx.fillStyle = fade;
+      ctx.fillRect(130, 550, 644, 100);
+      layer.append(patch);
+    }
+    if (image.naturalWidth) coverDivider();
+    else image.addEventListener('load', coverDivider, { once: true });
+  }
+
   const animateRing = createEngagementRing(artLayers.rings, ensureAudio);
   const paintingDuration = 4480;
   let paintingAudio;
@@ -983,6 +1008,8 @@
         }
         ${isWedding && ev.mangalashtak ? `<p class="t4-mangalashtak t4-z2">${escapeHtml(ev.mangalashtak)}</p>` : ''}
         ${ev.text ? `<p class="t4-body-text t4-z2">${escapeHtml(interpolateText(ev.text))}</p>` : ''}
+        ${zoneClass === 't4-zone-mandap' || zoneClass === 't4-zone-rings'
+          ? '<div class="t4-event-divider" aria-hidden="true"></div>' : ''}
         <div class="t4-meta-box t4-z4">
           ${formattedDate ? `<div class="t4-meta-row"><span class="t4-meta-label">दिनांक:</span><span>${escapeHtml(formattedDate)}${day ? ` (${escapeHtml(day)})` : ''}</span></div>` : ''}
           ${ev.time ? `<div class="t4-meta-row"><span class="t4-meta-label">${timeLabel}:</span><span>${escapeHtml(ev.time)}</span></div>` : ''}

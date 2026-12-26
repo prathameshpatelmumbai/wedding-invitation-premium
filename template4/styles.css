@@ -1178,6 +1178,26 @@ body {
 }
 
 /* Ceremony Details Meta Plaque */
+/* The flourish occupies its own row, even with longer customized messages. */
+.t4-event-divider {
+  flex: none;
+  width: 78%;
+  aspect-ratio: 644 / 78;
+  background: url("assets/bg_mandap.webp") center 37.7% / 140.37% auto no-repeat;
+  mask-image: radial-gradient(ellipse 62% 68% at center, black 64%, transparent 98%);
+}
+.t4-zone-rings .t4-event-divider {
+  background-image: url("assets/bg_rings.webp");
+}
+.t4-zone-rings > *,
+.t4-zone-mandap > * {
+  flex-shrink: 0;
+}
+.t4-zone-rings,
+.t4-zone-mandap {
+  transform-style: flat;
+}
+
 .t4-meta-box {
   width: 100%;
   padding: 0.42rem 0.65rem;
@@ -1779,7 +1799,8 @@ body {
   }
 }
 .t4-art-layer img,
-.t4-floral-motion {
+.t4-floral-motion,
+.t4-parchment-patch {
   position: absolute;
   inset: 0;
   width: 100%;
