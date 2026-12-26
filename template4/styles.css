@@ -1874,3 +1874,38 @@ body {
   pointer-events: none;
   mask-image: linear-gradient(to top, black calc(var(--wash-height, 0%) - 10%), transparent var(--wash-height, 0%));
 }
+/* Keep iOS chapter content in one compositing plane, including scrollable text. */
+.t4-flat-scenes .t4-stage,
+.t4-flat-scenes .t4-scenes-host {
+  perspective: none;
+}
+.t4-flat-scenes .t4-folio,
+.t4-flat-scenes .t4-scenes-host,
+.t4-flat-scenes .t4-scene,
+.t4-flat-scenes .t4-scene > div {
+  transform-style: flat;
+}
+.t4-flat-scenes .t4-folio,
+.t4-flat-scenes .t4-z1,
+.t4-flat-scenes .t4-z2,
+.t4-flat-scenes .t4-z3,
+.t4-flat-scenes .t4-z4 {
+  transform: none;
+  will-change: auto;
+}
+.t4-flat-scenes .t4-scene {
+  will-change: opacity;
+}
+.t4-flat-scenes .t4-stage {
+  height: 100%;
+  height: 100dvh;
+}
+.t4-flat-scenes .t4-bottom-nav {
+  bottom: max(0.9rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 640px) {
+  .t4-flat-scenes {
+    --folio-h: 100%;
+    --folio-h: 100dvh;
+  }
+}

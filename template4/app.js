@@ -1,6 +1,12 @@
 (() => {
   'use strict';
 
+  // iOS WebKit can misplace nested 3D layers when a filtered scene is composited.
+  const flatScenes = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    CSS.supports('-webkit-touch-callout', 'none');
+  document.documentElement.classList.toggle('t4-flat-scenes', flatScenes);
+
   const STORAGE_KEY = 'prathu_template4_royal_marathi_v1';
 
   // =========================================================================
@@ -1278,6 +1284,7 @@
     (e) => {
       if (!introFinished || isDrawerOpen || isModalOpen || e.touches.length !== 1) return;
       touching = true;
+      lastWheelTime = 0;
       touchStartY = e.touches[0].clientY;
       touchStartProgress = targetProgress;
     },
@@ -1295,10 +1302,14 @@
     { passive: true }
   );
 
-  window.addEventListener('touchend', () => {
+  function finishSwipe() {
+    if (!touching) return;
     touching = false;
     lastWheelTime = performance.now();
-  }, { passive: true });
+  }
+  window.addEventListener('touchend', finishSwipe, { passive: true });
+  window.addEventListener('touchcancel', finishSwipe, { passive: true });
+  window.addEventListener('blur', finishSwipe);
 
   window.addEventListener('keydown', (e) => {
     if (!introFinished || isDrawerOpen || isModalOpen) return;
@@ -1332,6 +1343,7 @@
     renderFxCanvas(tSec);
 
     // 3) Magnetic Scene Settle & Cinema Damping
+    if (flatScenes && touching && lastWheelTime > 0 && now - lastWheelTime > 650) finishSwipe();
     if (!touching && lastWheelTime > 0 && now - lastWheelTime > 280) {
       const snapped = Math.round(targetProgress);
       const diff = snapped - targetProgress;
@@ -1362,11 +1374,14 @@
     }
 
     // 4) Smooth 3D Interactive Pointer + Living Idle Breath Tilt on Royal Folio
-    const targetTiltY = pointerNormX * 3.8 + Math.sin(tSec * 0.55) * 1.1;
-    const targetTiltX = -pointerNormY * 3.2 + Math.cos(tSec * 0.48) * 0.9;
-    smoothTiltX += (targetTiltX - smoothTiltX) * (1 - Math.exp(-4.5 * dt));
-    smoothTiltY += (targetTiltY - smoothTiltY) * (1 - Math.exp(-4.5 * dt));
-    folioEl.style.transform = `rotateX(${smoothTiltX.toFixed(2)}deg) rotateY(${smoothTiltY.toFixed(2)}deg)`;
+    if (!flatScenes) {
+      const targetTiltY = pointerNormX * 3.8 + Math.sin(tSec * 0.55) * 1.1;
+      const targetTiltX = -pointerNormY * 3.2 + Math.cos(tSec * 0.48) * 0.9;
+      smoothTiltX += (targetTiltX - smoothTiltX) * (1 - Math.exp(-4.5 * dt));
+      smoothTiltY += (targetTiltY - smoothTiltY) * (1 - Math.exp(-4.5 * dt));
+      folioEl.style.transform = `rotateX(${smoothTiltX.toFixed(2)}deg) rotateY(${smoothTiltY.toFixed(2)}deg)`;
+
+    }
 
     // 5) Cross-Dissolve Uploaded Interior Artworks & Procedural Motion Overlays
     const clamped = Math.max(0, Math.min(scenes.length - 1, smoothProgress));
@@ -1419,6 +1434,12 @@
       }
 
       const vis = smoothstep(Math.max(0, 1 - absDist * 1.24));
+      if (flatScenes) {
+        el.style.opacity = vis.toFixed(3);
+        el.style.transform = absDist < 0.001 ? 'none' : 'translateY(' + (dist * 24).toFixed(1) + 'px)';
+        el.classList.toggle('is-active', absDist < 0.35);
+        continue;
+      }
       const rotX = -dist * 20; // Incoming sweeps forward from -20deg, outgoing tilts back +20deg
       const rotY = dist * 8 + Math.sin(tSec * 0.7 + i) * 1.2;
       const transZ = -absDist * 120 + Math.sin(tSec * 1.1 + i) * 4; // Floating 3D depth breath!
