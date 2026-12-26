@@ -1930,3 +1930,118 @@ body {
     --folio-h: 100dvh;
   }
 }
+/* Live ceremony schedule */
+#t4-live, .live-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+}
+#t4-live {
+  pointer-events: auto;
+  font: 600 1rem 'Cormorant Garamond', Georgia, serif;
+  color: #fff5e1;
+  border-color: #c8414a;
+  background: #510916ed;
+  box-shadow: 0 0 14px #b71f3870;
+  white-space: nowrap;
+}
+.live-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #ca1727;
+  box-shadow: 0 0 6px #dc273b80;
+}
+.t4-locked .t4-top-controls { z-index: 210; }
+.t4-locked .t4-scene-pill,
+.t4-locked .t4-control-actions { visibility: hidden; }
+@media (max-width: 640px) {
+  .t4-scene-pill { display: none; }
+  #t4-live { padding: 0.42rem 0.7rem; font-size: 0.92rem; }
+  .t4-control-actions { gap: 0.3rem; }
+  .t4-top-controls { gap: 0.3rem; }
+}
+@media (max-width: 365px) {
+  .t4-control-actions .t4-pill-btn { padding-inline: 0.42rem; font-size: 0.66rem; }
+}
+#shaadi-timer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 1rem;
+  background: transparent;
+  color: #5b3526;
+  overflow: hidden;
+}
+#shaadi-timer[open] { display: grid; place-items: center; }
+#shaadi-timer::backdrop { background: rgba(56, 8, 15, 0.18); }
+#shaadi-timer [hidden] { display: none; }
+.live-card {
+  position: relative;
+  width: min(100%, 22rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.55rem 1.15rem;
+  text-align: center;
+  border-radius: 1.8rem;
+  border: 2px solid #e0b677;
+  background: linear-gradient(145deg, #fffdf6, #fdf2e4);
+  box-shadow: 0 12px 30px #3d120e55, inset 0 0 0 3px #fffaf0;
+  font-family: var(--font-sans-mr);
+}
+.live-close {
+  position: absolute;
+  right: 0.6rem;
+  top: 0.5rem;
+  font-size: 1.7rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  background: transparent;
+  color: #5a3324;
+  cursor: pointer;
+}
+.live-status { font: 1.7rem 'Great Vibes', cursive; }
+.live-card h2, .live-card h3 {
+  color: #912839;
+  font: 500 1.85rem/1.35 var(--font-marathi);
+  margin: 0.7rem 0 0.35rem;
+  overflow-wrap: anywhere;
+}
+.live-card p, .live-card time { font-size: 0.95rem; }
+.live-clock {
+  display: flex;
+  justify-content: space-evenly;
+  background: #f8ebd9;
+  border-radius: 1.05rem;
+  padding: 0.7rem 0;
+  margin-top: 1rem;
+}
+.live-clock div { flex: 1; font-size: 0.83rem; }
+.live-clock div + div:not([hidden]) { border-left: 1px solid #e3c18d; }
+.live-clock #live-days[hidden] + div { border: 0; }
+.live-clock strong {
+  display: block;
+  font: 600 clamp(1.9rem, 8vw, 2.65rem)/1.1 'Cormorant Garamond', Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.live-next {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #ead1a9;
+}
+.live-next h3 { font-size: 1.45rem; margin: 0.35rem 0; }
+#live-party { position: fixed; inset: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-card { animation: live-arrival 0.32s ease-out; }
+  @keyframes live-arrival {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+}

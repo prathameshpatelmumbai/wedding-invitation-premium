@@ -1265,6 +1265,10 @@
   let lastFrameTime = performance.now();
   let isDrawerOpen = false;
   let isModalOpen = false;
+  setupShaadiTimer(() => data.events, open => {
+    isModalOpen = open;
+    if (open) finishSwipe();
+  });
 
   // Interactive 3D tilt (gives living 3D card & text depth while idle in-frame!)
   let pointerNormX = 0;
@@ -1610,6 +1614,7 @@
                 <div class="ed-field"><label>वार (आपोआप)</label><input type="text" value="${escapeHtml(autoDay)}" readonly data-auto-day="${idx}" /></div>
               </div>
               <div class="ed-field"><label>${ev.kind === 'wedding' ? 'मुहूर्त / वेळ' : 'वेळ'}</label><input type="text" data-ev-idx="${idx}" data-ev-key="time" value="${escapeHtml(ev.time)}" /></div>
+              <div class="ed-field"><label>सोहळा संपण्याची वेळ (ऐच्छिक)</label><input type="time" data-ev-idx="${idx}" data-ev-key="endTime" value="${escapeHtml(ev.endTime || '')}" /></div>
               <div class="ed-field"><label>स्थळाचे नाव</label><input type="text" data-ev-idx="${idx}" data-ev-key="venueName" value="${escapeHtml(ev.venueName)}" /></div>
               <div class="ed-field"><label>संपूर्ण पत्ता</label><input type="text" data-ev-idx="${idx}" data-ev-key="venueAddress" value="${escapeHtml(ev.venueAddress)}" /></div>
               ${ev.kind === 'halad' || ev.kind === 'custom' ? `<div class="ed-field"><label>पोशाख (ऐच्छिक)</label><input type="text" data-ev-idx="${idx}" data-ev-key="dressCode" value="${escapeHtml(ev.dressCode || '')}" /></div>` : ''}

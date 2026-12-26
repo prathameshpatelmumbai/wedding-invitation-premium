@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body class="t4-locked">
 
@@ -94,6 +94,9 @@
   <div id="t4-progress-ribbon" class="t4-progress-ribbon" aria-hidden="true"></div>
 
   <header class="t4-top-controls" id="t4-top-controls">
+    <button id="t4-live" type="button" class="t4-pill-btn" aria-haspopup="dialog">
+      <span class="live-dot"></span>Check Live
+    </button>
     <div class="t4-scene-pill" id="t4-scene-pill">
       <span class="t4-pill-dot"></span>
       <span id="t4-scene-pill-text">श्री गणेश वंदना</span>
@@ -254,8 +257,31 @@
     </div>
   </div>
 
+  <dialog id="shaadi-timer" aria-labelledby="live-title">
+    <div class="live-card">
+    <button type="button" class="live-close" aria-label="बंद करा">×</button>
+    <div aria-live="polite">
+      <div class="live-status"><span class="live-dot"></span><span id="live-status"></span></div>
+      <h2 id="live-title"></h2>
+      <p id="live-caption"></p>
+    </div>
+    <div class="live-clock" role="timer" aria-live="off">
+      <div id="live-days" hidden><strong></strong>दिवस</div>
+      <div><strong></strong>तास</div>
+      <div><strong></strong>मिनिटे</div>
+      <div><strong></strong>सेकंद</div>
+    </div>
+    <div class="live-next">
+      <p>पुढील सोहळा</p>
+      <h3></h3>
+      <time></time>
+    </div>
+    </div>
+    <canvas id="live-party" aria-hidden="true" hidden></canvas>
+  </dialog>
+  <script src="shaadi-timer.js?v=1"></script>
   <script src="floral-motion.js?v=5"></script>
   <script src="engagement-ring.js?v=4"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
