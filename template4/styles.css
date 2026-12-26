@@ -620,12 +620,6 @@ body {
   box-shadow: 0 0 10px rgba(236, 208, 134, 0.85);
 }
 
-.t4-control-actions {
-  display: flex;
-  gap: 0.5rem;
-  pointer-events: auto;
-}
-
 .t4-pill-btn {
   padding: 0.46rem 0.98rem;
   border-radius: 999px;
@@ -645,10 +639,6 @@ body {
   transform: translateY(-1px);
   background: rgba(102, 16, 33, 0.95);
   border-color: var(--gold-bright);
-}
-
-.t4-pill-ghost {
-  background: rgba(42, 5, 12, 0.68);
 }
 
 /* Chapter Rail */
@@ -2037,17 +2027,13 @@ body {
   box-shadow: 0 0 6px #dc273b80;
 }
 .t4-locked .t4-top-controls { z-index: 210; }
-.t4-locked .t4-scene-pill,
-.t4-locked .t4-control-actions { visibility: hidden; }
+.t4-locked .t4-scene-pill { visibility: hidden; }
 @media (max-width: 640px) {
   .t4-scene-pill { display: none; }
   #t4-live { padding: 0.42rem 0.7rem; font-size: 0.92rem; }
-  .t4-control-actions { gap: 0.3rem; }
-  .t4-top-controls { gap: 0.3rem; }
+
 }
-@media (max-width: 365px) {
-  .t4-control-actions .t4-pill-btn { padding-inline: 0.42rem; font-size: 0.66rem; }
-}
+
 #shaadi-timer {
   position: fixed;
   inset: 0;

@@ -294,7 +294,6 @@
   const introOverlay = document.getElementById('t4-intro-overlay');
   const ribbonCanvas = document.getElementById('t4-ribbon-canvas');
   const pullPrompt = document.getElementById('t4-pull-prompt');
-  const btnReplay = document.getElementById('t4-btn-replay');
 
   let introFinished = false;
   let introTimers = [];
@@ -455,26 +454,6 @@
       }, 7100)
     );
   }
-
-  function resetOpeningSequence() {
-    introTimers.forEach(clearTimeout);
-    introTimers = [];
-    introFinished = false;
-    document.body.classList.add('t4-locked');
-    introOverlay.classList.remove('doors-opening', 'curtains-hold', 'curtains-parting', 'is-done');
-    ribbonCanvas.classList.remove('is-untied', 'is-dragging');
-    ribState.untied = false;
-    ribState.pullT = 0;
-    ribState.dragSide = 0;
-    ribState.burstParticles = [];
-    resizeRibbonCanvas();
-    pullPrompt.classList.remove('hidden');
-    setTimeout(() => {
-      if (!ribState.untied) pullPrompt.classList.add('visible');
-    }, 350);
-  }
-
-  btnReplay.addEventListener('click', resetOpeningSequence);
 
   // Pointer Events on Ribbon Canvas (grab either left or right tail end and pull down!)
   function getCanvasLocal(e) {
@@ -1517,18 +1496,9 @@
   const editorDrawer = document.getElementById('t4-editor-drawer');
   const editorBackdrop = document.getElementById('t4-editor-backdrop');
   const editorBody = document.getElementById('t4-editor-body');
-  const btnCustomize = document.getElementById('t4-btn-customize');
   const btnEditorClose = document.getElementById('t4-editor-close');
   const btnEditorDone = document.getElementById('t4-btn-done');
   const btnReset = document.getElementById('t4-btn-reset');
-
-  function openEditor() {
-    isDrawerOpen = true;
-    renderEditor();
-    editorDrawer.classList.add('open');
-    editorBackdrop.classList.add('open');
-    editorDrawer.setAttribute('aria-hidden', 'false');
-  }
 
   function closeEditor() {
     isDrawerOpen = false;
@@ -1537,7 +1507,6 @@
     editorDrawer.setAttribute('aria-hidden', 'true');
   }
 
-  btnCustomize.addEventListener('click', openEditor);
   btnEditorClose.addEventListener('click', closeEditor);
   btnEditorDone.addEventListener('click', closeEditor);
   editorBackdrop.addEventListener('click', closeEditor);
