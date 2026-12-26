@@ -36,11 +36,42 @@ function setupShaadiTimer(getEvents, onToggle) {
     }).filter(event => Number.isFinite(event.start)).sort((a,b) => a.start - b.start);
   }
 
+  // Two faces roll around a shared axis. Reuse the current value on every tick
+  // so a delayed frame or a reopened dialog never shows an outdated number.
+  function setNumber(digit, value, roll) {
+    const text = String(value).padStart(2, '0');
+    if (digit.dataset.value === text) return;
+    const previous = digit.dataset.value;
+    digit.dataset.value = text;
+    digit.setAttribute('aria-label', text);
+    digit.classList.toggle('live-long-value', text.length > 2);
+    const face = document.createElement('span');
+    face.textContent = text;
+    face.setAttribute('aria-hidden', 'true');
+    digit.replaceChildren(face);
+    if (!roll || !previous || motion.matches || !face.animate) return;
+
+    const outgoing = face.cloneNode();
+    outgoing.textContent = previous;
+    digit.append(outgoing);
+    const options = { duration: 510, easing: 'cubic-bezier(.22,.72,.28,1)' };
+    const rotate = angle => 'rotateX(' + angle + 'deg)';
+    face.animate([
+      { transform: rotate(90), opacity: 0 },
+      { transform: rotate(0), opacity: 1 }
+    ], options);
+    const exit = outgoing.animate([
+      { transform: rotate(0), opacity: 1 },
+      { transform: rotate(-90), opacity: 0 }
+    ], options);
+    exit.onfinish = () => outgoing.remove();
+  }
+
   function update() {
     const now = Date.now();
     if (deadline && now >= deadline && !celebrated.has(deadline)) {
       celebrated.add(deadline);
-      digits.forEach(digit => { digit.textContent = '00'; });
+      digits.forEach(digit => setNumber(digit, 0, true));
       celebration?.();
       if (!motion.matches) celebration = celebrateShaadi();
       timer = setTimeout(update, 950);
@@ -50,7 +81,8 @@ function setupShaadiTimer(getEvents, onToggle) {
     const upcoming = schedule.find(event => event.start > now);
     const event = current || upcoming;
     const target = current ? current.end : upcoming?.start;
-    if (target !== deadline || deadline === undefined) {
+    const roll = target === deadline && deadline !== undefined;
+    if (!roll) {
       deadline = target;
       status.textContent = current ? 'Happening Now' : upcoming ? 'Coming Up' : 'Shaadi Timer';
       title.textContent = event?.name || (schedule.length ? 'शुभमंगल!' : 'वेळ उपलब्ध नाही');
@@ -69,7 +101,7 @@ function setupShaadiTimer(getEvents, onToggle) {
     const days = Math.floor(seconds / 86400);
     document.getElementById('live-days').hidden = !days;
     [days, Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-      .forEach((value, i) => { digits[i].textContent = String(value).padStart(2, '0'); });
+      .forEach((value, i) => setNumber(digits[i], value, roll));
     timer = setTimeout(update, Math.min(1000, (target - now) % 1000 || 1000));
   }
 
