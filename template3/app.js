@@ -544,6 +544,55 @@
 
   let sceneEls = [];
   let railDots = [];
+  let openingContentMetrics=[], openingContentObserver;
+  // Fit the independent upright content to the measured inner circular
+  // aperture, rather than sizing it independently from the mandala.
+  function measureOpeningContent(m){
+    const w=m.el.offsetWidth,h=m.el.offsetHeight;
+    if(!w||!h)return;
+    let radius=0;
+    const ink=m.el.classList.contains('t3-ganesh-intro')?ganeshInkState:familyInkState;
+    for(const c of m.el.children){
+      const x=c.offsetLeft-w/2,y=c.offsetTop-h/2;
+      const original=ink?.original;
+      if(c===ink?.el && original?.data && ink.canvas.offsetWidth && ink.canvas.offsetHeight){
+        // The canvas has transparent margins and irregular letter flourishes.
+        // Measure the furthest actual ink pixel, not all four empty corners.
+        const ox=x+ink.canvas.offsetLeft,oy=y+ink.canvas.offsetTop;
+        const sx=ink.canvas.offsetWidth/original.width,sy=ink.canvas.offsetHeight/original.height;
+        const rgba=original.data;
+        for(let row=0;row<original.height;row++){
+          for(let col=0;col<original.width;col++){
+            if(rgba[(row*original.width+col)*4+3]<16)continue;
+            radius=Math.max(radius,Math.hypot(ox+col*sx,oy+row*sy));
+          }
+        }
+        radius+=1; // antialiasing cushion
+      }else{
+        // Ordinary text, icon and divider boxes are conservatively bounded.
+        for(const xx of [x,x+c.offsetWidth])
+          for(const yy of [y,y+c.offsetHeight])
+            radius=Math.max(radius,Math.hypot(xx,yy));
+      }
+    }
+    m.radius=radius||Math.hypot(w,h)/2;
+    m.inkSource=ink?.original;
+  }
+  function setupOpeningContentFit(){
+    openingContentObserver?.disconnect();
+    openingContentMetrics=[...scenesHost.querySelectorAll('.t3-ganesh-intro,.t3-family-intro')].map(el=>({el,radius:0,inkSource:null}));
+    if(!phoneFloral)return;
+    const measure=()=>openingContentMetrics.forEach(measureOpeningContent);
+    measure();
+    if(typeof ResizeObserver!=='undefined'){
+      openingContentObserver=new ResizeObserver(measure);
+      for(const m of openingContentMetrics){
+        openingContentObserver.observe(m.el);
+        for(const c of m.el.children)openingContentObserver.observe(c);
+      }
+    }
+    document.fonts?.ready.then(measure);
+  }
 
   function renderEngagementHtml(ev) {
     if (!ev || !ev.enabled) return '<div class="t3-frame5-open-center" aria-hidden="true"></div>';
@@ -1188,6 +1237,7 @@
     engagementInkStates.forEach(state=>window.Template3Ink?.dispose(state));
     engagementInkStates = [...scenesHost.querySelectorAll('.t3-engagement-content .t3-engagement-ink')].map(el=>window.Template3Ink?.mount(el));
     engagementStart=null; engagementDone=false;
+    setupOpeningContentFit();
     setupEngagementFit();
     window.Template3Ink?.dispose(haldiInkState);
     haldiInkState=window.Template3Ink?.mount(scenesHost.querySelector('.t3-haldi-heading')) || null;
@@ -1975,6 +2025,22 @@
       ? lerp(Math.min(requestedHubScale,openingFit),requestedHubScale,smoothstep(portraitPresence))
       : requestedHubScale;
 
+    // The reference rings have 980px registration. Their innermost
+    // visible detail starts around radius 168px (line-art) / 184px
+    // (painted with its 1.11x inner layer). Leave a further safety margin.
+    if(phoneFloral && smoothProgress<1.99){
+      const ringBox=(isNarrow?phoneHubBase:desktopHubBase)*1.12*hubScale;
+      const safeR=ringBox*lerp(.161,.176,smoothstep(paintProgress));
+      for(const m of openingContentMetrics){
+        const ink=m.el.classList.contains('t3-ganesh-intro')?ganeshInkState:familyInkState;
+        if(m.inkSource!==ink?.original)measureOpeningContent(m);
+        if(!m.radius)continue;
+        const fit=Math.max(.1,Math.min(1,safeR/m.radius));
+        const v=fit.toFixed(3);
+        if(m.el.style.getPropertyValue('--opening-content-fit')!==v)m.el.style.setProperty('--opening-content-fit',v);
+      }
+    }
+
     chakraHub.style.transform = `${translateMotion(`calc(-50% + ${hubX.toFixed(2)}vw)`,`calc(-50% + ${hubY.toFixed(2)}vh)`)} scale(${hubScale.toFixed(4)})`;
 
     if (chakraPorcelain) {
@@ -2499,11 +2565,13 @@
       const isBrideCopy = scenes[i]?.id === 'bride' || scenes[i]?.id === 'groom';
       const scale = isBrideCopy ? 1 : (1 - absDist * 0.055) * introScale;
       const blur = (isBrideCopy || mobileSafe) ? 0 : absDist * 4.5;
-      const shiftY = isBrideCopy ? 0 : dist * 16; // ultra-subtle breath, NOT a scrolling page!
+      const openingCopy=phoneFloral && i<2;
+      const shiftX=openingCopy?hubX*window.innerWidth/100:0;
+      const shiftY=openingCopy?hubY*window.innerHeight/100:isBrideCopy?0:dist*16;
 
       setPaintVisible(el,easedVis);
       el.style.opacity = easedVis.toFixed(3);
-      el.style.transform = `${translateMotion('0',shiftY.toFixed(1)+'px')} scale(${scale.toFixed(4)})`;
+      el.style.transform = `${translateMotion(shiftX.toFixed(1)+'px',shiftY.toFixed(1)+'px')} scale(${scale.toFixed(4)})`;
       el.style.filter = blur > 0.25 ? `blur(${blur.toFixed(2)}px)` : 'none';
       el.classList.toggle('is-active', absDist < 0.35 && (i !== 0 || introContentVis > 0.5));
     }

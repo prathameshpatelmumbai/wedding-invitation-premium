@@ -3030,3 +3030,16 @@ img[data-image-state="pending"],img[data-image-state="missing"]{visibility:hidde
  .t3-phone-floral .f5-flower-sway,.t3-phone-floral .f8-bloom-sway,
  .t3-phone-floral .t3-mangal-corner-bloom,.t3-phone-floral .t3-finale-sprite{animation:none;}
 }
+
+/* Phone opening copy scales with the *inner* mandala aperture, not the
+   viewport. Position relative makes child geometry measurable independently
+   of the handwriting canvas and preserves its native resolution. */
+.t3-phone-floral .t3-ganesh-intro,.t3-phone-floral .t3-family-intro{
+ position:relative;transform:scale(var(--opening-content-fit,.67));transform-origin:50% 50%;
+}
+.t3-phone-floral .t3-family-sender{overflow-wrap:anywhere;}
+@media(max-width:820px) and (max-aspect-ratio:11/10){
+ .t3-phone-floral .t3-ganesh-intro{width:min(36vw,190px);gap:clamp(3px,1vw,6px);}
+ .t3-phone-floral .t3-ganesh-symbol{height:clamp(49px,19.5vw,118px);}
+ .t3-phone-floral .t3-family-intro{width:min(35vw,194px);gap:clamp(3px,1vw,6px);}
+}
