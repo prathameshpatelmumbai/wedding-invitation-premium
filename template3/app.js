@@ -1068,7 +1068,7 @@
       .map((sc, idx) => {
         let inner = '';
         if (sc.id === 'ganesh') {
-          const ganeshAsset = 'assets/frame1/ganesh-lineart.webp?v=edge51';
+          const ganeshAsset = mobileSafe ? 'assets/frame1/ganesh-mobile.png?v=mobile52' : 'assets/frame1/ganesh-lineart.webp?v=edge51';
           const ganeshMedia = data.ganesh.customImage
             ? `<div class="t3-ganesh-symbol custom"><img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" /></div>`
             : `<div class="t3-ganesh-symbol"><img src="${ganeshAsset}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
@@ -1437,7 +1437,7 @@
       const value=String(values[i]).padStart(2,'0');
       if(el.textContent!==value){
         el.textContent=value;el.dataset.digits=String(value.length);
-        el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');
+        // Keep digits stationary and fully painted; the cards retain their entrance animation.
       }
     });
     const status=remaining===0?'शुभविवाहाचा मंगल क्षण आला आहे!':'';
@@ -1860,7 +1860,7 @@
 
     // Inner Ganesh text & porcelain glow softly fade in as the outward reveal finishes
     const introContentVis = revealStarted
-      ? smoothstep(clamp01((revealElapsed - (REVEAL_DELAY_S + REVEAL_DUR_S + 0.10)) / 0.85))
+      ? smoothstep(clamp01((revealElapsed - (REVEAL_DELAY_S + REVEAL_DUR_S * (mobileSafe ? .50 : 1) + 0.10)) / 0.85))
       : 0;
     window.Template3Ink?.advance(ganeshInkState, now, introContentVis, smoothProgress);
     window.Template3Ink?.advanceFamily(familyInkState,now,smoothProgress-1);
@@ -1964,7 +1964,12 @@
     // On narrower landscape displays, fit the bride ring to the right-hand writing-safe column.
     const desktopHubBase = Math.min(Math.min(window.innerWidth, window.innerHeight) * 0.74, 600);
     const desktopBrideFit = Math.min(1, window.innerWidth * 0.59 / (desktopHubBase * 1.30 * 1.12 * 0.97));
-    const hubScale = ch.chakraScale * narrowHubMult * idleBreath * (isNarrow ? 1 : lerp(1, desktopBrideFit, posePresence));
+    const requestedHubScale = ch.chakraScale * narrowHubMult * idleBreath * (isNarrow ? 1 : lerp(1, desktopBrideFit, posePresence));
+    // Fit the whole circular artwork to both viewport axes during the first two scenes.
+    const openingFit = Math.min(window.innerWidth * .97, (window.innerHeight - 75) * .98) / (phoneHubBase * 1.12);
+    const hubScale = isNarrow && smoothProgress < 1.99
+      ? lerp(Math.min(requestedHubScale,openingFit),requestedHubScale,smoothstep(portraitPresence))
+      : requestedHubScale;
 
     chakraHub.style.transform = `${translateMotion(`calc(-50% + ${hubX.toFixed(2)}vw)`,`calc(-50% + ${hubY.toFixed(2)}vh)`)} scale(${hubScale.toFixed(4)})`;
 
@@ -3003,41 +3008,100 @@
   // =========================================================================
   // 12. ASSET PRELOADER & BOOT
   // =========================================================================
-  function preloadAllSprites() {
-    const imgs = Array.from(document.querySelectorAll('#t3-stage img'));
-    let done = 0;
-    const total = Math.max(1, imgs.length);
-    let dismissed = false;
-
-    const dismissPreloader = () => {
-      if (dismissed) return;
-      dismissed = true;
-      preloaderLabel.textContent = 'शुभमंगल स्वागतम्!';
-      setTimeout(() => {
-        preloader.classList.add('hidden');
-        // Begin the soft outward-expanding radial line-art reveal right after preloader clears
-        revealStarted = true;
-        revealStartMs = performance.now();
-      }, 30);
-    };
-
-    const bump = () => {
-      done += 1;
-      const pct = Math.min(100, Math.round((done / total) * 100));
-      preloaderBar.style.width = `${pct}%`;
-      if (done >= total) dismissPreloader();
-    };
-
-    imgs.forEach((im) => {
-      if (im.complete && im.naturalWidth > 0) bump();
-      else {
-        im.addEventListener('load', bump, { once: true });
-        im.addEventListener('error', bump, { once: true });
+  // The first paint used to show unpositioned full-size flower sprites, then
+  // start the reveal even if the central WebP had not downloaded. Hide
+  // unready images (including newly inserted editor content), and never expose
+  // the stage until its first layout has run.
+  const imageFallbacks = new Map([
+    ['mandala_lineart.webp','assets/sprites/mandala-lineart-mobile.png?v=mobile52'],
+    ['ganesh-lineart.webp','assets/frame1/ganesh-mobile.png?v=mobile52']
+  ]);
+  const imageRetries = new WeakMap();
+  function watchImage(im) {
+    if (!(im instanceof HTMLImageElement)) return;
+    if (im.complete && im.naturalWidth > 0) {
+      im.dataset.imageState='ready';
+    } else if (im.complete && im.getAttribute('src')) {
+      onImageError(im);
+    } else {
+      im.dataset.imageState='pending';
+    }
+  }
+  function onImageError(im) {
+    if (!(im instanceof HTMLImageElement)) return;
+    im.dataset.imageState='missing';
+    const source=im.getAttribute('src')||'';
+    if (!source.startsWith('assets/') || imageRetries.get(im)===source) return;
+    const filename=source.split('?')[0].split('/').pop();
+    if (source.includes('retry=1')) return;
+    const fallback=imageFallbacks.get(filename);
+    imageRetries.set(im,source);
+    im.dataset.imageState='pending';
+    im.src=fallback || source+(source.includes('?')?'&':'?')+'retry=1';
+  }
+  document.addEventListener('load',e=>{
+    if(e.target instanceof HTMLImageElement) e.target.dataset.imageState=e.target.naturalWidth?'ready':'missing';
+  },true);
+  document.addEventListener('error',e=>onImageError(e.target),true);
+  const imageObserver=new MutationObserver(entries=>{
+    for(const e of entries){
+      if(e.type==='attributes') watchImage(e.target);
+      else for(const n of e.addedNodes){
+        if(n.nodeType!==1)continue;
+        if(n instanceof HTMLImageElement)watchImage(n);
+        n.querySelectorAll?.('img').forEach(watchImage);
       }
-    });
+    }
+  });
+  imageObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 
-    // Safety timeout so preloader never stalls
-    setTimeout(dismissPreloader, mobileSafe?4500:900);
+  function waitForImage(im) {
+    return new Promise(resolve=>{
+      let done=false;
+      const finish=()=>{if(done)return;done=true;im.removeEventListener('load',loaded);im.removeEventListener('error',failed);resolve();};
+      const loaded=()=>{if(im.naturalWidth>0)finish();};
+      const failed=()=>{if(im.dataset.imageState==='missing')finish();};
+      im.addEventListener('load',loaded);
+      im.addEventListener('error',failed);
+      if(im.complete&&im.naturalWidth>0)finish();
+    });
+  }
+  async function preloadAllSprites() {
+    const images=Array.from(document.querySelectorAll('img'));
+    images.forEach(watchImage);
+    // Explicit PNG versions of the two opening images avoid WebKit's
+    // intermittent WebP paint failures and reduce the decoded texture size.
+    if(mobileSafe){
+      ringLineart.src=imageFallbacks.get('mandala_lineart.webp');
+      const ganesh=sceneEls[0]?.querySelector('.t3-ganesh-symbol:not(.custom) img');
+      if(ganesh)ganesh.src=imageFallbacks.get('ganesh-lineart.webp');
+    }
+    const critical=[ringLineart,sceneEls[0]?.querySelector('.t3-ganesh-symbol img'),...spriteNodes.filter(x=>x.spec.id.includes('hero')||x.spec.id.includes('cosmos')||x.spec.id.includes('deep')||x.spec.id.includes('bokeh')).map(x=>x.el)].filter(Boolean);
+    let count=0;
+    const settle=critical.map(async im=>{
+      await waitForImage(im);
+      // Decode before exposing the first frame where the browser supports it.
+      if(im.naturalWidth&&im.decode){try{await im.decode()}catch{}}
+      preloaderBar.style.width=Math.round(++count/critical.length*100)+'%';
+    });
+    // On a very slow connection, allow navigation and readable first-slide
+    // text instead of leaving the invitation behind an endless loading screen.
+    await Promise.race([Promise.all(settle),new Promise(resolve=>setTimeout(resolve,8000))]);
+    preloaderLabel.textContent='शुभमंगल स्वागतम्!';
+    preloaderBar.style.width='100%';
+    requestAnimationFrame(now=>{
+      revealStarted=true;
+      // A tiny head start on the radial reveal, avoiding a blank centre.
+      revealStartMs=now-(mobileSafe?(REVEAL_DELAY_S+.5)*1000:REVEAL_DELAY_S*1000);
+      lastFrameTime=now-34;
+      renderFrame(now);
+      // Exactly one fully-positioned frame has been computed beneath the loader.
+      requestAnimationFrame(()=>{
+        document.documentElement.classList.remove('t3-booting');
+        preloader.classList.add('hidden');
+        if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
+      });
+    });
   }
 
   // Boot Template 3
@@ -3045,7 +3109,5 @@
   renderAllScenes();
   initSparkles();
   preloadAllSprites();
-  // Keep editing available through an explicit studio URL, not in guest view.
-  if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
-  requestAnimationFrame(renderFrame);
+
 })();

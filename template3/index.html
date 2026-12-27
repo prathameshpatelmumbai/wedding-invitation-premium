@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="mr">
+<html lang="mr" class="t3-booting">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,7 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=edge51" />
+  <!-- Guard the very first paint, even before the external stylesheet or JS arrives. -->
+  <style>
+    html,body{margin:0;background:#efe2fa}
+    html.t3-booting #t3-stage,html.t3-booting #t3-top-controls,html.t3-booting #t3-chapter-rail,html.t3-booting #t3-progress-ribbon{visibility:hidden!important}
+    html.t3-booting #t3-preloader{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse,#fcf7ff,#e8d7f8);color:#652878}
+  </style>
+  <link rel="stylesheet" href="styles.css?v=mobile52" />
 </head>
 <body>
 
@@ -77,7 +83,7 @@
       <div id="chakra-porcelain" class="t3-chakra-porcelain"></div>
       <div id="t3-reveal-halo" class="t3-reveal-halo"></div>
       <img
-        id="asset-mandala-lineart"
+        id="asset-mandala-lineart" fetchpriority="high"
         class="t3-chakra-ring t3-ring-lineart"
         src="assets/sprites/mandala_lineart.webp?v=edge51"
         alt=""
@@ -446,6 +452,6 @@
   </div>
 
   <script src="ganesh-ink.js?v=9"></script>
-  <script src="app.js?v=edge51"></script>
+  <script src="app.js?v=mobile52"></script>
 </body>
 </html>
