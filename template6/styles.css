@@ -318,3 +318,99 @@
 .scene-two.pan-landing .sign-names{animation:none!important;opacity:1;transform:none}
 .scene-two.pan-landing .model3d-active .sign-names{opacity:0!important}
 @media(prefers-reduced-motion:reduce){.scene.pan-out,.scene.pan-in{animation-duration:.001ms!important}}
+
+/* The supplied page 6 and 7 watercolor ornaments, isolated from the
+   reference artwork. Preserve their native ratios on every viewport. */
+.scene-five .geometric {
+  width:min(68vw,116dvh,1120px);
+  aspect-ratio:1057/652;
+  height:auto;top:42.5%;left:49%;
+}
+.scene-five .geometric > img{width:100%;height:100%;object-fit:contain}
+.scene-five .geo-copy {
+  inset:28% 11% 13% 24%;
+  gap:clamp(2px,.6dvh,7px);
+}
+.scene-five .geo-copy h2 {
+  font-size:clamp(21px,4.8vmin,52px);
+}
+.scene-five .geo-copy .event-row {width:min(94%,480px);gap:5px}
+.scene-five .geo-copy .event-row > div {
+  font-size:clamp(11px,1.85vmin,19px);
+  padding:.35em .16em;
+}
+.scene-five .geo-copy .eyebrow,
+.scene-five .geo-copy .address {font-size:clamp(11px,1.8vmin,19px)}
+.scene-five .geo-copy .venue {font-size:clamp(13px,2.45vmin,26px)}
+.scene-five .geo-copy .venue-label {font-size:clamp(10px,1.7vmin,17px)}
+.scene-five .geo-copy .rule {height:11px;margin:0}
+.scene-six .wreath-wrap {
+  width:min(56vw,98dvh,920px);
+  aspect-ratio:873/718;
+  height:auto;top:42.5%;left:49.1%;
+}
+.scene-six .wreath-reveal img{width:100%;height:100%;object-fit:contain}
+.scene-six .wreath-copy {
+  inset:22% 26% 19% 26%;
+  gap:clamp(2px,.55dvh,6px);
+}
+.scene-six .wreath-copy h2 {font-size:clamp(20px,4.65vmin,50px)}
+.scene-six .wreath-copy .muhurta-date,
+.scene-six .wreath-copy .muhurta-time,
+.scene-six .wreath-copy .eyebrow,
+.scene-six .wreath-copy .address {font-size:clamp(11px,1.85vmin,19px)}
+.scene-six .wreath-copy .venue {font-size:clamp(12px,2.3vmin,25px)}
+.scene-six .wreath-copy .venue-label {font-size:clamp(10px,1.65vmin,17px)}
+.scene-six .wreath-copy .event-actions a {font-size:clamp(10px,1.6vmin,16px)}
+.scene-six .wreath-copy .rule {display:flex;height:10px;margin:0}
+@media(max-aspect-ratio:11/10){
+ .scene-five .geometric{width:min(97vw,110dvh);left:50%;top:44%}
+ .scene-five .geo-copy{inset:28% 11% 10% 23%;gap:2px}
+ .scene-five .geo-copy h2{font-size:clamp(18px,6vw,30px)}
+ .scene-five .geo-copy .eyebrow,.scene-five .geo-copy .address{font-size:clamp(9px,2.8vw,13px)}
+ .scene-five .geo-copy .venue{font-size:clamp(10px,3.3vw,16px)}
+ .scene-five .geo-copy .venue-label{font-size:10px}
+ .scene-five .geo-copy .event-row{width:100%;gap:3px}
+ .scene-five .geo-copy .event-row>div{font-size:clamp(9px,2.9vw,14px);padding:.25em .1em}
+ .scene-five .geo-copy .rule{height:6px}
+ .scene-six .wreath-wrap{width:min(97vw,90dvh);left:50%;top:44%}
+ .scene-six .wreath-copy{inset:22% 25% 19% 25%;gap:2px}
+ .scene-six .wreath-copy h2{font-size:clamp(18px,5.9vw,31px)}
+ .scene-six .wreath-copy .muhurta-date,.scene-six .wreath-copy .muhurta-time,
+ .scene-six .wreath-copy .eyebrow,.scene-six .wreath-copy .address{font-size:clamp(10px,2.8vw,14px)}
+ .scene-six .wreath-copy .venue{font-size:clamp(10px,3.1vw,16px)}
+ .scene-six .wreath-copy .venue-label{font-size:9px}
+ .scene-six .wreath-copy .event-actions{gap:4px}
+ .scene-six .wreath-copy .event-actions a{font-size:clamp(9px,2.65vw,13px);padding:.3em .5em}
+ .scene-six .wreath-copy .rule{height:6px}
+}
+/* Keep the decoration inside the screen even when a landscape phone is
+   exceptionally short; scale text together within the safe aperture. */
+@media(max-height:420px) and (min-aspect-ratio:11/10){
+ .scene-five .geometric{width:min(68vw,108dvh)}
+ .scene-six .wreath-wrap{width:min(56vw,94dvh)}
+ .scene-five .geo-copy,.scene-six .wreath-copy{gap:1px}
+ .scene-five .geo-copy h2,.scene-six .wreath-copy h2{font-size:clamp(15px,5.3dvh,25px)}
+ .scene-five .geo-copy .event-row>div,
+ .scene-five .geo-copy .eyebrow,.scene-five .geo-copy .address,
+ .scene-six .wreath-copy .eyebrow,.scene-six .wreath-copy .address,
+ .scene-six .wreath-copy .muhurta-date,.scene-six .wreath-copy .muhurta-time {font-size:clamp(8px,3.1dvh,12px)}
+ .scene-five .geo-copy .venue,.scene-six .wreath-copy .venue{font-size:clamp(9px,3.3dvh,14px)}
+ .scene-five .geo-copy .venue-label,.scene-six .wreath-copy .venue-label{font-size:9px}
+ .scene-five .geo-copy .rule,.scene-six .wreath-copy .rule{height:5px}
+ .scene-six .wreath-copy .event-actions a{font-size:9px;padding:2px 4px}
+}
+
+/* The reference keeps the event information clear: fade passing petals
+   before they reach the centre of these two frames, without stopping wind. */
+#stage:has(.scene-five.active,.scene-six.active) .air {
+  -webkit-mask-image:radial-gradient(ellipse 36% 33% at 51% 43%,transparent 0 62%,#000 100%);
+  mask-image:radial-gradient(ellipse 36% 33% at 51% 43%,transparent 0 62%,#000 100%);
+}
+@media(max-aspect-ratio:11/10){
+ #stage:has(.scene-five.active,.scene-six.active) .air {
+  -webkit-mask-image:radial-gradient(ellipse 49% 25% at 53% 44%,transparent 0 68%,#000 100%);
+  mask-image:radial-gradient(ellipse 49% 25% at 53% 44%,transparent 0 68%,#000 100%);
+ }
+ .scene-five .geo-copy{inset:23% 10% 9% 22%;gap:2px}
+}
