@@ -12,6 +12,20 @@
   const phoneFloral=matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 600px)').matches;
   if(phoneFloral)document.documentElement.classList.add('t3-phone-floral');
   if (mobileSafe) document.documentElement.classList.add('t3-mobile-safe');
+  const openingSharpNames={'bloom_a_1.webp':'bloom_a_6.webp','bloom_a_2.webp':'bloom_b_2.webp','bloom_a_3.webp':'bloom_b_4.webp','bloom_a_4.webp':'bloom_b_3.webp','bloom_a_5.webp':'bloom_b_6.webp'};
+  function openingOriginal(path){
+    const name=path.split('?')[0].split('/').pop();
+    if(phoneFloral&&openingSharpNames[name])return 'assets/sprites/'+openingSharpNames[name]+'?v=edge51';
+    return path;
+  }
+  function openingAsset(path){
+    const original=openingOriginal(path);
+    return window.T3_OPENING_PACK?.[original.split('?')[0]]||original;
+  }
+  function assignOpeningImage(im,path){
+    const original=openingOriginal(path);
+    im.dataset.openingOriginal=original;im.src=openingAsset(original);
+  }
   const translateMotion = (x,y) => mobileSafe ? `translate(${x}, ${y})` : `translate3d(${x}, ${y}, 0)`;
   function setPaintVisible(el, alpha) {
     if (!el || !mobileSafe) return;
@@ -1123,7 +1137,7 @@
           const ganeshAsset = mobileSafe ? 'assets/frame1/ganesh-fast.png?v=start55' : 'assets/frame1/ganesh-lineart.webp?v=edge51';
           const ganeshMedia = data.ganesh.customImage
             ? `<div class="t3-ganesh-symbol custom"><img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" /></div>`
-            : `<div class="t3-ganesh-symbol"><img src="${ganeshAsset}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
+            : `<div class="t3-ganesh-symbol"><img data-opening-original="${ganeshAsset}" src="${openingAsset(ganeshAsset)}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
           const font = ['devanagari','script','serif','sans'].includes(data.ganesh.captionFont) ? data.ganesh.captionFont : 'devanagari';
           inner = `
             <div class="t3-ganesh-intro">
@@ -1386,22 +1400,23 @@
   const openingPetalNodes=[];
   let openingPetalHost=null;
   function initOpeningPetals(){
-    if(!phoneFloral||openingPetalHost)return;
+    if(openingPetalHost)return;
     openingPetalHost=document.createElement('div');
     openingPetalHost.className='t3-opening-petals';
     openingPetalHost.setAttribute('aria-hidden','true');
     document.getElementById('t3-stage').appendChild(openingPetalHost);
     // These are the 14 separate cut-outs from the user's latest sheet.
     // Reuse them at small, mid, and near-camera depth with independent phases.
-    const angles=[-1.77,-1.12,-2.16,-.78,-1.43,-2.36,-.98,1.80,1.25,2.20,.80,1.47,2.40,.98];
-    for(let i=0;i<14;i++){
+    const angles=[-1.77,-1.12,-2.16,-.78,-1.43,-2.36,-.98,1.80,1.25,2.20,.80,1.47,2.40,.98,-1.57,-.86,-2.24,1.03,1.71,2.10,-2.0,1.58];
+    const count=phoneFloral?22:28;
+    for(let i=0;i<count;i++){
       const el=document.createElement('img');
       el.className='t3-opening-petal';el.alt='';el.draggable=false;
       el.decoding='async';el.fetchPriority='low';
-      el.src='assets/frame1/petals56/petal-'+String(i+1).padStart(2,'0')+'.webp';
+      assignOpeningImage(el,'assets/frame1/petals56/petal-'+String(i%14+1).padStart(2,'0')+'.webp');
       openingPetalHost.appendChild(el);
-      openingPetalNodes.push({el,angle:angles[i],phase:(i*.381966)%1,
-        duration:8.6+(i%5)*.83,size:18+(i%4)*4.0,spin:i%2?1:-1});
+      openingPetalNodes.push({el,angle:phoneFloral?angles[i]:(i<count/2?0:Math.PI)+((i%(count/2))/(count/2-1)-.5)*1.55,phase:(i*.381966)%1,
+        duration:8.6+(i%5)*.83,size:(i<14?18:12)+(i%4)*4.0,spin:i%2?1:-1,faint:i>=14});
     }
   }
   function renderOpeningPetals(t,weight,cx,cy,r,w,h){
@@ -1414,18 +1429,20 @@
       // A single inexpensive 2D perspective projection: acceleration,
       // near-lens size growth and foreshortening rather than expensive GPU
       // 3D layer stacks (which previously flickered on iPhone).
-      const a=p.angle+(portrait?0:(i<7?-.65:.65))+.14*Math.sin(2*Math.PI*u+p.phase*5);
+      const a=p.angle+(phoneFloral&&!portrait?(i%2?-.65:.65):0)+.14*Math.sin(2*Math.PI*u+p.phase*5);
       const z=1.48-1.23*Math.pow(u,.95),persp=Math.min(1.85,.72/z);
-      const width=p.size*persp*Math.min(1.14,w/390);
+      const width=p.size*persp*(phoneFloral?Math.min(1.14,w/390):Math.min(2.2,Math.max(1.2,Math.min(w,h)/390)));
       const ratio=p.el.naturalWidth?p.el.naturalHeight/p.el.naturalWidth:1.18;
       const bound=.5*width*Math.hypot(1,ratio);
-      const travel=9+Math.pow(u,1.72)*Math.min(92,Math.min(w,h)*.23);
-      const radial=r+bound+8+travel+(i%3)*9;
+      const travel=9+Math.pow(u,1.72)*Math.min(phoneFloral?112:218,Math.min(w,h)*.25);
+      const edgeR=Math.min((w*.5-8)/Math.max(.03,Math.abs(Math.cos(a))),(h*.5-8)/Math.max(.03,Math.abs(Math.sin(a))));
+      const startR=r+bound+8+(i%5)*(phoneFloral?10:12);
+      const radial=phoneFloral?startR+travel:startR+Math.pow(u,1.55)*Math.max(12,edgeR+bound-startR);
       const x=cx+Math.cos(a)*radial,y=cy+Math.sin(a)*radial;
       const fade=smoothstep(clamp01(u/.14))*smoothstep(clamp01((1-u)/.22));
       const flutter=.5+.5*Math.abs(Math.cos(u*10+p.phase*7));
       p.el.style.width=width.toFixed(1)+'px';
-      p.el.style.opacity=(fade*(.52+.40*u)).toFixed(3);
+      p.el.style.opacity=(fade*(p.faint?.18+.28*u:.27+.35*u)).toFixed(3);
       p.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${(p.spin*u*220+i*37).toFixed(1)}deg) scaleX(${flutter.toFixed(3)})`;
     }
   }
@@ -1444,7 +1461,7 @@
 
       const imgSharp = document.createElement('img');
       imgSharp.className = 't3-flyby-img t3-flyby-sharp';
-      imgSharp.src = spec.sharp;
+      assignOpeningImage(imgSharp,spec.sharp);
       imgSharp.alt = '';
       imgSharp.draggable = false;
       node.appendChild(imgSharp);
@@ -1453,7 +1470,7 @@
       if (spec.blur && !phoneFloral) {
         imgBlur = document.createElement('img');
         imgBlur.className = 't3-flyby-img t3-flyby-blur';
-        imgBlur.src = spec.blur;
+        assignOpeningImage(imgBlur,spec.blur);
         imgBlur.alt = '';
         imgBlur.draggable = false;
         node.appendChild(imgBlur);
@@ -2087,7 +2104,10 @@
     const hubScale=openingAmount>0?lerp(baseHubScale,openingMaxBox/hubBase,openingAmount):baseHubScale;
     // Keep all foreground decoration clear of the whole artwork, not merely
     // of the small center circle. Use a bounding disk for a rotation-proof gap.
-    const openingGuard=phoneFloral?1-smoothstep(clamp01((smoothProgress-.46)/.50)):0;
+    if(smoothProgress>.98&&document.documentElement.classList.contains('t3-first-opening')){
+      document.documentElement.classList.remove('t3-first-opening');
+    }
+    const openingGuard=1-smoothstep(clamp01((smoothProgress-.46)/.50));
     const openingCX=window.innerWidth*(.5+hubX/100);
     const openingCY=window.innerHeight*(.5+hubY/100);
     const openingRadius=hubBase*hubScale*.489;
@@ -3194,7 +3214,10 @@
   function onImageError(im) {
     if (!(im instanceof HTMLImageElement)) return;
     im.dataset.imageState='missing';
-    const source=im.getAttribute('src')||'';
+    let source=im.getAttribute('src')||'';
+    if(source.startsWith('data:')&&im.dataset.openingOriginal){
+      im.dataset.imageState='pending';im.src=im.dataset.openingOriginal;return;
+    }
     if (!source.startsWith('assets/') || imageRetries.get(im)===source) return;
     const filename=source.split('?')[0].split('/').pop();
     if (source.includes('retry=1')) return;
@@ -3219,7 +3242,12 @@
   });
   imageObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 
-  function preloadAllSprites() {
+  async function preloadAllSprites() {
+    for(const im of document.querySelectorAll('img[data-opening-src]:not([data-petal])')){
+      let path=im.getAttribute('data-opening-src');
+      if(im===ringLineart&&mobileSafe)path='assets/sprites/mandala-lineart-fast.png?v=start55';
+      assignOpeningImage(im,path);im.removeAttribute('data-opening-src');
+    }
     if(phoneFloral){
       // Use the actual sharp, clean-edged counterparts rather than enlarging
       // the defocused bitmaps. At their phone display sizes these originals
@@ -3243,21 +3271,50 @@
     images.forEach(watchImage);
     // Explicit PNG versions of the two opening images avoid WebKit's
     // intermittent WebP paint failures and reduce the decoded texture size.
-    if(mobileSafe){
-      ringLineart.src=imageFallbacks.get('mandala_lineart.webp');
-      const ganesh=sceneEls[0]?.querySelector('.t3-ganesh-symbol:not(.custom) img');
-      if(ganesh)ganesh.src=imageFallbacks.get('ganesh-lineart.webp');
+    const ganesh=sceneEls[0]?.querySelector('.t3-ganesh-symbol img');
+    const plating=sceneEls[0]?.querySelector('.t3-ganesh-plating');
+    if(plating&&ganesh&&ganesh.src.startsWith('data:')){
+      plating.style.maskImage='url("'+ganesh.src+'")';
+      plating.style.webkitMaskImage=plating.style.maskImage;
     }
-    // Never wait for image downloads, decode(), or a timeout before
-    // displaying the invitation. Pending images remain hidden until loaded
-    // and the existing fallback handler still prevents broken-image icons.
-    // First calculate the actual sprite positions with the shell covering
-    // the stage, then expose that already-positioned first frame.
+    const group=[ringLineart,ganesh,...spriteNodes.map(o=>o.el)].filter(Boolean);
+    const decoded=im=>new Promise(resolve=>{
+      let done=false;
+      const finish=()=>{if(done)return;done=true;im.removeEventListener('load',loaded);im.removeEventListener('error',failed);resolve()};
+      const loaded=()=>{if(im.naturalWidth){const d=im.decode?.();if(d)d.catch(()=>{}).finally(finish);else finish()}};
+      const failed=()=>{if(im.dataset.imageState==='missing')finish()};
+      im.addEventListener('load',loaded);im.addEventListener('error',failed);
+      if(im.complete&&im.naturalWidth)loaded();
+      else if(im.dataset.imageState==='missing')finish();
+      // All packed images are local data URLs. The bound only protects a
+      // browser that cannot decode a particular file, never holds up paint.
+      setTimeout(finish,4500);
+    });
+    // A second, lower-priority pack is purely decorative: petals and
+    // fly-bys join together with a soft group fade, never one-by-one.
+    Promise.resolve(window.t3AirReady).then(async()=>{
+      for(const im of document.querySelectorAll('img[data-opening-src][data-petal]')){
+        assignOpeningImage(im,im.getAttribute('data-opening-src'));im.removeAttribute('data-opening-src');
+      }
+      initDepthFlybyField();
+      initOpeningPetals();
+      const air=[...petalNodes.map(o=>o.el),...flybyNodes.flatMap(o=>[o.imgSharp,o.imgBlur]),...openingPetalNodes.map(o=>o.el)].filter(Boolean);
+      await Promise.all(air.map(decoded));
+      for(const im of air)if(!im.complete||!im.naturalWidth)im.dataset.openingLate='1';
+      document.documentElement.classList.add('t3-air-ready');
+      performance.mark?.('t3-air-group-ready');
+    });
+    await Promise.all(group.map(decoded));
+    for(const im of group)if(!im.complete||!im.naturalWidth)im.dataset.openingLate='1';
+    performance.mark?.('t3-opening-group-ready');
+    // First paint positions and reveal state are prepared beneath the
+    // complete embedded scene. Swap the entire opening in a single frame.
     requestAnimationFrame(now=>{
       revealStarted=true;
       revealStartMs=now-REVEAL_DELAY_S*1000-Math.min(REVEAL_DUR_S*1000,Math.max(0,now-(window.t3BootVisualStart||now)));
       lastFrameTime=now-34;
       renderFrame(now);
+      document.documentElement.classList.add('t3-first-opening');
       document.documentElement.classList.remove('t3-booting');
       preloader.classList.add('hidden');
       performance.mark?.('t3-stage-ready');
@@ -3265,7 +3322,6 @@
       // After first paint queue remaining scenes in the background.
       // No source path, ornament, or choreography is changed.
       requestAnimationFrame(()=>{
-        initOpeningPetals();
         for(const im of document.querySelectorAll('img[data-src]')){
           im.src=im.dataset.src;im.removeAttribute('data-src');
         }
@@ -3279,7 +3335,6 @@
 
   // Boot Template 3
   performance.mark?.('t3-boot-start');
-  initDepthFlybyField();
   renderAllScenes();
   performance.mark?.('t3-scenes-created');
   initSparkles();

@@ -3053,3 +3053,14 @@ img[data-image-state="pending"],img[data-image-state="missing"]{visibility:hidde
 .t3-opening-petals{position:absolute;inset:0;z-index:21;pointer-events:none;overflow:hidden;visibility:hidden;opacity:0;}
 .t3-opening-petal{position:absolute;left:0;top:0;width:0;height:auto;display:block;pointer-events:none;transform-origin:center;filter:none!important;will-change:auto;}
 @media(prefers-reduced-motion:reduce){.t3-opening-petals{display:none!important}}
+
+/* Coherent first paint. Any optional asset that missed the local decode group
+   stays out of the opening instead of popping in individually. */
+html.t3-first-opening img[data-opening-late="1"]{visibility:hidden!important}
+
+/* Secondary atmosphere is deliberately one group, so it cannot pop in as
+   individual requests finish. The first screen remains fully composed. */
+html:not(.t3-air-ready) .t3-petals-layer,
+html:not(.t3-air-ready) .t3-depth-field,
+html:not(.t3-air-ready) .t3-opening-petals {opacity:0!important;visibility:hidden!important;}
+.t3-petals-layer,.t3-depth-field{transition:opacity .6s ease;}
