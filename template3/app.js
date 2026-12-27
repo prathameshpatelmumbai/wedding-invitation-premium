@@ -542,6 +542,7 @@
   const frame5Border = document.getElementById('t3-frame5-border');
   const frame6Sweep = document.getElementById('t3-frame6-sweep');
   const frame6Art = document.getElementById('t3-frame6-art');
+  const frame6PhoneArt=document.getElementById('t3-frame6-phone-art');
   const frame8Border = document.getElementById('t3-frame8-border');
   const cfTl = document.getElementById('cf-tl');
   const cfTr = document.getElementById('cf-tr');
@@ -1420,7 +1421,7 @@
     document.getElementById('t3-stage').appendChild(openingPetalHost);
     petalCtx=openingPetalHost.getContext('2d');
     petalAtlas=new Image();assignOpeningImage(petalAtlas,'assets/frame1/petals58-atlas.png');
-    const count=mobileSafe?20:28;
+    const count=mobileSafe?40:48;
     for(let i=0;i<count;i++)openingPetalNodes.push({
       angle:(i/count)*Math.PI*2,phase:(i*.381966)%1,
       duration:8.6+(i%5)*.83,size:(i<14?18:12)+(i%4)*4,spin:i%2?1:-1,faint:i>=14
@@ -1441,12 +1442,12 @@
     };
     for(let i=lo;i<=hi;i++){
       if(i<2)continue;
-      if(i===8){petalBounds.push([0,h*.26,w,h*.74]);continue;}
+      if(i===8){add(sceneEls[i]?.querySelector('.t3-thank-content'),20);petalBounds.push([w*.16,h*.35,w*.84,h*.65]);continue;}
       // For portrait pages protect both the name and the portrait disc.
       if(i===2||i===3){add(sceneEls[i]?.querySelector('.t3-spotlight-box'),38);continue;}
       add(sceneEls[i]?.firstElementChild,26);
       if(i===4)frame5Border?.querySelectorAll(':scope > .f5-art').forEach(el=>add(el,15));
-      if(i===5)add(frame6Art,24);
+      if(i===5)add(mobileSafe?frame6PhoneArt:frame6Art,18);
       if(i===6&&assetCorner){const x=assetCorner.offsetWidth/2+35,y=assetCorner.offsetHeight/2+35;petalBounds.push([w/2-x,h/2-y,w/2+x,h/2+y]);}
       if(i===7)frame8Border?.querySelectorAll(':scope > .f5-art').forEach(el=>add(el,22));
     }
@@ -1480,15 +1481,15 @@
       const dx=Math.cos(a),dy=Math.sin(a);
       const ox=progress<1.98?cx:w*.5,oy=progress<1.98?cy:h*.5;
       const edgeR=Math.min((dx>0?w-ox:ox)/Math.max(.02,Math.abs(dx)),(dy>0?h-oy:oy)/Math.max(.02,Math.abs(dy)));
-      let start=(progress<1.98?r:edge*.27)+b+10;
+      let start=(progress<1.98?r:edge*.20)+b+8;
       // Advance to the first safe part of the ray; never cross protected art.
       while(start<edgeR+b&&!petalClear(ox+dx*start,oy+dy*start,b,cx,cy,r,progress))start+=Math.max(8,edge*.025);
       const radial=start+Math.pow(u,1.45)*Math.max(0,edgeR+b-start);
       const x=ox+dx*radial,y=oy+dy*radial;
       if(!petalClear(x,y,b,cx,cy,r,progress)||x+b<0||x-b>w||y+b<0||y-b>h)continue;
-      const fade=smoothstep(clamp01(u/.17))*smoothstep(clamp01((1-u)/.24));
+      const fade=smoothstep(clamp01(u/.10))*smoothstep(clamp01((1-u)/.16));
       const flutter=.5+.5*Math.abs(Math.cos(u*10+p.phase*7));
-      petalCtx.save();petalCtx.globalAlpha=fade*(p.faint?.18+.28*u:.27+.35*u);
+      petalCtx.save();petalCtx.globalAlpha=fade*(p.faint?.24+.30*u:.32+.35*u);
       petalCtx.translate(x,y);petalCtx.rotate((p.spin*u*220+i*37)*Math.PI/180);petalCtx.scale(flutter,1);
       petalCtx.drawImage(petalAtlas,sx,sy,sw,sh,-width/2,-height/2,width,height);
       petalCtx.restore();drawn++;
@@ -1534,7 +1535,7 @@
   // 7. SMOOTH VIRTUAL SCROLL ENGINE (NO SCROLLBAR JUMP — SILKY PINNED STAGE!)
   // =========================================================================
   let targetProgress = 0;
-  let laterAssetsReady=false;
+  let laterAssetsReady=false, readyThrough=0;
   let smoothProgress = 0;
   let scrollVelocity = 0;
   let lastWheelTime = 0;
@@ -1913,9 +1914,13 @@
       frame6Branches.push({x,y,r,arrival,circle,liftGroup,liftCircle,lastPhase:-1});
     });
   }
-  initFrame6Branches();
+  if(!mobileSafe)initFrame6Branches();
 
   function renderFrame6Spread(progress) {
+    if(mobileSafe){
+      if(frame6PhoneArt) frame6PhoneArt.style.opacity=(.55+.45*smoothstep(clamp01(progress*2.2))).toFixed(3);
+      return;
+    }
     if (!frame6Art || Math.abs(progress - renderedFrame6Spread) < .00015) return;
     renderedFrame6Spread = progress;
     frame6Art.setAttribute('data-reveal-progress',progress.toFixed(3));
@@ -1995,11 +2000,11 @@
     }
     if(document.hidden){lastFrameTime=now;requestAnimationFrame(renderFrame);return;}
     const elapsedFrameSeconds = Math.max(0.001, Math.min(.10,(now - lastFrameTime) * 0.001));
-    const dt = Math.min(0.05, elapsedFrameSeconds);
+    const dt = Math.min(0.10, elapsedFrameSeconds);
     lastFrameTime = now;
 
     // Gentle magnetic settle to nearest scene when user pauses scrolling (~280ms)
-    if (!touching && lastWheelTime > 0 && now - lastWheelTime > 280) {
+    if (!touching && lastWheelTime > 0 && now - lastWheelTime > 140) {
       const snapped = Math.round(targetProgress);
       const diffSnap = snapped - targetProgress;
       if (Math.abs(diffSnap) < 0.002) {
@@ -2015,8 +2020,8 @@
     updatePetalBounds(window.innerWidth,window.innerHeight,smoothProgress);
     const isFirstPaintTransition = targetProgress <= 1.001 && smoothProgress <= 1.001;
     const isBrideTransition = targetProgress >= 0.95 && targetProgress <= 2.001 && smoothProgress >= 0.95 && smoothProgress <= 2.001;
-    const easeFactor = 1 - Math.exp(-(isFirstPaintTransition ? 3.4 : isBrideTransition ? 3.15 : 6.2) * dt);
-    const allowedTarget=laterAssetsReady?targetProgress:0;
+    const easeFactor = 1 - Math.exp(-(isFirstPaintTransition ? 5.6 : isBrideTransition ? 5.4 : 7.8) * dt);
+    const allowedTarget=Math.min(readyThrough,targetProgress);
     smoothProgress += (allowedTarget - smoothProgress) * easeFactor;
     if (Math.abs(allowedTarget - smoothProgress) < 0.0001) {
       smoothProgress = allowedTarget;
@@ -2024,7 +2029,7 @@
 
     // Opening Outward Radial Mask Reveal Timeline
     // If user scrolls early, gracefully complete the reveal so navigation is never blocked
-    if (revealStarted && laterAssetsReady && targetProgress > 0.03 && !revealCleared) {
+    if (revealStarted && readyThrough>=1 && targetProgress > 0.03 && !revealCleared) {
       revealStartMs = Math.min(revealStartMs, now - (REVEAL_DELAY_S + REVEAL_DUR_S + MOTION_RAMP_S) * 1000);
     }
 
@@ -2128,7 +2133,7 @@
     const hubX = isNarrow ? (isShortLandscape ? 20 * (enteringFrame5 ? -1 : ch.brideOp - ch.groomOp) : 0) : ch.chakraX;
     // Phone: the same assembly glides vertically, rather than jumping at a scene threshold.
     const hubY = isNarrow ? ch.chakraY + (isShortLandscape ? 0 : enteringFrame5 ? -12 : 10 * ch.brideOp - 12 * ch.groomOp) : ch.chakraY;
-    const idleBreath = 1 + 0.005 * Math.sin(tSec * 0.7) * (1 - posePresence);
+    const idleBreath = smoothProgress<=1 ? 1 : 1 + 0.005 * Math.sin(tSec * 0.7) * (1 - posePresence);
     // Preserve Frames 1/2 dimensions and continuously fit the bride mandala into a portrait screen.
     const fallbackNarrowMult = isSplitPortrait ? 1.05 : isCircularOnly ? 1.04 : 0.92;
     // Fit the complete rotating design, not merely the portrait aperture.
@@ -2150,16 +2155,17 @@
       ? lerp(Math.min(requestedHubScale,openingFit),requestedHubScale,smoothstep(portraitPresence))
       : requestedHubScale;
     const lineartDeg=tSec*7.2;
-    const openingAmount=phoneFloral?1-smoothstep(clamp01(smoothProgress/.96)):0;
+    const openingAmount=phoneFloral?1-smoothstep(clamp01((smoothProgress-1)/.85)):0;
     const hubBase=(isNarrow?phoneHubBase:desktopHubBase)*1.12;
-    const openingMaxBox=openingAmount>0?openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight):0;
+    const fixedOpeningBox=Math.min((window.innerWidth-6)/.978,(window.innerHeight-80)/.978);
+    const openingMaxBox=openingAmount>0?lerp(openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight),fixedOpeningBox,smoothstep(clamp01(smoothProgress/.92))):0;
     const hubScale=openingAmount>0?lerp(baseHubScale,openingMaxBox/hubBase,openingAmount):baseHubScale;
     // Keep all foreground decoration clear of the whole artwork, not merely
     // of the small center circle. Use a bounding disk for a rotation-proof gap.
     if(smoothProgress>.98&&document.documentElement.classList.contains('t3-first-opening')){
       document.documentElement.classList.remove('t3-first-opening');
     }
-    const openingGuard=1-smoothstep(clamp01((smoothProgress-.46)/.50));
+    const openingGuard=1-smoothstep(clamp01((smoothProgress-1.05)/.75));
     const openingCX=window.innerWidth*(.5+hubX/100);
     const openingCY=window.innerHeight*(.5+hubY/100);
     const openingRadius=hubBase*hubScale*.489;
@@ -2183,7 +2189,7 @@
         const ink=m.el.classList.contains('t3-ganesh-intro')?ganeshInkState:familyInkState;
         if(m.inkSource!==ink?.original)measureOpeningContent(m);
         if(!m.radius)continue;
-        const maxFit=m.el.classList.contains('t3-ganesh-intro')?1+.13*openingAmount:1;
+        const maxFit=m.el.classList.contains('t3-ganesh-intro')?1.3:1.7;
         const fit=Math.max(.1,Math.min(maxFit,safeR/m.radius));
         const v=fit.toFixed(3);
         if(m.el.style.getPropertyValue('--opening-content-fit')!==v)m.el.style.setProperty('--opening-content-fit',v);
@@ -2213,7 +2219,7 @@
       // Time-based progress is eased by the radial mask, so fast scroll or a chapter click
       // never turns the entire line art into color instantaneously.
       const paintTarget = clamp01(smoothProgress);
-      const paintStep = Math.min(0.5, elapsedFrameSeconds) / PAINT_DURATION_S;
+      const paintStep = Math.min(0.5, elapsedFrameSeconds) / (paintTarget<paintProgress?0.8:PAINT_DURATION_S);
       const paintDelta = paintTarget - paintProgress;
       paintProgress = clamp01(paintProgress + Math.sign(paintDelta) * Math.min(Math.abs(paintDelta), paintStep));
       if (Math.abs(paintTarget - paintProgress) < 0.0001) paintProgress = paintTarget;
@@ -2425,7 +2431,7 @@
         frame6Art.style.setProperty('--f6-full-alpha',mixValue);
         frame6Art.dataset.transitionMode = frame6Visit.mode;
       }
-      renderFrame6Spread(frame6Visit.progress);
+      if(opacity>.001)renderFrame6Spread(frame6Visit.progress);
     }
 
     // Frame 8 uses the same tested fade/replay state, with the new
@@ -2565,7 +2571,8 @@
         [px,py]=outsideOpening(px,py,pw*.5*Math.hypot(1,ratio));
       }
       el.style.width = `${pw.toFixed(1)}px`;
-      el.style.opacity = Math.min(0.95, op).toFixed(3);
+      const bound=pw*.5*Math.hypot(1,el.naturalWidth?el.naturalHeight/el.naturalWidth:1.5);
+      el.style.opacity = (petalClear(px,py,bound,openingCX,openingCY,openingRadius,smoothProgress)?Math.min(.95,op):0).toFixed(3);
       el.style.transform = `${translateMotion(px.toFixed(1)+'px',py.toFixed(1)+'px')} ${translateMotion('-50%','-50%')} rotate(${rot.toFixed(1)}deg)`;
     }
 
@@ -2716,11 +2723,11 @@
 
       const vis = Math.max(0, 1 - absDist * 1.28);
       const easedVis = smoothstep(vis) * (i === 0 ? introContentVis : 1);
-      const introScale = i === 0 ? 0.94 + 0.06 * introContentVis : 1;
+      const introScale = 1;
       const isBrideCopy = scenes[i]?.id === 'bride' || scenes[i]?.id === 'groom';
-      const scale = isBrideCopy ? 1 : (1 - absDist * 0.055) * introScale;
-      const blur = (isBrideCopy || mobileSafe) ? 0 : absDist * 4.5;
-      const openingCopy=phoneFloral && i<2;
+      const scale = i<2||isBrideCopy||mobileSafe ? 1 : (1 - absDist * 0.055) * introScale;
+      const blur = 0;
+      const openingCopy=i<2;
       const shiftX=openingCopy?hubX*window.innerWidth/100:0;
       const shiftY=openingCopy?hubY*window.innerHeight/100:isBrideCopy?0:dist*16;
 
@@ -3333,7 +3340,7 @@
       const loaded=()=>{if(im.naturalWidth){const d=im.decode?.();if(d)d.catch(()=>{}).finally(finish);else finish()}};
       const failed=()=>{if(im.dataset.imageState==='missing')finish()};
       im.addEventListener('load',loaded);im.addEventListener('error',failed);
-      timer=setTimeout(finish,4500);
+      timer=setTimeout(finish,3000);
       if(im.complete&&im.naturalWidth)loaded();
       else if(im.dataset.imageState==='missing')finish();
       // All packed images are local data URLs. The bound only protects a
@@ -3366,10 +3373,13 @@
     performance.mark?.('t3-opening-group-ready');
     // The loading screen remains intact until the synchronized group is ready.
     // Start the original radial entrance while the loading card crossfades.
+    window.Template3Ink?.prepareOpening(ganeshInkState);
+    openingContentMetrics.forEach(measureOpeningContent);
     updateLoader(100);
     requestAnimationFrame(now=>{
       revealStarted=true;
-      revealStartMs=now-REVEAL_DELAY_S*1000-180;
+      revealStartMs=now-(REVEAL_DELAY_S+1.5)*1000;
+      revealCleared=true;ringLineart.style.maskImage='none';ringLineart.style.webkitMaskImage='none';
       lastFrameTime=now-34;
       renderFrame(now);
       document.documentElement.classList.add('t3-first-opening');
@@ -3381,29 +3391,39 @@
       // No source path, ornament, or choreography is changed.
       requestAnimationFrame(async()=>{
         const jobs=[...document.querySelectorAll('img[data-src],svg image[data-href]')];
-        const sources=new Map();
+        const groups=Array.from({length:scenes.length},()=>[]);
+        const idxFor=el=>{
+          const scene=el.closest('.t3-scene');if(scene)return Number(scene.dataset.sceneIdx)||1;
+          if(el.closest('#asset-mandala-paint')||el===ringOuter||el===ringInner)return 1;
+          if(el===portraitBride)return 2;if(el===portraitGroom)return 3;
+          if(el.closest('#t3-frame5-border'))return 4;
+          if(el.closest('#t3-frame6-sweep')||el.closest('#frame-hub'))return Math.max(1,scenes.findIndex(sc=>sc.choreoKey==='sakharpuda'));
+          if(el.closest('#asset-corner-frame'))return Math.max(1,scenes.findIndex(sc=>sc.choreoKey==='halad'));
+          if(el.closest('#t3-frame8-border'))return Math.max(1,scenes.findIndex(sc=>sc.choreoKey==='wedding'));
+          return 8;
+        };
         for(const el of jobs){
-          const html=el instanceof HTMLImageElement, key=html?'data-src':'data-href';
-          const src=el.getAttribute(key);
-          if(!sources.has(src))sources.set(src,[]);
-          sources.get(src).push([el,html,key]);
+          if(mobileSafe && el.closest('#t3-frame6-art'))continue;
+          if(!mobileSafe && el===frame6PhoneArt)continue;
+          groups[Math.min(scenes.length-1,idxFor(el))].push(el);
         }
-        // Two or three small decode jobs at a time. Shared URL is fetched
-        // once, SVG and HTML copies assigned together after decode.
-        const queue=[...sources.entries()];
-        async function loadNext(){
-          while(queue.length){
-            const [src,entries]=queue.shift();
-            const im=new Image();im.decoding='async';im.src=src;
-            await decoded(im);
-            for(const [el,html,key] of entries){
-              el.setAttribute(html?'src':'href',src);el.removeAttribute(key);
-              if(html)watchImage(el);
-            }
-            await new Promise(r=>setTimeout(r,22));
-          }
+        const cache=new Map();
+        const load=async(el)=>{
+          const html=el instanceof HTMLImageElement,key=html?'data-src':'data-href',src=el.getAttribute(key);
+          if(!src)return;
+          if(!cache.has(src)){const im=new Image();im.decoding='async';im.src=src;cache.set(src,decoded(im));}
+          await cache.get(src);
+          el.setAttribute(html?'src':'href',src);el.removeAttribute(key);
+          if(html){watchImage(el);await decoded(el);}
+        };
+        for(let i=1;i<groups.length;i++){
+          const queue=groups[i].slice();
+          const worker=async()=>{while(queue.length)await load(queue.shift());};
+          await Promise.all(Array.from({length:mobileSafe?4:6},worker));
+          // The frame is available only after its grouped assets have decoded.
+          readyThrough=i;petalBoundsKey='';
+          performance.mark?.('t3-frame-'+(i+1)+'-ready');
         }
-        await Promise.all(Array.from({length:mobileSafe?2:3},loadNext));
         laterAssetsReady=true;
         performance.mark?.('t3-later-assets-ready');
       });
@@ -3412,7 +3432,7 @@
   }
 
   // Boot Template 3
-  Promise.resolve(window.t3StyleReady).then(()=>{
+  Promise.all([Promise.resolve(window.t3StyleReady),Promise.resolve(window.t3AirReady)]).then(()=>{
     updateLoader(18);
     performance.mark?.('t3-boot-start');
     renderAllScenes();

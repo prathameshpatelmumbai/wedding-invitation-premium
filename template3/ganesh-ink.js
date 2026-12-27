@@ -314,5 +314,5 @@
     if(state.start===null)state.start=now;
     paint(state,(now-state.start)/state.duration);
   }
-  window.Template3Ink={mount,advance,advanceFamily,setProgress:paint,dispose:state=>state?.observer?.disconnect()};
+  window.Template3Ink={mount,advance,advanceFamily,setProgress:paint,prepareOpening:state=>{if(!state||state.ready)return;pendingInk.delete(state);if(state.image?.naturalWidth)prepareArtwork(state);else prepare(state);},dispose:state=>state?.observer?.disconnect()};
 })();
