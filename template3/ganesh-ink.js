@@ -20,11 +20,11 @@
         del.length=0;
         for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
           const p=y*w+x;if(!ink[p]) continue;
-          const n=[ink[p-w],ink[p-w+1],ink[p+1],ink[p+w+1],ink[p+w],ink[p+w-1],ink[p-1],ink[p-w-1]];
-          const sum=n.reduce((a,b)=>a+b,0);if(sum<2||sum>6)continue;
-          let transitions=0;for(let k=0;k<8;k++)if(!n[k]&&n[(k+1)%8])transitions++;
+          const a=ink[p-w],b=ink[p-w+1],c=ink[p+1],d=ink[p+w+1],e=ink[p+w],f=ink[p+w-1],g=ink[p-1],h=ink[p-w-1];
+          const sum=a+b+c+d+e+f+g+h;if(sum<2||sum>6)continue;
+          const transitions=(!a&&b)+(!b&&c)+(!c&&d)+(!d&&e)+(!e&&f)+(!f&&g)+(!g&&h)+(!h&&a);
           if(transitions!==1)continue;
-          if(phase===0 ? n[0]*n[2]*n[4]||n[2]*n[4]*n[6] : n[0]*n[2]*n[6]||n[0]*n[4]*n[6])continue;
+          if(phase===0 ? a*c*e||c*e*g : a*c*g||a*e*g)continue;
           del.push(p);
         }
         if(del.length)changed=true;
@@ -42,7 +42,7 @@
     const oldProgress=state.progress||0;
     state.width=width;
     const css=getComputedStyle(el);
-    const density=2, W=width*density, pad=4;
+    const density=1.25, W=Math.round(width*density), pad=4;
     const source=state.source;
     const direction=css.direction==='rtl'?'rtl':'ltr';
     const cv=state.canvas, ctx=cv.getContext('2d',{willReadFrequently:true});
@@ -216,7 +216,7 @@
     if(state.width===width&&state.ready)return;
     const oldProgress=state.progress||0;
     state.width=width;
-    const W=Math.min(540,width*2), H=Math.round(W*state.image.naturalHeight/state.image.naturalWidth);
+    const W=Math.min(400,Math.round(width*1.4)), H=Math.round(W*state.image.naturalHeight/state.image.naturalWidth);
     const cv=state.canvas,ctx=cv.getContext('2d',{willReadFrequently:true});
     cv.width=W;cv.height=H;cv.style.width='100%';cv.style.height='auto';
     ctx.clearRect(0,0,W,H);ctx.drawImage(state.image,0,0,W,H);
@@ -256,7 +256,7 @@
       const [st,fn]=active||ganesh||jobs[0]||[];
       if(st){pendingInk.delete(st);if(st.el.isConnected)fn();}
       // A fresh frame between traces prevents one large main-thread stall.
-      requestAnimationFrame(()=>scheduleInk());
+      setTimeout(scheduleInk,100);
     };
     if('requestIdleCallback' in window)window.requestIdleCallback(run,{timeout:160});
     else setTimeout(run,0);
@@ -290,7 +290,7 @@
       });
     }
     if(typeof ResizeObserver!=='undefined'){
-      state.observer=new ResizeObserver(()=>{if(state.ready&&el.isConnected&&Math.round(el.clientWidth)!==state.width)state.image?prepareArtwork(state):prepare(state);});
+      state.observer=new ResizeObserver(()=>{if(state.ready&&el.isConnected&&Math.round(el.clientWidth)!==state.width)queueInk(state,()=>state.image?prepareArtwork(state):prepare(state));});
       state.observer.observe(el);
     }
     return state;

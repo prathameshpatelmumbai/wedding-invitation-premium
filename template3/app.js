@@ -28,7 +28,7 @@
   }
   const translateMotion = (x,y) => mobileSafe ? `translate(${x}, ${y})` : `translate3d(${x}, ${y}, 0)`;
   function setPaintVisible(el, alpha) {
-    if (!el || !mobileSafe) return;
+    if (!el) return;
     const v=alpha>.001?'1':'0';
     if(el.dataset.renderVisible!==v) el.dataset.renderVisible=v;
   }
@@ -1127,14 +1127,15 @@
     scenes = buildSceneList();
 
     // Update portrait images if user uploaded custom photos
-    portraitBride.src = data.couple.bridePhoto || 'assets/sprites/bride_portrait.webp';
-    portraitGroom.src = data.couple.groomPhoto || 'assets/sprites/groom_portrait.webp';
+    for(const [im,src] of [[portraitBride,data.couple.bridePhoto || 'assets/sprites/bride_portrait.webp'],[portraitGroom,data.couple.groomPhoto || 'assets/sprites/groom_portrait.webp']]){
+      if(laterAssetsReady)im.src=src;else im.dataset.src=src;
+    }
 
     scenesHost.innerHTML = scenes
       .map((sc, idx) => {
         let inner = '';
         if (sc.id === 'ganesh') {
-          const ganeshAsset = mobileSafe ? 'assets/frame1/ganesh-fast.png?v=start55' : 'assets/frame1/ganesh-lineart.webp?v=edge51';
+          const ganeshAsset = 'assets/frame1/ganesh-fast.png?v=start55';
           const ganeshMedia = data.ganesh.customImage
             ? `<div class="t3-ganesh-symbol custom"><img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" /></div>`
             : `<div class="t3-ganesh-symbol"><img data-opening-original="${ganeshAsset}" src="${openingAsset(ganeshAsset)}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
@@ -1234,11 +1235,13 @@
           inner = renderThankYou();
         }
 
+        if(idx>0&&!laterAssetsReady)inner=inner.replace(/(<img\b[^>]*?\s)src=/g,'$1data-src=');
         return `<section class="t3-scene" data-scene-idx="${idx}">${inner}</section>`;
       })
       .join('');
 
     sceneEls = Array.from(scenesHost.querySelectorAll('.t3-scene'));
+    petalBoundsKey='';
     window.Template3Ink?.dispose(ganeshInkState);
     ganeshInkState = window.Template3Ink?.mount(scenesHost.querySelector('.t3-ganesh-caption')) || null;
     window.Template3Ink?.dispose(familyInkState);
@@ -1397,54 +1400,94 @@
     const ey=lerp(OPENING_RING_EXTENTS[lo][1],OPENING_RING_EXTENTS[hi][1],f)+.005;
     return Math.min((w-8)/(2*ex),(h-76)/(2*ey),Math.min(w,h)*1.25);
   }
+  // One shared low-resolution canvas, all nine chapters. No per-petal DOM
+  // layout, GPU filter, or texture promotion. Art/text exclusions are
+  // conservative and recomputed only when the composition changes.
+  const PETAL_ATLAS=[[2,2,88,108],[114,2,82,108],[226,2,86,108],[338,2,94,108],[2,114,85,108],[114,114,106,108],[226,114,96,108],[338,114,108,107],[2,226,83,108],[114,226,96,108],[226,226,100,108],[338,226,108,91],[2,338,100,108],[114,338,100,108]];
+  let openingPetalHost=null, petalCtx=null, petalAtlas=null, petalBounds=[],petalBoundsKey='';
   const openingPetalNodes=[];
-  let openingPetalHost=null;
   function initOpeningPetals(){
-    if(openingPetalHost)return;
-    openingPetalHost=document.createElement('div');
+    if(openingPetalHost)return petalAtlas;
+    openingPetalHost=document.createElement('canvas');
     openingPetalHost.className='t3-opening-petals';
     openingPetalHost.setAttribute('aria-hidden','true');
     document.getElementById('t3-stage').appendChild(openingPetalHost);
-    // These are the 14 separate cut-outs from the user's latest sheet.
-    // Reuse them at small, mid, and near-camera depth with independent phases.
-    const angles=[-1.77,-1.12,-2.16,-.78,-1.43,-2.36,-.98,1.80,1.25,2.20,.80,1.47,2.40,.98,-1.57,-.86,-2.24,1.03,1.71,2.10,-2.0,1.58];
-    const count=phoneFloral?22:28;
-    for(let i=0;i<count;i++){
-      const el=document.createElement('img');
-      el.className='t3-opening-petal';el.alt='';el.draggable=false;
-      el.decoding='async';el.fetchPriority='low';
-      assignOpeningImage(el,'assets/frame1/petals56/petal-'+String(i%14+1).padStart(2,'0')+'.webp');
-      openingPetalHost.appendChild(el);
-      openingPetalNodes.push({el,angle:phoneFloral?angles[i]:(i<count/2?0:Math.PI)+((i%(count/2))/(count/2-1)-.5)*1.55,phase:(i*.381966)%1,
-        duration:8.6+(i%5)*.83,size:(i<14?18:12)+(i%4)*4.0,spin:i%2?1:-1,faint:i>=14});
+    petalCtx=openingPetalHost.getContext('2d');
+    petalAtlas=new Image();assignOpeningImage(petalAtlas,'assets/frame1/petals58-atlas.png');
+    const count=mobileSafe?20:28;
+    for(let i=0;i<count;i++)openingPetalNodes.push({
+      angle:(i/count)*Math.PI*2,phase:(i*.381966)%1,
+      duration:8.6+(i%5)*.83,size:(i<14?18:12)+(i%4)*4,spin:i%2?1:-1,faint:i>=14
+    });
+    return petalAtlas;
+  }
+  function updatePetalBounds(w,h,progress){
+    // Read before writing animation transforms; at most once per section
+    // change or resize. Padded bounds also cover local sway and text motion.
+    const lo=Math.max(0,Math.floor(progress)),hi=Math.min(sceneEls.length-1,Math.ceil(progress));
+    const key=[w,h,lo,hi].join(':');
+    if(key===petalBoundsKey)return;
+    petalBoundsKey=key;petalBounds=[];
+    const add=(el,pad=22)=>{
+      if(!el)return;
+      const r=el.getBoundingClientRect();
+      if(r.width>0&&r.height>0)petalBounds.push([r.left-pad,r.top-pad,r.right+pad,r.bottom+pad]);
+    };
+    for(let i=lo;i<=hi;i++){
+      if(i<2)continue;
+      if(i===8){petalBounds.push([0,h*.26,w,h*.74]);continue;}
+      // For portrait pages protect both the name and the portrait disc.
+      if(i===2||i===3){add(sceneEls[i]?.querySelector('.t3-spotlight-box'),38);continue;}
+      add(sceneEls[i]?.firstElementChild,26);
+      if(i===4)frame5Border?.querySelectorAll(':scope > .f5-art').forEach(el=>add(el,15));
+      if(i===5)add(frame6Art,24);
+      if(i===6&&assetCorner){const x=assetCorner.offsetWidth/2+35,y=assetCorner.offsetHeight/2+35;petalBounds.push([w/2-x,h/2-y,w/2+x,h/2+y]);}
+      if(i===7)frame8Border?.querySelectorAll(':scope > .f5-art').forEach(el=>add(el,22));
     }
   }
-  function renderOpeningPetals(t,weight,cx,cy,r,w,h){
-    if(!openingPetalHost)return;
-    if(weight<=.001){openingPetalHost.style.opacity='0';openingPetalHost.style.visibility='hidden';return}
-    openingPetalHost.style.opacity=weight.toFixed(3);openingPetalHost.style.visibility='visible';
-    const portrait=h>w*1.1;
+  function petalClear(x,y,b,cx,cy,r,progress){
+    if(progress<3.98&&Math.hypot(x-cx,y-cy)<r+b+12)return false;
+    return !petalBounds.some(q=>x+b>q[0]&&x-b<q[2]&&y+b>q[1]&&y-b<q[3]);
+  }
+  function renderOpeningPetals(t,progress,cx,cy,r,w,h){
+    if(!petalCtx||!petalAtlas?.naturalWidth)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const dpr=Math.min(1.2,window.devicePixelRatio||1);
+    const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+    if(openingPetalHost.width!==cw||openingPetalHost.height!==ch){
+      openingPetalHost.width=cw;openingPetalHost.height=ch;
+      openingPetalHost.style.width=w+'px';openingPetalHost.style.height=h+'px';
+    }
+    petalCtx.setTransform(dpr,0,0,dpr,0,0);
+    petalCtx.clearRect(0,0,w,h);
+    const portrait=h>w*1.1,edge=Math.min(w,h);
+    let drawn=0;
     for(let i=0;i<openingPetalNodes.length;i++){
       const p=openingPetalNodes[i],u=(t/p.duration+p.phase)%1;
-      // A single inexpensive 2D perspective projection: acceleration,
-      // near-lens size growth and foreshortening rather than expensive GPU
-      // 3D layer stacks (which previously flickered on iPhone).
-      const a=p.angle+(phoneFloral&&!portrait?(i%2?-.65:.65):0)+.14*Math.sin(2*Math.PI*u+p.phase*5);
-      const z=1.48-1.23*Math.pow(u,.95),persp=Math.min(1.85,.72/z);
-      const width=p.size*persp*(phoneFloral?Math.min(1.14,w/390):Math.min(2.2,Math.max(1.2,Math.min(w,h)/390)));
-      const ratio=p.el.naturalWidth?p.el.naturalHeight/p.el.naturalWidth:1.18;
-      const bound=.5*width*Math.hypot(1,ratio);
-      const travel=9+Math.pow(u,1.72)*Math.min(phoneFloral?112:218,Math.min(w,h)*.25);
-      const edgeR=Math.min((w*.5-8)/Math.max(.03,Math.abs(Math.cos(a))),(h*.5-8)/Math.max(.03,Math.abs(Math.sin(a))));
-      const startR=r+bound+8+(i%5)*(phoneFloral?10:12);
-      const radial=phoneFloral?startR+travel:startR+Math.pow(u,1.55)*Math.max(12,edgeR+bound-startR);
-      const x=cx+Math.cos(a)*radial,y=cy+Math.sin(a)*radial;
-      const fade=smoothstep(clamp01(u/.14))*smoothstep(clamp01((1-u)/.22));
+      const [sx,sy,sw,sh]=PETAL_ATLAS[i%14];
+      const a=p.angle+.12*Math.sin(2*Math.PI*u+p.phase*5);
+      const persp=Math.min(1.85,.72/(1.48-1.23*Math.pow(u,.95)));
+      const width=p.size*persp*(phoneFloral?Math.min(1.14,w/390):Math.min(2.15,Math.max(1.2,edge/390)));
+      const height=width*sh/sw,b=.5*Math.hypot(width,height);
+      // Radially drift from the composition toward the screen edge. For
+      // tightly fitting frames, gently use the available top/bottom gutters.
+      const dx=Math.cos(a),dy=Math.sin(a);
+      const ox=progress<1.98?cx:w*.5,oy=progress<1.98?cy:h*.5;
+      const edgeR=Math.min((dx>0?w-ox:ox)/Math.max(.02,Math.abs(dx)),(dy>0?h-oy:oy)/Math.max(.02,Math.abs(dy)));
+      let start=(progress<1.98?r:edge*.27)+b+10;
+      // Advance to the first safe part of the ray; never cross protected art.
+      while(start<edgeR+b&&!petalClear(ox+dx*start,oy+dy*start,b,cx,cy,r,progress))start+=Math.max(8,edge*.025);
+      const radial=start+Math.pow(u,1.45)*Math.max(0,edgeR+b-start);
+      const x=ox+dx*radial,y=oy+dy*radial;
+      if(!petalClear(x,y,b,cx,cy,r,progress)||x+b<0||x-b>w||y+b<0||y-b>h)continue;
+      const fade=smoothstep(clamp01(u/.17))*smoothstep(clamp01((1-u)/.24));
       const flutter=.5+.5*Math.abs(Math.cos(u*10+p.phase*7));
-      p.el.style.width=width.toFixed(1)+'px';
-      p.el.style.opacity=(fade*(p.faint?.18+.28*u:.27+.35*u)).toFixed(3);
-      p.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${(p.spin*u*220+i*37).toFixed(1)}deg) scaleX(${flutter.toFixed(3)})`;
+      petalCtx.save();petalCtx.globalAlpha=fade*(p.faint?.18+.28*u:.27+.35*u);
+      petalCtx.translate(x,y);petalCtx.rotate((p.spin*u*220+i*37)*Math.PI/180);petalCtx.scale(flutter,1);
+      petalCtx.drawImage(petalAtlas,sx,sy,sw,sh,-width/2,-height/2,width,height);
+      petalCtx.restore();drawn++;
     }
+    openingPetalHost.dataset.drawn=drawn;
   }
 
   function initDepthFlybyField() {
@@ -1485,6 +1528,7 @@
   // 7. SMOOTH VIRTUAL SCROLL ENGINE (NO SCROLLBAR JUMP — SILKY PINNED STAGE!)
   // =========================================================================
   let targetProgress = 0;
+  let laterAssetsReady=false;
   let smoothProgress = 0;
   let scrollVelocity = 0;
   let lastWheelTime = 0;
@@ -1940,11 +1984,11 @@
   function renderFrame(now) {
     // At 30fps the phone has enough time to rasterise the masks and
     // shaped Marathi text without dropping the entire drawing surface.
-    if (mobileSafe && now-lastFrameTime < 31) {
+    if (now-lastFrameTime < (mobileSafe?29:15)) {
       requestAnimationFrame(renderFrame);return;
     }
     if(document.hidden){lastFrameTime=now;requestAnimationFrame(renderFrame);return;}
-    const elapsedFrameSeconds = Math.max(0.001, (now - lastFrameTime) * 0.001);
+    const elapsedFrameSeconds = Math.max(0.001, Math.min(.10,(now - lastFrameTime) * 0.001));
     const dt = Math.min(0.05, elapsedFrameSeconds);
     lastFrameTime = now;
 
@@ -1962,17 +2006,19 @@
 
     // Frame-rate-independent cinema damping
     const prevSmooth = smoothProgress;
+    updatePetalBounds(window.innerWidth,window.innerHeight,smoothProgress);
     const isFirstPaintTransition = targetProgress <= 1.001 && smoothProgress <= 1.001;
     const isBrideTransition = targetProgress >= 0.95 && targetProgress <= 2.001 && smoothProgress >= 0.95 && smoothProgress <= 2.001;
     const easeFactor = 1 - Math.exp(-(isFirstPaintTransition ? 3.4 : isBrideTransition ? 3.15 : 6.2) * dt);
-    smoothProgress += (targetProgress - smoothProgress) * easeFactor;
-    if (Math.abs(targetProgress - smoothProgress) < 0.0001) {
-      smoothProgress = targetProgress;
+    const allowedTarget=laterAssetsReady?targetProgress:0;
+    smoothProgress += (allowedTarget - smoothProgress) * easeFactor;
+    if (Math.abs(allowedTarget - smoothProgress) < 0.0001) {
+      smoothProgress = allowedTarget;
     }
 
     // Opening Outward Radial Mask Reveal Timeline
     // If user scrolls early, gracefully complete the reveal so navigation is never blocked
-    if (revealStarted && targetProgress > 0.03 && !revealCleared) {
+    if (revealStarted && laterAssetsReady && targetProgress > 0.03 && !revealCleared) {
       revealStartMs = Math.min(revealStartMs, now - (REVEAL_DELAY_S + REVEAL_DUR_S + MOTION_RAMP_S) * 1000);
     }
 
@@ -2119,7 +2165,7 @@
       const a=d>.001?Math.atan2(dy,dx):-Math.PI/2;
       return [lerp(x,openingCX+Math.cos(a)*wanted,openingGuard),lerp(y,openingCY+Math.sin(a)*wanted,openingGuard)];
     };
-    renderOpeningPetals(tSec,openingGuard,openingCX,openingCY,openingRadius,window.innerWidth,window.innerHeight);
+    renderOpeningPetals(tSec,smoothProgress,openingCX,openingCY,openingRadius,window.innerWidth,window.innerHeight);
 
     // The reference rings have 980px registration. Their innermost
     // visible detail starts around radius 168px (line-art) / 184px
@@ -2606,10 +2652,7 @@
       const clearOfCenter = isPortraitPhone
         ? (Math.abs(offXPct) > 42 || Math.abs(offYPct - safeY) > safeRy + 8) && u >= 0.62
         : dSafe >= 1.15 && u >= 0.50;
-      if (!mobileSafe && clearOfCenter !== item.inFront) {
-        item.inFront = clearOfCenter;
-        (clearOfCenter ? depthFrontHost : depthBackHost).appendChild(item.el);
-      }
+      // A stable depth host avoids expensive compositor reparenting.
 
       // Size scales organically with perspective (small far away -> huge near lens)
       const basePx = (sp.baseW / 100) * minDim;
@@ -2643,7 +2686,7 @@
       item.el.style.width = `${basePx.toFixed(1)}px`;
       item.el.style.height = `${basePx.toFixed(1)}px`;
       item.el.style.opacity = depthAlpha.toFixed(3);
-      item.el.style.filter = !mobileSafe && !phoneFloral && blurPx > 0.35 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
+      item.el.style.filter = 'none';
       item.el.style.transform = mobileSafe ? `${translateMotion(screenX.toFixed(1)+'px',screenY.toFixed(1)+'px')} translate(-50%, -50%) rotate(${rotDeg.toFixed(1)}deg) scale(${scale.toFixed(4)})` : `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${rotDeg.toFixed(1)}deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(${scale.toFixed(4)})`;
 
       if (item.imgBlur && !phoneFloral) {
@@ -3279,32 +3322,32 @@
     }
     const group=[ringLineart,ganesh,...spriteNodes.map(o=>o.el)].filter(Boolean);
     const decoded=im=>new Promise(resolve=>{
-      let done=false;
-      const finish=()=>{if(done)return;done=true;im.removeEventListener('load',loaded);im.removeEventListener('error',failed);resolve()};
+      let done=false,timer;
+      const finish=()=>{if(done)return;done=true;clearTimeout(timer);im.removeEventListener('load',loaded);im.removeEventListener('error',failed);resolve()};
       const loaded=()=>{if(im.naturalWidth){const d=im.decode?.();if(d)d.catch(()=>{}).finally(finish);else finish()}};
       const failed=()=>{if(im.dataset.imageState==='missing')finish()};
       im.addEventListener('load',loaded);im.addEventListener('error',failed);
+      timer=setTimeout(finish,4500);
       if(im.complete&&im.naturalWidth)loaded();
       else if(im.dataset.imageState==='missing')finish();
       // All packed images are local data URLs. The bound only protects a
       // browser that cannot decode a particular file, never holds up paint.
-      setTimeout(finish,4500);
     });
     // A second, lower-priority pack is purely decorative: petals and
     // fly-bys join together with a soft group fade, never one-by-one.
-    Promise.resolve(window.t3AirReady).then(async()=>{
+    const airGroup=Promise.resolve(window.t3AirReady).then(async()=>{
       for(const im of document.querySelectorAll('img[data-opening-src][data-petal]')){
         assignOpeningImage(im,im.getAttribute('data-opening-src'));im.removeAttribute('data-opening-src');
       }
       initDepthFlybyField();
-      initOpeningPetals();
-      const air=[...petalNodes.map(o=>o.el),...flybyNodes.flatMap(o=>[o.imgSharp,o.imgBlur]),...openingPetalNodes.map(o=>o.el)].filter(Boolean);
+      const atlas=initOpeningPetals();
+      const air=[...petalNodes.map(o=>o.el),...flybyNodes.flatMap(o=>[o.imgSharp,o.imgBlur]),atlas].filter(Boolean);
       await Promise.all(air.map(decoded));
       for(const im of air)if(!im.complete||!im.naturalWidth)im.dataset.openingLate='1';
       document.documentElement.classList.add('t3-air-ready');
       performance.mark?.('t3-air-group-ready');
     });
-    await Promise.all(group.map(decoded));
+    await Promise.all([Promise.all(group.map(decoded)),airGroup]);
     for(const im of group)if(!im.complete||!im.naturalWidth)im.dataset.openingLate='1';
     performance.mark?.('t3-opening-group-ready');
     // First paint positions and reveal state are prepared beneath the
@@ -3321,13 +3364,33 @@
       window.dispatchEvent(new Event('t3-stage-ready'));
       // After first paint queue remaining scenes in the background.
       // No source path, ornament, or choreography is changed.
-      requestAnimationFrame(()=>{
-        for(const im of document.querySelectorAll('img[data-src]')){
-          im.src=im.dataset.src;im.removeAttribute('data-src');
+      requestAnimationFrame(async()=>{
+        const jobs=[...document.querySelectorAll('img[data-src],svg image[data-href]')];
+        const sources=new Map();
+        for(const el of jobs){
+          const html=el instanceof HTMLImageElement, key=html?'data-src':'data-href';
+          const src=el.getAttribute(key);
+          if(!sources.has(src))sources.set(src,[]);
+          sources.get(src).push([el,html,key]);
         }
-        for(const im of document.querySelectorAll('svg image[data-href]')){
-          im.setAttribute('href',im.getAttribute('data-href'));im.removeAttribute('data-href');
+        // Two or three small decode jobs at a time. Shared URL is fetched
+        // once, SVG and HTML copies assigned together after decode.
+        const queue=[...sources.entries()];
+        async function loadNext(){
+          while(queue.length){
+            const [src,entries]=queue.shift();
+            const im=new Image();im.decoding='async';im.src=src;
+            await decoded(im);
+            for(const [el,html,key] of entries){
+              el.setAttribute(html?'src':'href',src);el.removeAttribute(key);
+              if(html)watchImage(el);
+            }
+            await new Promise(r=>setTimeout(r,22));
+          }
         }
+        await Promise.all(Array.from({length:mobileSafe?2:3},loadNext));
+        laterAssetsReady=true;
+        performance.mark?.('t3-later-assets-ready');
       });
       if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
     });

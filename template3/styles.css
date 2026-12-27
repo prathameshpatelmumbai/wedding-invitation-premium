@@ -3064,3 +3064,11 @@ html:not(.t3-air-ready) .t3-petals-layer,
 html:not(.t3-air-ready) .t3-depth-field,
 html:not(.t3-air-ready) .t3-opening-petals {opacity:0!important;visibility:hidden!important;}
 .t3-petals-layer,.t3-depth-field{transition:opacity .6s ease;}
+
+/* v58: inactive layers cost no painting/compositing on any browser. */
+.t3-stage [data-render-visible="0"]{visibility:hidden!important;pointer-events:none!important}
+.t3-stage [data-render-visible="0"] *{animation-play-state:paused!important}
+.t3-opening-petals{display:block;visibility:visible;opacity:1;width:100%;height:100%;z-index:21;pointer-events:none}
+.t3-stage .t3-scene:not(.is-active){will-change:auto}
+.t3-stage .t3-flyby-node{will-change:auto}
+html:not(.t3-air-ready) .t3-opening-petals{visibility:hidden!important}

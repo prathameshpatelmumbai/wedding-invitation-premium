@@ -8,12 +8,12 @@
   <link rel="preload" as="script" href="opening-assets57.js" fetchpriority="high">
   <script defer src="opening-assets57.js" fetchpriority="high"></script>
   <script>
-    window.t3AirReady=new Promise(resolve=>{const s=document.createElement('script');s.src='opening-air57.js';s.async=true;s.fetchPriority='low';s.onload=resolve;s.onerror=resolve;document.head.appendChild(s)});
+    window.t3AirReady=new Promise(resolve=>{const s=document.createElement('script');s.src='opening-air58.js';s.async=true;s.fetchPriority='high';s.onload=resolve;s.onerror=resolve;document.head.appendChild(s)});
   </script>
-  <link rel="preload" as="script" href="ganesh-ink.js?v=start55" fetchpriority="high">
-  <link rel="preload" as="script" href="app.js?v=coherent57" fetchpriority="high">
-  <script defer src="ganesh-ink.js?v=start55" fetchpriority="high"></script>
-  <script defer src="app.js?v=coherent57" fetchpriority="high"></script>
+  <link rel="preload" as="script" href="ganesh-ink.js?v=smooth58" fetchpriority="high">
+  <link rel="preload" as="script" href="app.js?v=smooth58" fetchpriority="high">
+  <script defer src="ganesh-ink.js?v=smooth58" fetchpriority="high"></script>
+  <script defer src="app.js?v=smooth58" fetchpriority="high"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link id="t3-font-css" media="print" onload="this.media='all';this.dataset.ready='1';document.dispatchEvent(new Event('t3-font-css-ready'))" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;500;600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
@@ -23,7 +23,7 @@
     html.t3-booting #t3-stage,html.t3-booting #t3-top-controls,html.t3-booting #t3-chapter-rail,html.t3-booting #t3-progress-ribbon{visibility:hidden!important}
     html.t3-booting #t3-preloader{position:fixed;inset:0;z-index:9999;display:block;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,#faf4ff,#efe2fa 56%,#dfc7f4)}
     #t3-preloader{overflow:hidden}
-    #t3-preloader .startup-scenery{position:absolute;inset:0;display:block;opacity:0;transition:opacity .16s ease}
+    #t3-preloader .startup-scenery{position:absolute;inset:0;display:block;opacity:0;transition:none}
     #t3-preloader.paint-ready .startup-scenery{opacity:1}
     #t3-preloader .startup-scenery picture,#t3-preloader .startup-scenery .startup-base{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
     #t3-preloader .startup-center{position:absolute;left:50%;top:50%;width:min(107.7vmin,874px);aspect-ratio:1;transform:translate(-50%,-50%);display:block;opacity:0;clip-path:circle(0% at 50% 50%)}
@@ -32,7 +32,7 @@
     @media(max-width:820px){#t3-preloader .startup-center{width:min(101vw,calc((100dvh - 76px)*1.01))}}
     @media(prefers-reduced-motion:reduce){#t3-preloader.paint-ready .startup-center{animation:none;opacity:1;clip-path:none}}
   </style>
-  <link rel="stylesheet" href="styles.css?v=coherent57" />
+  <link rel="stylesheet" href="styles.css?v=smooth58" />
 </head>
 <body>
 
@@ -134,14 +134,14 @@
         <img decoding="async" fetchpriority="low"
           id="portrait-bride"
           class="t3-portrait-img"
-          src="assets/sprites/bride_portrait.webp"
+          data-src="assets/sprites/bride_portrait.webp"
           alt="वधू अदिती"
           draggable="false"
         />
         <img decoding="async" fetchpriority="low"
           id="portrait-groom"
           class="t3-portrait-img"
-          src="assets/sprites/groom_portrait.webp"
+          data-src="assets/sprites/groom_portrait.webp"
           alt="वर आदित्य"
           draggable="false"
         />
