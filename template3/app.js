@@ -1373,6 +1373,63 @@
 
   const flybyNodes = [];
 
+  // Opening-only phone choreography. The real line-art silhouette was
+  // sampled every 2 degrees, so we can use the available screen width without
+  // ever cutting off a petal as the design turns.
+  const OPENING_RING_EXTENTS = [[0.47602,0.48214],[0.47578,0.48194],[0.47497,0.48115],[0.47357,0.47977],[0.4716,0.47781],[0.46905,0.47526],[0.46594,0.47214],[0.46225,0.46844],[0.458,0.46417],[0.4532,0.45933],[0.44784,0.45394],[0.44193,0.44799],[0.43549,0.4415],[0.42852,0.43447],[0.42102,0.4269],[0.41301,0.41882],[0.4045,0.41023],[0.39549,0.40114],[0.39339,0.39245],[0.39413,0.39395],[0.39509,0.39527],[0.39573,0.39626],[0.39611,0.39677],[0.39606,0.3968],[0.39558,0.39634],[0.39484,0.3954],[0.39377,0.39413],[0.39223,0.39268],[0.40114,0.39549],[0.41023,0.4045],[0.41882,0.41301],[0.4269,0.42102],[0.43447,0.42852],[0.4415,0.43549],[0.44799,0.44193],[0.45394,0.44784],[0.45933,0.4532],[0.46417,0.458],[0.46844,0.46225],[0.47214,0.46594],[0.47526,0.46905],[0.47781,0.4716],[0.47977,0.47357],[0.48115,0.47497],[0.48194,0.47578],[0.48214,0.47602],[0.48194,0.47578],[0.48115,0.47497],[0.47977,0.47357],[0.47781,0.4716],[0.47526,0.46905],[0.47214,0.46594],[0.46844,0.46225],[0.46417,0.458],[0.45933,0.4532],[0.45394,0.44784],[0.44799,0.44193],[0.4415,0.43549],[0.43447,0.42852],[0.4269,0.42102],[0.41882,0.41301],[0.41023,0.4045],[0.40114,0.39549],[0.39245,0.39339],[0.39395,0.39413],[0.39527,0.39509],[0.39626,0.39573],[0.39677,0.39611],[0.3968,0.39606],[0.39634,0.39558],[0.3954,0.39484],[0.39413,0.39377],[0.39268,0.39223],[0.39549,0.40114],[0.4045,0.41023],[0.41301,0.41882],[0.42102,0.4269],[0.42852,0.43447],[0.43549,0.4415],[0.44193,0.44799],[0.44784,0.45394],[0.4532,0.45933],[0.458,0.46417],[0.46225,0.46844],[0.46594,0.47214],[0.46905,0.47526],[0.4716,0.47781],[0.47357,0.47977],[0.47497,0.48115],[0.47578,0.48194],[0.47602,0.48214],[0.47578,0.48194],[0.47497,0.48115],[0.47357,0.47977],[0.4716,0.47781],[0.46905,0.47526],[0.46594,0.47214],[0.46225,0.46844],[0.458,0.46417],[0.4532,0.45933],[0.44784,0.45394],[0.44193,0.44799],[0.43549,0.4415],[0.42852,0.43447],[0.42102,0.4269],[0.41301,0.41882],[0.4045,0.41023],[0.39549,0.40114],[0.39339,0.39245],[0.39413,0.39395],[0.39509,0.39527],[0.39573,0.39626],[0.39611,0.39677],[0.39606,0.3968],[0.39558,0.39634],[0.39484,0.3954],[0.39377,0.39413],[0.39223,0.39268],[0.40114,0.39549],[0.41023,0.4045],[0.41882,0.41301],[0.4269,0.42102],[0.43447,0.42852],[0.4415,0.43549],[0.44799,0.44193],[0.45394,0.44784],[0.45933,0.4532],[0.46417,0.458],[0.46844,0.46225],[0.47214,0.46594],[0.47526,0.46905],[0.47781,0.4716],[0.47977,0.47357],[0.48115,0.47497],[0.48194,0.47578],[0.48214,0.47602],[0.48194,0.47578],[0.48115,0.47497],[0.47977,0.47357],[0.47781,0.4716],[0.47526,0.46905],[0.47214,0.46594],[0.46844,0.46225],[0.46417,0.458],[0.45933,0.4532],[0.45394,0.44784],[0.44799,0.44193],[0.4415,0.43549],[0.43447,0.42852],[0.4269,0.42102],[0.41882,0.41301],[0.41023,0.4045],[0.40114,0.39549],[0.39245,0.39339],[0.39395,0.39413],[0.39527,0.39509],[0.39626,0.39573],[0.39677,0.39611],[0.3968,0.39606],[0.39634,0.39558],[0.3954,0.39484],[0.39413,0.39377],[0.39268,0.39223],[0.39549,0.40114],[0.4045,0.41023],[0.41301,0.41882],[0.42102,0.4269],[0.42852,0.43447],[0.43549,0.4415],[0.44193,0.44799],[0.44784,0.45394],[0.4532,0.45933],[0.458,0.46417],[0.46225,0.46844],[0.46594,0.47214],[0.46905,0.47526],[0.4716,0.47781],[0.47357,0.47977],[0.47497,0.48115],[0.47578,0.48194],[0.47602,0.48214]];
+  function openingMandalaBox(angle,w,h){
+    const at=((angle%360+360)%360)/2,lo=Math.floor(at),hi=Math.min(180,lo+1),f=at-lo;
+    const ex=lerp(OPENING_RING_EXTENTS[lo][0],OPENING_RING_EXTENTS[hi][0],f)+.005;
+    const ey=lerp(OPENING_RING_EXTENTS[lo][1],OPENING_RING_EXTENTS[hi][1],f)+.005;
+    return Math.min((w-8)/(2*ex),(h-76)/(2*ey),Math.min(w,h)*1.25);
+  }
+  const openingPetalNodes=[];
+  let openingPetalHost=null;
+  function initOpeningPetals(){
+    if(!phoneFloral||openingPetalHost)return;
+    openingPetalHost=document.createElement('div');
+    openingPetalHost.className='t3-opening-petals';
+    openingPetalHost.setAttribute('aria-hidden','true');
+    document.getElementById('t3-stage').appendChild(openingPetalHost);
+    // These are the 14 separate cut-outs from the user's latest sheet.
+    // Reuse them at small, mid, and near-camera depth with independent phases.
+    const angles=[-1.77,-1.12,-2.16,-.78,-1.43,-2.36,-.98,1.80,1.25,2.20,.80,1.47,2.40,.98];
+    for(let i=0;i<14;i++){
+      const el=document.createElement('img');
+      el.className='t3-opening-petal';el.alt='';el.draggable=false;
+      el.decoding='async';el.fetchPriority='low';
+      el.src='assets/frame1/petals56/petal-'+String(i+1).padStart(2,'0')+'.webp';
+      openingPetalHost.appendChild(el);
+      openingPetalNodes.push({el,angle:angles[i],phase:(i*.381966)%1,
+        duration:8.6+(i%5)*.83,size:18+(i%4)*4.0,spin:i%2?1:-1});
+    }
+  }
+  function renderOpeningPetals(t,weight,cx,cy,r,w,h){
+    if(!openingPetalHost)return;
+    if(weight<=.001){openingPetalHost.style.opacity='0';openingPetalHost.style.visibility='hidden';return}
+    openingPetalHost.style.opacity=weight.toFixed(3);openingPetalHost.style.visibility='visible';
+    const portrait=h>w*1.1;
+    for(let i=0;i<openingPetalNodes.length;i++){
+      const p=openingPetalNodes[i],u=(t/p.duration+p.phase)%1;
+      // A single inexpensive 2D perspective projection: acceleration,
+      // near-lens size growth and foreshortening rather than expensive GPU
+      // 3D layer stacks (which previously flickered on iPhone).
+      const a=p.angle+(portrait?0:(i<7?-.65:.65))+.14*Math.sin(2*Math.PI*u+p.phase*5);
+      const z=1.48-1.23*Math.pow(u,.95),persp=Math.min(1.85,.72/z);
+      const width=p.size*persp*Math.min(1.14,w/390);
+      const ratio=p.el.naturalWidth?p.el.naturalHeight/p.el.naturalWidth:1.18;
+      const bound=.5*width*Math.hypot(1,ratio);
+      const travel=9+Math.pow(u,1.72)*Math.min(92,Math.min(w,h)*.23);
+      const radial=r+bound+8+travel+(i%3)*9;
+      const x=cx+Math.cos(a)*radial,y=cy+Math.sin(a)*radial;
+      const fade=smoothstep(clamp01(u/.14))*smoothstep(clamp01((1-u)/.22));
+      const flutter=.5+.5*Math.abs(Math.cos(u*10+p.phase*7));
+      p.el.style.width=width.toFixed(1)+'px';
+      p.el.style.opacity=(fade*(.52+.40*u)).toFixed(3);
+      p.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${(p.spin*u*220+i*37).toFixed(1)}deg) scaleX(${flutter.toFixed(3)})`;
+    }
+  }
+
   function initDepthFlybyField() {
     if (!depthBackHost || !depthFrontHost) return;
     depthBackHost.innerHTML = '';
@@ -2020,9 +2077,29 @@
     const requestedHubScale = ch.chakraScale * narrowHubMult * idleBreath * (isNarrow ? 1 : lerp(1, desktopBrideFit, posePresence));
     // Fit the whole circular artwork to both viewport axes during the first two scenes.
     const openingFit = Math.min(window.innerWidth * .97, (window.innerHeight - 75) * .98) / (phoneHubBase * 1.12);
-    const hubScale = isNarrow && smoothProgress < 1.99
+    const baseHubScale = isNarrow && smoothProgress < 1.99
       ? lerp(Math.min(requestedHubScale,openingFit),requestedHubScale,smoothstep(portraitPresence))
       : requestedHubScale;
+    const lineartDeg=tSec*7.2;
+    const openingAmount=phoneFloral?1-smoothstep(clamp01(smoothProgress/.96)):0;
+    const hubBase=(isNarrow?phoneHubBase:desktopHubBase)*1.12;
+    const openingMaxBox=openingAmount>0?openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight):0;
+    const hubScale=openingAmount>0?lerp(baseHubScale,openingMaxBox/hubBase,openingAmount):baseHubScale;
+    // Keep all foreground decoration clear of the whole artwork, not merely
+    // of the small center circle. Use a bounding disk for a rotation-proof gap.
+    const openingGuard=phoneFloral?1-smoothstep(clamp01((smoothProgress-.46)/.50)):0;
+    const openingCX=window.innerWidth*(.5+hubX/100);
+    const openingCY=window.innerHeight*(.5+hubY/100);
+    const openingRadius=hubBase*hubScale*.489;
+    const outsideOpening=(x,y,bound)=>{
+      if(openingGuard<=0)return [x,y];
+      const dx=x-openingCX,dy=y-openingCY,d=Math.hypot(dx,dy);
+      const wanted=openingRadius+bound+6;
+      if(d>=wanted)return [x,y];
+      const a=d>.001?Math.atan2(dy,dx):-Math.PI/2;
+      return [lerp(x,openingCX+Math.cos(a)*wanted,openingGuard),lerp(y,openingCY+Math.sin(a)*wanted,openingGuard)];
+    };
+    renderOpeningPetals(tSec,openingGuard,openingCX,openingCY,openingRadius,window.innerWidth,window.innerHeight);
 
     // The reference rings have 980px registration. Their innermost
     // visible detail starts around radius 168px (line-art) / 184px
@@ -2034,7 +2111,8 @@
         const ink=m.el.classList.contains('t3-ganesh-intro')?ganeshInkState:familyInkState;
         if(m.inkSource!==ink?.original)measureOpeningContent(m);
         if(!m.radius)continue;
-        const fit=Math.max(.1,Math.min(1,safeR/m.radius));
+        const maxFit=m.el.classList.contains('t3-ganesh-intro')?1+.13*openingAmount:1;
+        const fit=Math.max(.1,Math.min(maxFit,safeR/m.radius));
         const v=fit.toFixed(3);
         if(m.el.style.getPropertyValue('--opening-content-fit')!==v)m.el.style.setProperty('--opening-content-fit',v);
       }
@@ -2048,7 +2126,7 @@
     }
 
     // Image 3 rotates CLOCKWISE (+); Image 4 rotates ANTICLOCKWISE (-)
-    const lineartDeg = tSec * 7.2; // positive angle rotates clockwise, including while the mask reveals
+    // lineartDeg is calculated above so artwork fit uses the exact same angle.
     const outerDeg = -(tSec * 4.2 + ch.chakraSpin * 0.48);
     const innerDeg = -(tSec * 5.6 + ch.chakraSpin * 0.58);
 
@@ -2380,11 +2458,15 @@
         ? Math.sin(tSec*.94+spec.phase)*Math.min(15,vw*.038)
           + Math.sin(tSec*.53+spec.phase*.7)*Math.min(6,vw*.015)
         : 0;
-      const finalX = (anchorX / 100) * vw + transX * (isNarrow ? 0.55 : 1) + idleX * (phoneFloral ? 1.30 : isNarrow ? 0.7 : 1) + sideGust;
-      const finalY = (anchorY / 100) * vh + transY * (isNarrow ? 0.55 : 1) + idleY * (isNarrow ? 0.7 : 1);
+      let finalX = (anchorX / 100) * vw + transX * (isNarrow ? 0.55 : 1) + idleX * (phoneFloral ? 1.30 : isNarrow ? 0.7 : 1) + sideGust;
+      let finalY = (anchorY / 100) * vh + transY * (isNarrow ? 0.55 : 1) + idleY * (isNarrow ? 0.7 : 1);
       const finalRot = spec.rot + transRot + idleRot * (spec.w >= 15 ? 1.12 : 1.04);
       const finalW = (spec.w / 100) * Math.min(vw, vh * 1.55) * (isNarrow ? 0.85 * (1 + 0.60 * portraitPresence) : sizeScale);
 
+      if(openingGuard>0){
+        const ratio=el.naturalWidth?el.naturalHeight/el.naturalWidth:1.5;
+        [finalX,finalY]=outsideOpening(finalX,finalY,finalW*.5*Math.hypot(1,ratio)*idleS);
+      }
       el.style.width = `${finalW.toFixed(1)}px`;
       el.style.transform = `${translateMotion(finalX.toFixed(1)+'px',finalY.toFixed(1)+'px')} ${translateMotion('-50%','-50%')} rotate(${finalRot.toFixed(2)}deg) scale(${idleS.toFixed(4)})`;
     }
@@ -2401,11 +2483,15 @@
       if (isNarrow && basePy > 24 && basePy < 76) {
         basePy = basePy < 50 ? 14 + (i % 3) * 4 : 84 + (i % 3) * 4;
       }
-      const px = (spec.x / 100) * vw + driftX;
-      const py = (basePy / 100) * vh + driftY;
+      let px = (spec.x / 100) * vw + driftX;
+      let py = (basePy / 100) * vh + driftY;
       const pw = (spec.w / 100) * Math.min(vw, vh * 1.5) * sizeScale * (isNarrow ? 1 + 0.35 * portraitPresence : 1);
       const op = 0.55 + 0.16 * Math.sin(ang * 1.2);
 
+      if(openingGuard>0){
+        const ratio=el.naturalWidth?el.naturalHeight/el.naturalWidth:1.5;
+        [px,py]=outsideOpening(px,py,pw*.5*Math.hypot(1,ratio));
+      }
       el.style.width = `${pw.toFixed(1)}px`;
       el.style.opacity = Math.min(0.95, op).toFixed(3);
       el.style.transform = `${translateMotion(px.toFixed(1)+'px',py.toFixed(1)+'px')} ${translateMotion('-50%','-50%')} rotate(${rot.toFixed(1)}deg)`;
@@ -2492,8 +2578,8 @@
         }
       }
 
-      const screenX = (0.5 + offXPct / 100) * vw + idleX;
-      const screenY = (0.5 + offYPct / 100) * vh + idleY;
+      let screenX = (0.5 + offXPct / 100) * vw + idleX;
+      let screenY = (0.5 + offYPct / 100) * vh + idleY;
 
       // Only promote from back depth plane (z:5, behind mandala & text) to foreground bokeh plane (z:22)
       // AFTER the flower has cleared the active text safe zone!
@@ -2508,6 +2594,7 @@
       // Size scales organically with perspective (small far away -> huge near lens)
       const basePx = (sp.baseW / 100) * minDim;
       const scale = Math.max(0.16, Math.min(isPortraitPhone ? 1.25 : 1.62, persp * (isPortraitPhone ? 0.62 : 0.75)));
+      if(openingGuard>0)[screenX,screenY]=outsideOpening(screenX,screenY,basePx*scale*Math.SQRT1_2);
 
       // Optical depth-of-field:
       // - u < 0.18: subtle far-distance atmospheric softness
@@ -3178,6 +3265,7 @@
       // After first paint queue remaining scenes in the background.
       // No source path, ornament, or choreography is changed.
       requestAnimationFrame(()=>{
+        initOpeningPetals();
         for(const im of document.querySelectorAll('img[data-src]')){
           im.src=im.dataset.src;im.removeAttribute('data-src');
         }

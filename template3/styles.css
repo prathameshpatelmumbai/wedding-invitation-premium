@@ -3046,3 +3046,10 @@ img[data-image-state="pending"],img[data-image-state="missing"]{visibility:hidde
 
 /* The first paint is the invitation palette, not a timed loading screen. */
 #t3-preloader.hidden{opacity:0;visibility:hidden;transition:none}
+
+/* The new sheet is rendered only on phone frame 1. Every sprite is
+   projected around the outer mandala disk, with no fullscreen blur or
+   additional compositor promotion on iOS. */
+.t3-opening-petals{position:absolute;inset:0;z-index:21;pointer-events:none;overflow:hidden;visibility:hidden;opacity:0;}
+.t3-opening-petal{position:absolute;left:0;top:0;width:0;height:auto;display:block;pointer-events:none;transform-origin:center;filter:none!important;will-change:auto;}
+@media(prefers-reduced-motion:reduce){.t3-opening-petals{display:none!important}}
