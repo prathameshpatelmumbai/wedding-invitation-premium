@@ -525,6 +525,12 @@
   // 5. DOM REFERENCES & SCENE CONTENT RENDERER
   // =========================================================================
   const preloader = document.getElementById('t3-preloader');
+  const loaderBar=document.getElementById('t3-preloader-bar');
+  let loaderPercent=9;
+  function updateLoader(percent){
+    loaderPercent=Math.max(loaderPercent,Math.min(100,percent));
+    if(loaderBar)loaderBar.style.width=loaderPercent+'%';
+  }
 
   const progressRibbon = document.getElementById('t3-progress-ribbon');
   const chapterRail = document.getElementById('t3-chapter-rail');
@@ -3335,6 +3341,10 @@
     });
     // A second, lower-priority pack is purely decorative: petals and
     // fly-bys join together with a soft group fade, never one-by-one.
+    let coreDone=0,airDone=0;
+    const coreGroup=Promise.all(group.map(im=>decoded(im).then(()=>{
+      coreDone++;updateLoader(18+49*coreDone/Math.max(1,group.length)+27*airDone);
+    })));
     const airGroup=Promise.resolve(window.t3AirReady).then(async()=>{
       for(const im of document.querySelectorAll('img[data-opening-src][data-petal]')){
         assignOpeningImage(im,im.getAttribute('data-opening-src'));im.removeAttribute('data-opening-src');
@@ -3342,24 +3352,29 @@
       initDepthFlybyField();
       const atlas=initOpeningPetals();
       const air=[...petalNodes.map(o=>o.el),...flybyNodes.flatMap(o=>[o.imgSharp,o.imgBlur]),atlas].filter(Boolean);
-      await Promise.all(air.map(decoded));
+      let airCount=0;
+      await Promise.all(air.map(im=>decoded(im).then(()=>{
+        airDone=++airCount/Math.max(1,air.length);
+        updateLoader(18+49*coreDone/Math.max(1,group.length)+27*airDone);
+      })));
       for(const im of air)if(!im.complete||!im.naturalWidth)im.dataset.openingLate='1';
       document.documentElement.classList.add('t3-air-ready');
       performance.mark?.('t3-air-group-ready');
     });
-    await Promise.all([Promise.all(group.map(decoded)),airGroup]);
+    await Promise.all([coreGroup,airGroup]);
     for(const im of group)if(!im.complete||!im.naturalWidth)im.dataset.openingLate='1';
     performance.mark?.('t3-opening-group-ready');
-    // First paint positions and reveal state are prepared beneath the
-    // complete embedded scene. Swap the entire opening in a single frame.
+    // The loading screen remains intact until the synchronized group is ready.
+    // Start the original radial entrance while the loading card crossfades.
+    updateLoader(100);
     requestAnimationFrame(now=>{
       revealStarted=true;
-      revealStartMs=now-REVEAL_DELAY_S*1000-Math.min(REVEAL_DUR_S*1000,Math.max(0,now-(window.t3BootVisualStart||now)));
+      revealStartMs=now-REVEAL_DELAY_S*1000-180;
       lastFrameTime=now-34;
       renderFrame(now);
       document.documentElement.classList.add('t3-first-opening');
       document.documentElement.classList.remove('t3-booting');
-      preloader.classList.add('hidden');
+      preloader.classList.add('hidden');preloader.setAttribute('aria-hidden','true');
       performance.mark?.('t3-stage-ready');
       window.dispatchEvent(new Event('t3-stage-ready'));
       // After first paint queue remaining scenes in the background.
@@ -3397,10 +3412,13 @@
   }
 
   // Boot Template 3
-  performance.mark?.('t3-boot-start');
-  renderAllScenes();
-  performance.mark?.('t3-scenes-created');
-  initSparkles();
-  preloadAllSprites();
+  Promise.resolve(window.t3StyleReady).then(()=>{
+    updateLoader(18);
+    performance.mark?.('t3-boot-start');
+    renderAllScenes();
+    performance.mark?.('t3-scenes-created');
+    initSparkles();
+    preloadAllSprites();
+  });
 
 })();

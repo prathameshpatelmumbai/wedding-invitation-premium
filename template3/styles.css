@@ -3045,7 +3045,7 @@ img[data-image-state="pending"],img[data-image-state="missing"]{visibility:hidde
 }
 
 /* The first paint is the invitation palette, not a timed loading screen. */
-#t3-preloader.hidden{opacity:0;visibility:hidden;transition:none}
+#t3-preloader.hidden{opacity:0;visibility:hidden;transition:opacity .38s ease,visibility 0s linear .38s}
 
 /* The new sheet is rendered only on phone frame 1. Every sprite is
    projected around the outer mandala disk, with no fullscreen blur or
