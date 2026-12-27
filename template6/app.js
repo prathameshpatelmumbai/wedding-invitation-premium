@@ -12,6 +12,8 @@ function prepareSign3D(){
  return sign3dPromise;
 }
 let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[];
+let boardPan=null;
+const PAN_MS=1500, PAN_SETTLED_AGE=5700;
 const inkStarts=[0,5850,0,900,950,1500,1650,0];
 const boardScene=scenes.findIndex(scene=>scene.classList.contains("scene-one"));
 const vortexScene=scenes.findIndex(scene=>scene.contains(document.getElementById("vortex")));
@@ -127,15 +129,53 @@ function refresh(){
  [...dots.children].forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
 function startTimer(){
- clearTimeout(timer);if(!playing||document.hidden)return;
+ clearTimeout(timer);if(!playing||document.hidden||boardPan)return;
  timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},active===0?4500:8000);
 }
 function setPlay(value){playing=value;auto.setAttribute('aria-pressed',String(value));auto.innerHTML=value?'<span>Ⅱ</span> Pause':'<span>▶</span> Autoplay';startTimer()}
+// A continuous lateral camera track, matching the reference clip. Keep the
+// old board and the new sign in one shared garden, rather than crossfading
+// two independent pages. The incoming names are settled before they enter.
+function panBoardToSign(){
+ const outgoing=scenes[boardScene],incoming=scenes[vortexScene];
+ const start=performance.now();
+ clearTimeout(timer);
+ incoming.classList.remove('pan-cleared');
+ outgoing.classList.add('pan-out');
+ incoming.classList.add('pan-in','pan-landing');
+ stage.classList.add('board-camera-pan');
+ active=vortexScene;sceneEntered=start-PAN_SETTLED_AGE;
+ incoming.classList.add('active');
+ stopCoverSound();clearVortex();
+ // Use the actual model if initialized; otherwise use its decoded front
+ // render. Never begin a second rotation midway through this camera shot.
+ enterSignScene(sceneEntered);
+ boardPan={outgoing,incoming};
+ refresh();fitCopy();
+ let completed=false;
+ const finish=()=>{
+  if(completed)return;completed=true;
+  incoming.removeEventListener('animationend',end);
+  outgoing.classList.add('pan-cleared');
+  outgoing.classList.remove('active','pan-out');
+  incoming.classList.remove('pan-in');
+  stage.classList.remove('board-camera-pan');
+  finishBoardGrowth();
+  boardPan=null;
+  lastWheel=performance.now();
+  startTimer();
+ };
+ const end=e=>{if(e.target===incoming&&e.animationName==='board-camera-in')finish()};
+ incoming.addEventListener('animationend',end);
+ setTimeout(finish,PAN_MS+100);
+}
 function go(i,force=false){
- if(!ready)return;i=Math.max(0,Math.min(scenes.length-1,i));
+ if(!ready||boardPan)return;i=Math.max(0,Math.min(scenes.length-1,i));
+ if(!force&&active===boardScene&&i===vortexScene&&!reduced.matches){panBoardToSign();return}
  if(active===i&&!force){startTimer();return}
  // Remove and restart only the entered scene; ambient flowers never restart.
- scenes[active].classList.remove('active');
+ scenes[active].classList.remove('active','pan-landing');
+ scenes[i].classList.remove('pan-cleared');
  if(force){void scenes[i].offsetWidth}
  active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
@@ -147,7 +187,7 @@ function go(i,force=false){
 scenes[0].addEventListener('click',()=>{if(active===0)go(1)});
 replay.addEventListener('click',()=>go(active,true));auto.addEventListener('click',()=>{if(!playing&&active===scenes.length-1)go(0);setPlay(!playing)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);clearVortex();stopCoverSound()}else{if(active===vortexScene&&performance.now()-sceneEntered<4600)beginVortex();startTimer()}});
-window.addEventListener('wheel',ev=>{if(!ready||Math.abs(ev.deltaY)<4)return;ev.preventDefault();const now=performance.now();if(now-lastWheel<660)return;lastWheel=now;go(active+(ev.deltaY>0?1:-1))},{passive:false});
+window.addEventListener('wheel',ev=>{if(!ready||Math.abs(ev.deltaY)<4)return;ev.preventDefault();if(boardPan)return;const now=performance.now();if(now-lastWheel<660)return;lastWheel=now;go(active+(ev.deltaY>0?1:-1))},{passive:false});
 window.addEventListener('touchstart',ev=>{if(ev.target.closest('button:not(.scene-cover),a'))return;const t=ev.changedTouches[0];swipe={x:t.clientX,y:t.clientY}},{passive:true});
 window.addEventListener('touchend',ev=>{if(!swipe)return;const t=ev.changedTouches[0],dy=swipe.y-t.clientY,dx=swipe.x-t.clientX;swipe=null;const d=Math.abs(dy)>=Math.abs(dx)?dy:dx;if(Math.abs(d)>35)go(active+(d>0?1:-1))},{passive:true});
 window.addEventListener('touchcancel',()=>swipe=null,{passive:true});
@@ -355,16 +395,16 @@ function paintBoardGrowth(ms,force=false){
 // previous illustration). It is ready even on devices without WebGL 2.
 const renderSlot=document.querySelector('.sign-position'),renderCanvas=renderSlot.querySelector('.sign3d-turntable');
 const renderCtx=renderCanvas.getContext('2d'),framesAtlas=new Image(),frontRender=new Image();
-const renderedSign={active:false,ready:false,loading:false,start:0,last:-Infinity,final:false,w:0,h:0};
+const renderedSign={active:false,ready:false,frontReady:false,loading:false,start:0,last:-Infinity,final:false,w:0,h:0};
 const signAngles=[[0,0],[.32,18],[.92,130],[1.932,330],[2.944,530],[3.818,680],[4.324,720],[4.6,720]];
 function renderedAngle(t){for(let i=1;i<signAngles.length;i++){const a=signAngles[i-1],b=signAngles[i];if(t<=b[0]){let u=Math.max(0,(t-a[0])/(b[0]-a[0]));if(i===1)u*=u;else if(i===6)u=1-(1-u)*(1-u);return a[1]+(b[1]-a[1])*u}}return 720}
 async function prepareRenderedSign(){
  if(renderedSign.loading)return;renderedSign.loading=true;
  framesAtlas.src='assets/sign3d/turntable.webp';frontRender.src='assets/sign3d/front.webp';
- try{await Promise.all([framesAtlas.decode(),frontRender.decode()]);renderedSign.ready=true;renderCanvas.dataset.model='rendered-ready';if(active===vortexScene&&!renderedSign.active&&!renderSlot.classList.contains('model3d-active')&&performance.now()-sceneEntered<1100)startRenderedSign(sceneEntered)}
+ try{await Promise.all([framesAtlas.decode(),frontRender.decode().then(()=>{renderedSign.frontReady=true})]);renderedSign.ready=true;renderCanvas.dataset.model='rendered-ready';if(active===vortexScene&&!renderedSign.active&&!renderSlot.classList.contains('model3d-active')&&performance.now()-sceneEntered<1100)startRenderedSign(sceneEntered)}
  catch{renderCanvas.dataset.model='unavailable'}
 }
-function startRenderedSign(start){if(!renderedSign.ready||!renderCtx)return false;renderedSign.active=true;renderedSign.start=start;renderedSign.last=-Infinity;renderedSign.final=false;renderSlot.classList.add('model3d-active','rendered-sign-active');drawRenderedSign(performance.now(),true);return true}
+function startRenderedSign(start){if((!renderedSign.ready&&!(renderedSign.frontReady&&performance.now()-start>=5500))||!renderCtx)return false;renderedSign.active=true;renderedSign.start=start;renderedSign.last=-Infinity;renderedSign.final=false;renderSlot.classList.add('model3d-active','rendered-sign-active');drawRenderedSign(performance.now(),true);return true}
 function leaveRenderedSign(){if(!renderedSign.active)return;renderedSign.active=false;renderSlot.classList.remove('rendered-sign-active','model3d-active')}
 function enterSignScene(start){
  leaveRenderedSign();if(sign3d?.status()==='ready'){sign3d.enter(start);return}
@@ -423,7 +463,7 @@ async function boot(){
  }
  await Promise.race([Promise.all(critical),new Promise(r=>setTimeout(r,6500))]);
  scenes[0].classList.remove('active');void scenes[0].offsetWidth;sceneEntered=performance.now();scenes[0].classList.add('active');
- startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);setTimeout(()=>{prepareRenderedSign();prepareSign3D();},500);
+ startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);prepareRenderedSign();setTimeout(prepareSign3D,500);
 }
 boot();
 })();
