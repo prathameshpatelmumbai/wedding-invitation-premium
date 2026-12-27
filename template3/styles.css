@@ -2998,3 +2998,35 @@ img[data-image-state="pending"],img[data-image-state="missing"]{visibility:hidde
  .t3-countdown-number[data-digits="3"]{font-size:clamp(18px,6.9dvh,28px);}
 }
 @media(prefers-reduced-motion:reduce){.t3-mobile-safe .t3-countdown-unit{animation:none;}}
+
+/* Phone-only breeze: sharp flower sprites and a wider horizontal sway.
+   Preserve the original desktop depth-of-field and all center artwork. */
+.t3-phone-floral .t3-bloom,.t3-phone-floral .t3-flyby-node,
+.t3-phone-floral .t3-flyby-img,.t3-phone-floral .t3-mangal-corner-bloom,
+.t3-phone-floral .t3-finale-sprite{filter:none!important;}
+.t3-phone-floral .f5-flower-sway{animation-name:f5-phone-breeze;}
+@keyframes f5-phone-breeze{
+ 0%,100%{transform:translateX(-4px) rotate(-3deg);}
+ 50%{transform:translate(4px,-1.7px) rotate(3deg);}
+}
+.t3-phone-floral .f8-bloom-sway{animation-name:f8-phone-bloom;}
+@keyframes f8-phone-bloom{
+ 0%,100%{transform:translateX(-6px) rotate(-2.2deg) scale(.993)}
+ 50%{transform:translateX(6px) rotate(2.2deg) scale(1.007)}
+}
+.t3-phone-floral .t3-mangal-corner-bloom{animation-name:mangal-phone-breeze;}
+@keyframes mangal-phone-breeze{
+ from{transform:translateX(-4px) rotate(-4deg)}
+ to{transform:translateX(4px) rotate(4deg)}
+}
+.t3-phone-floral .t3-finale-sprite{animation-name:finale-phone-airflow;}
+@keyframes finale-phone-airflow{
+ 0%,100%{transform:translate(calc(-50% - var(--dx)*1.5),calc(-50% + var(--dy)*.25)) rotate(calc(var(--angle) - 18deg)) scale(.93)}
+ 25%{transform:translate(calc(-50% + var(--dx)*.5),calc(-50% - var(--dy))) rotate(calc(var(--angle) + 9deg)) scale(1.04)}
+ 50%{transform:translate(calc(-50% + var(--dx)*1.5),calc(-50% - var(--dy)*.15)) rotate(calc(var(--angle) + 24deg)) scale(1)}
+ 75%{transform:translate(calc(-50% - var(--dx)*.45),calc(-50% + var(--dy))) rotate(calc(var(--angle) + 1deg)) scale(.96)}
+}
+@media(prefers-reduced-motion:reduce){
+ .t3-phone-floral .f5-flower-sway,.t3-phone-floral .f8-bloom-sway,
+ .t3-phone-floral .t3-mangal-corner-bloom,.t3-phone-floral .t3-finale-sprite{animation:none;}
+}

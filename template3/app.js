@@ -6,6 +6,10 @@
   // same artwork and reveal timelines, but avoid large off-screen GPU layers.
   const mobileQuery = matchMedia('(max-width: 820px), (pointer: coarse)');
   const mobileSafe = mobileQuery.matches;
+  // The crisp-flower art direction belongs to phone-sized viewports only.
+  // Do not replace desktop's deliberately defocused foreground flowers.
+  const phoneFloral=matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 600px)').matches;
+  if(phoneFloral)document.documentElement.classList.add('t3-phone-floral');
   if (mobileSafe) document.documentElement.classList.add('t3-mobile-safe');
   const translateMotion = (x,y) => mobileSafe ? `translate(${x}, ${y})` : `translate3d(${x}, ${y}, 0)`;
   function setPaintVisible(el, alpha) {
@@ -1340,7 +1344,7 @@
       node.appendChild(imgSharp);
 
       let imgBlur = null;
-      if (spec.blur) {
+      if (spec.blur && !phoneFloral) {
         imgBlur = document.createElement('img');
         imgBlur.className = 't3-flyby-img t3-flyby-blur';
         imgBlur.src = spec.blur;
@@ -2305,7 +2309,13 @@
         else if (anchorX >= 50 && anchorX < 84) anchorX = 92;
       }
 
-      const finalX = (anchorX / 100) * vw + transX * (isNarrow ? 0.55 : 1) + idleX * (isNarrow ? 0.7 : 1);
+      // A gentle shared crosswind with non-identical phase response keeps
+      // each flower moving naturally from left to right on small screens.
+      const sideGust=phoneFloral
+        ? Math.sin(tSec*.94+spec.phase)*Math.min(15,vw*.038)
+          + Math.sin(tSec*.53+spec.phase*.7)*Math.min(6,vw*.015)
+        : 0;
+      const finalX = (anchorX / 100) * vw + transX * (isNarrow ? 0.55 : 1) + idleX * (phoneFloral ? 1.30 : isNarrow ? 0.7 : 1) + sideGust;
       const finalY = (anchorY / 100) * vh + transY * (isNarrow ? 0.55 : 1) + idleY * (isNarrow ? 0.7 : 1);
       const finalRot = spec.rot + transRot + idleRot * (spec.w >= 15 ? 1.12 : 1.04);
       const finalW = (spec.w / 100) * Math.min(vw, vh * 1.55) * (isNarrow ? 0.85 * (1 + 0.60 * portraitPresence) : sizeScale);
@@ -2359,7 +2369,7 @@
       // Radial slingshot trajectory curving past the side-front / outer corners of the viewport
       const radialBoost = 1 + 0.22 * u * u;
       const idleAng = tSec * sp.idleSpd * 1.32 + sp.phase;
-      const idleX = Math.cos(idleAng) * (6 + 8 * persp * 0.4) * (isPortraitPhone ? 0.65 : 1);
+      const idleX = Math.cos(idleAng) * (6 + 8 * persp * 0.4) * (phoneFloral ? 1.7 : isPortraitPhone ? 0.65 : 1);
       const idleY = Math.sin(idleAng * 0.85) * (5 + 6 * persp * 0.4) * (isPortraitPhone ? 0.65 : 1);
       const arcCurve = Math.sin(u * Math.PI) * sp.arcY;
 
@@ -2461,10 +2471,10 @@
       item.el.style.width = `${basePx.toFixed(1)}px`;
       item.el.style.height = `${basePx.toFixed(1)}px`;
       item.el.style.opacity = depthAlpha.toFixed(3);
-      item.el.style.filter = !mobileSafe && blurPx > 0.35 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
+      item.el.style.filter = !mobileSafe && !phoneFloral && blurPx > 0.35 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
       item.el.style.transform = mobileSafe ? `${translateMotion(screenX.toFixed(1)+'px',screenY.toFixed(1)+'px')} translate(-50%, -50%) rotate(${rotDeg.toFixed(1)}deg) scale(${scale.toFixed(4)})` : `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${rotDeg.toFixed(1)}deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(${scale.toFixed(4)})`;
 
-      if (item.imgBlur) {
+      if (item.imgBlur && !phoneFloral) {
         item.imgBlur.style.opacity = bokehMix.toFixed(3);
         item.imgSharp.style.opacity = (1 - bokehMix * 0.85).toFixed(3);
       }
@@ -3067,6 +3077,25 @@
     });
   }
   async function preloadAllSprites() {
+    if(phoneFloral){
+      // Use the actual sharp, clean-edged counterparts rather than enlarging
+      // the defocused bitmaps. At their phone display sizes these originals
+      // provide sufficient pixel density even for high-DPI screens.
+      const sharpByName={
+        'bloom_a_1.webp':'bloom_a_6.webp',
+        'bloom_a_2.webp':'bloom_b_2.webp',
+        'bloom_a_3.webp':'bloom_b_4.webp',
+        'bloom_a_4.webp':'bloom_b_3.webp',
+        'bloom_a_5.webp':'bloom_b_6.webp'
+      };
+      for(const im of document.querySelectorAll('img[src], svg image[href]')){
+        const key=im instanceof HTMLImageElement?'src':'href';
+        const path=im.getAttribute(key)||'';
+        if(!path.startsWith('assets/sprites/'))continue;
+        const filename=path.split('?')[0].split('/').pop();
+        if(sharpByName[filename])im.setAttribute(key,'assets/sprites/'+sharpByName[filename]+'?v=edge51');
+      }
+    }
     const images=Array.from(document.querySelectorAll('img'));
     images.forEach(watchImage);
     // Explicit PNG versions of the two opening images avoid WebKit's
