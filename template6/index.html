@@ -10,8 +10,9 @@
 <link rel="preload" href="assets/cutouts/watercolor.jpg" as="image">
 <link rel="preload" href="assets/ganesh-fast.png" as="image">
 <link rel="preload" href="assets/cutouts/hanging-board.png" as="image">
+<link rel="preload" href="assets/board-growth-v2.webp" as="image">
 <style>html,body{margin:0;background:#f9f1df}.loading #stage,.loading .controls,.loading .dots{visibility:hidden}.loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#795026;background:radial-gradient(#fffaf0,#f3e6b7);z-index:99}.loader strong{font-size:2rem}</style>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 <div class="loader" id="loader"><strong>✺</strong><p>सस्नेह स्वागत</p><div class="loading-line"></div></div>
@@ -29,6 +30,7 @@
   <section class="scene scene-one" aria-label="श्री गणेश वंदना" data-title="श्री गणेश वंदना">
    <div class="hang-anchor"><div class="rope-extension"></div><div class="board-drop"><div class="board-sway">
     <img class="board-art" src="assets/cutouts/hanging-board.png" alt="">
+    <canvas class="board-growth" id="board-growth" aria-hidden="true" width="1005" height="573"></canvas>
     <div class="board-copy"><p class="mantra">॥ श्री गणेशाय नमः ॥</p><span class="small-sun">✺</span><h1 class="ink" data-duration="1700"><span class="t3-ink-source">सस्नेह निमंत्रण</span><canvas aria-hidden="true"></canvas></h1><div class="invite-from">समस्त पटेल परिवाराकडून</div></div>
    </div></div></div>
   </section>
@@ -62,5 +64,5 @@
 </main>
 <header class="controls"><button id="replay" aria-label="Replay current animation"><span>↻</span> Replay</button><button id="autoplay" aria-pressed="false"><span>▶</span> Autoplay</button></header>
 <nav class="dots" id="dots" aria-label="Invitation chapters"></nav>
-<script src="ink.js"></script><script src="app.js?v=15"></script>
+<script src="ink.js"></script><script src="app.js?v=19"></script>
 </body></html>

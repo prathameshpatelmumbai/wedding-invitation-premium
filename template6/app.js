@@ -4,7 +4,8 @@ const stage=document.getElementById('stage'),scenes=[...document.querySelectorAl
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:820px), (pointer:coarse)');
 const garden=stage.querySelector('.garden'),airBack=stage.querySelector('.air-back'),airFront=stage.querySelector('.air-front');
 let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[];
-const inkStarts=[0,1600,0,900,950,1500,1650,0];
+const inkStarts=[0,5850,0,900,950,1500,1650,0];
+const boardScene=scenes.findIndex(scene=>scene.classList.contains("scene-one"));
 const vortexScene=scenes.findIndex(scene=>scene.contains(document.getElementById("vortex")));
 const rng=(seed)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return(seed>>>0)/4294967296};
 const rand=Math.random;
@@ -131,6 +132,7 @@ function go(i,force=false){
  active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
  if(active===0)startGanesh();else stopCoverSound();
+ if(active===boardScene)resetBoardGrowth();else finishBoardGrowth();
  if(active===vortexScene)beginVortex();else clearVortex();
  refresh();fitCopy();startTimer();
 }
@@ -272,18 +274,88 @@ function drawGanesh(elapsed){
  }
  ganeshContext.globalAlpha=1;
 }
+// Board growth is a four-second, registered botanical composition, after
+// the 1.85-second gravity catch. Texture, ropes and all final art stay intact.
+const boardCanvas=document.getElementById('board-growth'),boardCtx=boardCanvas.getContext('2d');
+const boardArt=document.querySelector('.board-art'),boardSway=boardArt.parentElement;
+const boardAtlas=new Image();boardAtlas.src='assets/board-growth-v2.webp';
+const BW=1005,BH=573,BOARD_DROP=1850,BOARD_GROW=4000;
+const boardBuffer=document.createElement('canvas');boardBuffer.width=BW;boardBuffer.height=BH;
+const bufferCtx=boardBuffer.getContext('2d');
+let boardAnimating=false,boardLast=-Infinity;
+const ease=(x)=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const clamp01=x=>Math.max(0,Math.min(1,x));
+// From the rope-side roots, each asymmetric arrangement creeps outward.
+// The three sunflowers open at staggered times, like time-lapse buds.
+const boardPlants=[
+ {x:0,y:145,w:224,h:345,rx:165,ry:218,hx:137,hy:257,delay:.23,bloom:1.05,flip:-1,radius:302},
+ {x:256,y:96,w:495,h:182,rx:515,ry:211,hx:515,hy:190,delay:0,bloom:.68,flip:1,radius:260},
+ {x:776,y:160,w:229,h:368,rx:852,ry:218,hx:893,hy:270,delay:.44,bloom:1.35,flip:1,radius:327}
+];
+function finishBoardGrowth(){boardAnimating=false;boardSway.classList.remove('growing')}
+function resetBoardGrowth(){
+ boardLast=-Infinity;
+ if(reduced.matches||!boardCtx||!bufferCtx||!boardAtlas.complete||!boardAtlas.naturalWidth){boardSway.classList.add('growth-fallback');finishBoardGrowth();return}
+ boardSway.classList.remove('growth-fallback');boardAnimating=true;boardSway.classList.add('growing');paintBoardGrowth(0,true);
+}
+function paintBoardGrowth(ms,force=false){
+ if(!boardAnimating)return;
+ if(ms>=BOARD_DROP+BOARD_GROW){finishBoardGrowth();return}
+ if(!force&&ms-boardLast<(mobile.matches?31:15))return;boardLast=ms;
+ const t=Math.max(0,(ms-BOARD_DROP)/1000);
+ boardCtx.clearRect(0,0,BW,BH);
+ boardCtx.drawImage(boardAtlas,0,0,BW,BH,0,0,BW,BH);
+ if(t<=0)return;
+ for(const p of boardPlants){
+  const q=clamp01((t-p.delay)/(3.52-p.delay)),grow=ease(q);
+  if(q>0){
+   // The moving soft front follows the branching growth from the hidden root.
+   // Compress the first unfurl, then extend outward, without scaling the wood.
+   bufferCtx.clearRect(0,0,BW,BH);
+   bufferCtx.save();bufferCtx.translate(p.rx,p.ry);
+   const fold=1-.22*(1-grow),curl=p.flip*(-.12*(1-grow)+.028*Math.sin(q*Math.PI*2)*(1-grow));
+   bufferCtx.rotate(curl);bufferCtx.scale(fold,.72+.28*grow);
+   bufferCtx.drawImage(boardAtlas,p.x,BH+p.y,p.w,p.h,p.x-p.rx,p.y-p.ry,p.w,p.h);
+   bufferCtx.restore();
+   bufferCtx.save();bufferCtx.globalCompositeOperation='destination-in';
+   const r=Math.max(2,p.radius*(.06+.98*grow));
+   const g=bufferCtx.createRadialGradient(p.rx,p.ry,Math.max(0,r-29),p.rx,p.ry,r);
+   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');
+   bufferCtx.fillStyle=g;bufferCtx.fillRect(0,0,BW,BH);bufferCtx.restore();
+   boardCtx.save();boardCtx.globalAlpha=ease(q*5);boardCtx.drawImage(boardBuffer,0,0);boardCtx.restore();
+  }
+  const b=clamp01((t-p.bloom)/1.82);
+  if(b>0){
+   // Petals unfurl from the stem, move forward over the top edge and settle.
+   const k=ease(b),overshoot=.055*Math.sin(b*Math.PI*2)*Math.sin(b*Math.PI);
+   const x=p.rx+(p.hx-p.rx)*k,y=p.ry+(p.hy-p.ry)*k;
+   boardCtx.save();boardCtx.translate(x,y+13*(1-k));
+   boardCtx.rotate(p.flip*(-.38*(1-k)+.055*Math.sin(b*Math.PI*2)*(1-k)));
+   boardCtx.scale(.08+.92*k+overshoot,.045+.955*k+overshoot);
+   boardCtx.globalAlpha=ease(b*3);
+   boardCtx.drawImage(boardAtlas,p.x,2*BH+p.y,p.w,p.h,p.x-p.hx,p.y-p.hy,p.w,p.h);
+   boardCtx.restore();
+  }
+ }
+ // Blend only at the end to the exact original supplied artwork.
+ const settle=ease((t-3.52)/.48);
+ if(settle>0&&boardArt.complete&&boardArt.naturalWidth){
+  boardCtx.save();boardCtx.globalAlpha=settle;boardCtx.drawImage(boardArt,0,0,BW,BH);boardCtx.restore()
+ }
+}
 function tick(now){
  if(!document.hidden&&ready){
-  const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-inkStarts[active]);window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
+  const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-(active===boardScene&&boardSway.classList.contains('growth-fallback')?1600:inkStarts[active]));window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
   if(active===0)drawGanesh((now-sceneEntered)/1000);
   if(active===vortexScene)drawVortex(now);
+  if(active===boardScene&&boardAnimating)paintBoardGrowth(now-sceneEntered);
  }
  raf=requestAnimationFrame(tick);
 }
 // Shut the loading gate only when the backdrop and first board have loaded,
 // or allow navigation after a bounded slow-network wait. Broken images never flash.
 async function boot(){
- const critical=[...document.querySelectorAll('.board-art,.ganesh-symbol')].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
+ const critical=[...document.querySelectorAll('.board-art,.ganesh-symbol'),boardAtlas].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
  const bg=new Image();bg.src='assets/cutouts/watercolor.jpg';critical.push(bg.decode?.().catch(()=>{})||Promise.resolve());
  if(document.fonts)critical.push(document.fonts.load('600 28px "Noto Serif Devanagari"',ganeshCaption.textContent).catch(()=>{}));
  if(coverSound.src&&coverSound.readyState<3&&!coverSound.error){
