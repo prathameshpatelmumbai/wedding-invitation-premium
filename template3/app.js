@@ -564,8 +564,8 @@
         <path d="M31 34Q47 30 53 38Q43 44 31 34ZM63 41Q70 27 80 29Q78 40 63 41ZM77 38Q88 42 96 35Q87 30 77 38Z" fill="#f3ddc0" stroke="#b98e51" stroke-width="1.2"/>
         <circle cx="88" cy="9" r="2.4" fill="#d3a968"/><circle cx="94" cy="33" r="2" fill="#d3a968"/>
       </svg>
-      <img class="t3-detail-flower t3-detail-flower-pink" src="assets/sprites/bloom_b_4.webp" alt="">
-      <img class="t3-detail-flower t3-detail-flower-lavender" src="assets/sprites/bloom_b_1.webp" alt="">
+      <img class="t3-detail-flower t3-detail-flower-pink" src="assets/sprites/bloom_b_4.webp?v=edge51" alt="">
+      <img class="t3-detail-flower t3-detail-flower-lavender" src="assets/sprites/bloom_b_1.webp?v=edge51" alt="">
     </span>`;
     const inkLine=(text,cls)=>text?`<p class="t3-engagement-ink ${cls}" data-letter-reveal="true" dir="auto" aria-label="${escapeHtml(text)}"><span class="t3-ink-source">${escapeHtml(text)}</span><canvas aria-hidden="true"></canvas></p>`:'';
     return `<article class="t3-engagement-content" aria-label="साखरपुडा समारंभ">
@@ -688,18 +688,18 @@
       : escapeHtml(time);
     return `<article class="t3-haldi-details" aria-label="${escapeHtml(heading)}">
       <div class="t3-haldi-heading-block">
-        <h2 class="t3-haldi-heading t3-engagement-ink" dir="auto" ${exact?'data-artwork="assets/frame6/haldi-title.webp"':''} aria-label="${escapeHtml(heading)}"><span class="t3-ink-source">${escapeHtml(heading)}</span><canvas aria-hidden="true"></canvas><span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span></h2>
-        <img class="t3-haldi-flourish" src="assets/frame6/haldi-flourish.webp" alt="">
+        <h2 class="t3-haldi-heading t3-engagement-ink" dir="auto" ${exact?'data-artwork="assets/frame6/haldi-title.webp?v=edge51"':''} aria-label="${escapeHtml(heading)}"><span class="t3-ink-source">${escapeHtml(heading)}</span><canvas aria-hidden="true"></canvas><span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span></h2>
+        <img class="t3-haldi-flourish" src="assets/frame6/haldi-flourish.webp?v=edge51" alt="">
       </div>
       <div class="t3-haldi-plaque" data-haldi-enter="0">
-        <img class="t3-haldi-plaque-art" src="assets/frame6/haldi-details.webp" alt="">
+        <img class="t3-haldi-plaque-art" src="assets/frame6/haldi-details.webp?v=edge51" alt="">
         <div class="t3-haldi-plaque-fields">
           <div class="t3-haldi-field" data-haldi-enter="1"><strong>${escapeHtml(getMarathiDay(ev.date))}</strong></div>
           <div class="t3-haldi-field t3-haldi-date" data-haldi-enter="2"><strong>${escapeHtml(dateNum)}</strong><span>${escapeHtml(dateRest)}</span></div>
           <div class="t3-haldi-field t3-haldi-time" data-haldi-enter="3"><strong>${timeHtml}</strong></div>
         </div>
       </div>
-      <div class="t3-haldi-venue-band" data-haldi-enter="4"><img src="assets/frame6/haldi-venue.webp" alt=""><h3>कार्यस्थल</h3></div>
+      <div class="t3-haldi-venue-band" data-haldi-enter="4"><img src="assets/frame6/haldi-venue.webp?v=edge51" alt=""><h3>कार्यस्थल</h3></div>
       <div class="t3-haldi-venue-copy" data-haldi-enter="5">
         <p class="t3-haldi-venue-name" dir="auto">${escapeHtml(ev.venueName || '')}</p>
         <p class="t3-haldi-address" dir="auto">${escapeHtml(ev.venueAddress || '')}</p>
@@ -974,7 +974,7 @@
       <div class="t3-mangal-body">
         <section class="t3-mangal-schedule" aria-label="दिनांक व मुहूर्त">
           <div class="t3-mangal-dates">
-            <img class="t3-mangal-three-plaque" data-mangal-enter="8" src="assets/frame7/mangal-three-plaque.webp" alt="">
+            <img class="t3-mangal-three-plaque" data-mangal-enter="8" src="assets/frame7/mangal-three-plaque.webp?v=edge51" alt="">
             <div class="t3-mangal-side t3-mangal-day" data-mangal-enter="2"><span>वार</span><strong>${escapeHtml(getMarathiDay(ev.date))}</strong></div>
             <div class="t3-mangal-date" data-mangal-enter="3"><span class="t3-mangal-date-label">दिनांक</span><strong>${escapeHtml(dateNum)}</strong><span>${escapeHtml(dateRest)}</span></div>
             <div class="t3-mangal-side t3-mangal-time" data-mangal-enter="4"><span>मुहूर्त</span><strong>${escapeHtml(toMarathiDigits(ev.time||'')).replace(/^(दुपारी|सकाळी|संध्याकाळी|पहाटे|रात्री)\s+/, '$1<br>')}</strong></div>
@@ -1068,7 +1068,7 @@
       .map((sc, idx) => {
         let inner = '';
         if (sc.id === 'ganesh') {
-          const ganeshAsset = 'assets/frame1/ganesh-lineart.webp';
+          const ganeshAsset = 'assets/frame1/ganesh-lineart.webp?v=edge51';
           const ganeshMedia = data.ganesh.customImage
             ? `<div class="t3-ganesh-symbol custom"><img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" /></div>`
             : `<div class="t3-ganesh-symbol"><img src="${ganeshAsset}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
@@ -1085,7 +1085,7 @@
           const heading=data.family.heading || 'सस्नेह निमंत्रण';
           const font=['devanagari','script','serif','sans'].includes(data.family.headingFont) ? data.family.headingFont : 'devanagari';
           const artwork=heading.trim().replace(/\s+/g,' ')==='सस्नेह निमंत्रण' && font==='devanagari'
-            ? 'assets/frame2/sasneha-nimantran.webp' : '';
+            ? 'assets/frame2/sasneha-nimantran.webp?v=edge51' : '';
           const fromLine=data.family.senderLine ?? 'समस्त पटेल परिवाराकडून';
           inner = `
             <div class="t3-family-intro">
@@ -1296,26 +1296,26 @@
   // =========================================================================
   const FLYBY_SPECS = [
     // Paired Crisp -> Pre-Blurred Bokeh Hero Cosmos (true optical lens transition!)
-    { sharp: 'assets/sprites/bloom_a_6.webp', blur: 'assets/sprites/bloom_a_1.webp', dirX: -0.92, dirY: -0.34, rx: 32, ry: 28, arcY: -6, baseW: 16.5, cycle: 2.8, offset: 0.22, spin: 48, idleSpd: 0.55, phase: 0.4 },
-    { sharp: 'assets/sprites/bloom_b_2.webp', blur: 'assets/sprites/bloom_a_2.webp', dirX: 0.94, dirY: -0.42, rx: 33, ry: 29, arcY: 5, baseW: 17.5, cycle: 3.1, offset: 0.78, spin: -44, idleSpd: 0.48, phase: 1.7 },
-    { sharp: 'assets/sprites/bloom_b_4.webp', blur: 'assets/sprites/bloom_a_3.webp', dirX: -0.88, dirY: 0.44, rx: 31, ry: 30, arcY: 7, baseW: 16.0, cycle: 2.6, offset: 1.35, spin: 52, idleSpd: 0.52, phase: 2.9 },
-    { sharp: 'assets/sprites/bloom_a_6.webp', blur: 'assets/sprites/bloom_a_1.webp', dirX: 0.90, dirY: 0.48, rx: 32, ry: 31, arcY: -7, baseW: 18.5, cycle: 3.3, offset: 2.05, spin: -56, idleSpd: 0.44, phase: 4.1 },
+    { sharp: 'assets/sprites/bloom_a_6.webp?v=edge51', blur: 'assets/sprites/bloom_a_1.webp?v=edge51', dirX: -0.92, dirY: -0.34, rx: 32, ry: 28, arcY: -6, baseW: 16.5, cycle: 2.8, offset: 0.22, spin: 48, idleSpd: 0.55, phase: 0.4 },
+    { sharp: 'assets/sprites/bloom_b_2.webp?v=edge51', blur: 'assets/sprites/bloom_a_2.webp?v=edge51', dirX: 0.94, dirY: -0.42, rx: 33, ry: 29, arcY: 5, baseW: 17.5, cycle: 3.1, offset: 0.78, spin: -44, idleSpd: 0.48, phase: 1.7 },
+    { sharp: 'assets/sprites/bloom_b_4.webp?v=edge51', blur: 'assets/sprites/bloom_a_3.webp?v=edge51', dirX: -0.88, dirY: 0.44, rx: 31, ry: 30, arcY: 7, baseW: 16.0, cycle: 2.6, offset: 1.35, spin: 52, idleSpd: 0.52, phase: 2.9 },
+    { sharp: 'assets/sprites/bloom_a_6.webp?v=edge51', blur: 'assets/sprites/bloom_a_1.webp?v=edge51', dirX: 0.90, dirY: 0.48, rx: 32, ry: 31, arcY: -7, baseW: 18.5, cycle: 3.3, offset: 2.05, spin: -56, idleSpd: 0.44, phase: 4.1 },
 
     // Crisp Cosmos, Sweet Peas & Sprigs with dynamic optical Z-depth blur ramp
-    { sharp: 'assets/sprites/bloom_b_1.webp', blur: 'assets/sprites/bloom_a_2.webp', dirX: -0.98, dirY: 0.06, rx: 30, ry: 24, arcY: -5, baseW: 15.5, cycle: 2.9, offset: 0.52, spin: -38, idleSpd: 0.58, phase: 0.9 },
-    { sharp: 'assets/sprites/bloom_b_5.webp', blur: 'assets/sprites/bloom_a_3.webp', dirX: 0.96, dirY: 0.10, rx: 31, ry: 24, arcY: 6, baseW: 15.0, cycle: 2.7, offset: 1.08, spin: 42, idleSpd: 0.62, phase: 2.2 },
-    { sharp: 'assets/sprites/bloom_b_3.webp', blur: null, dirX: -0.78, dirY: -0.68, rx: 28, ry: 29, arcY: -4, baseW: 13.0, cycle: 3.0, offset: 1.68, spin: 64, idleSpd: 0.50, phase: 3.4 },
-    { sharp: 'assets/sprites/bloom_b_6.webp', blur: null, dirX: 0.80, dirY: -0.66, rx: 29, ry: 28, arcY: 5, baseW: 13.5, cycle: 2.5, offset: 2.38, spin: -60, idleSpd: 0.54, phase: 4.8 },
-    { sharp: 'assets/sprites/sprig_1.webp', blur: 'assets/sprites/bloom_a_2.webp', dirX: -0.82, dirY: 0.66, rx: 29, ry: 30, arcY: 6, baseW: 14.5, cycle: 3.4, offset: 0.92, spin: 34, idleSpd: 0.46, phase: 5.5 },
-    { sharp: 'assets/sprites/sprig_4.webp', blur: 'assets/sprites/bloom_a_3.webp', dirX: 0.84, dirY: 0.64, rx: 30, ry: 29, arcY: -5, baseW: 14.0, cycle: 2.8, offset: 1.88, spin: -36, idleSpd: 0.49, phase: 1.1 },
+    { sharp: 'assets/sprites/bloom_b_1.webp?v=edge51', blur: 'assets/sprites/bloom_a_2.webp?v=edge51', dirX: -0.98, dirY: 0.06, rx: 30, ry: 24, arcY: -5, baseW: 15.5, cycle: 2.9, offset: 0.52, spin: -38, idleSpd: 0.58, phase: 0.9 },
+    { sharp: 'assets/sprites/bloom_b_5.webp?v=edge51', blur: 'assets/sprites/bloom_a_3.webp?v=edge51', dirX: 0.96, dirY: 0.10, rx: 31, ry: 24, arcY: 6, baseW: 15.0, cycle: 2.7, offset: 1.08, spin: 42, idleSpd: 0.62, phase: 2.2 },
+    { sharp: 'assets/sprites/bloom_b_3.webp?v=edge51', blur: null, dirX: -0.78, dirY: -0.68, rx: 28, ry: 29, arcY: -4, baseW: 13.0, cycle: 3.0, offset: 1.68, spin: 64, idleSpd: 0.50, phase: 3.4 },
+    { sharp: 'assets/sprites/bloom_b_6.webp?v=edge51', blur: null, dirX: 0.80, dirY: -0.66, rx: 29, ry: 28, arcY: 5, baseW: 13.5, cycle: 2.5, offset: 2.38, spin: -60, idleSpd: 0.54, phase: 4.8 },
+    { sharp: 'assets/sprites/sprig_1.webp?v=edge51', blur: 'assets/sprites/bloom_a_2.webp?v=edge51', dirX: -0.82, dirY: 0.66, rx: 29, ry: 30, arcY: 6, baseW: 14.5, cycle: 3.4, offset: 0.92, spin: 34, idleSpd: 0.46, phase: 5.5 },
+    { sharp: 'assets/sprites/sprig_4.webp?v=edge51', blur: 'assets/sprites/bloom_a_3.webp?v=edge51', dirX: 0.84, dirY: 0.64, rx: 30, ry: 29, arcY: -5, baseW: 14.0, cycle: 2.8, offset: 1.88, spin: -36, idleSpd: 0.49, phase: 1.1 },
 
     // High-Parallax 3D Sweeping Petals (fast foreground asteroid streaks along the sides!)
-    { sharp: 'assets/sprites/petal_4.webp', blur: null, dirX: -0.95, dirY: -0.18, rx: 27, ry: 24, arcY: -8, baseW: 6.2, cycle: 2.0, offset: 0.15, spin: 120, idleSpd: 0.72, phase: 0.3 },
-    { sharp: 'assets/sprites/petal_11.webp', blur: null, dirX: 0.95, dirY: 0.22, rx: 27, ry: 25, arcY: 8, baseW: 6.0, cycle: 2.1, offset: 0.65, spin: -115, idleSpd: 0.68, phase: 1.9 },
-    { sharp: 'assets/sprites/petal_1.webp', blur: null, dirX: -0.86, dirY: 0.34, rx: 26, ry: 26, arcY: 5, baseW: 5.6, cycle: 1.9, offset: 1.18, spin: 105, idleSpd: 0.75, phase: 3.2 },
-    { sharp: 'assets/sprites/petal_9.webp', blur: null, dirX: 0.88, dirY: -0.28, rx: 26, ry: 25, arcY: -6, baseW: 5.8, cycle: 2.2, offset: 1.62, spin: -110, idleSpd: 0.70, phase: 4.4 },
-    { sharp: 'assets/sprites/petal_6.webp', blur: null, dirX: -0.74, dirY: -0.58, rx: 25, ry: 27, arcY: -5, baseW: 5.4, cycle: 2.3, offset: 0.42, spin: 96, idleSpd: 0.66, phase: 2.5 },
-    { sharp: 'assets/sprites/petal_12.webp', blur: null, dirX: 0.76, dirY: 0.56, rx: 25, ry: 27, arcY: 6, baseW: 5.5, cycle: 2.0, offset: 1.44, spin: -102, idleSpd: 0.74, phase: 5.1 },
+    { sharp: 'assets/sprites/petal_4.webp?v=edge51', blur: null, dirX: -0.95, dirY: -0.18, rx: 27, ry: 24, arcY: -8, baseW: 6.2, cycle: 2.0, offset: 0.15, spin: 120, idleSpd: 0.72, phase: 0.3 },
+    { sharp: 'assets/sprites/petal_11.webp?v=edge51', blur: null, dirX: 0.95, dirY: 0.22, rx: 27, ry: 25, arcY: 8, baseW: 6.0, cycle: 2.1, offset: 0.65, spin: -115, idleSpd: 0.68, phase: 1.9 },
+    { sharp: 'assets/sprites/petal_1.webp?v=edge51', blur: null, dirX: -0.86, dirY: 0.34, rx: 26, ry: 26, arcY: 5, baseW: 5.6, cycle: 1.9, offset: 1.18, spin: 105, idleSpd: 0.75, phase: 3.2 },
+    { sharp: 'assets/sprites/petal_9.webp?v=edge51', blur: null, dirX: 0.88, dirY: -0.28, rx: 26, ry: 25, arcY: -6, baseW: 5.8, cycle: 2.2, offset: 1.62, spin: -110, idleSpd: 0.70, phase: 4.4 },
+    { sharp: 'assets/sprites/petal_6.webp?v=edge51', blur: null, dirX: -0.74, dirY: -0.58, rx: 25, ry: 27, arcY: -5, baseW: 5.4, cycle: 2.3, offset: 0.42, spin: 96, idleSpd: 0.66, phase: 2.5 },
+    { sharp: 'assets/sprites/petal_12.webp?v=edge51', blur: null, dirX: 0.76, dirY: 0.56, rx: 25, ry: 27, arcY: 6, baseW: 5.5, cycle: 2.0, offset: 1.44, spin: -102, idleSpd: 0.74, phase: 5.1 },
   ];
 
   const flybyNodes = [];
@@ -2233,10 +2233,10 @@
     assetCorner.style.transform = `translate3d(-50%, -50%, 0) scale(${cornerBreath.toFixed(4)})`;
     if (ch.cornerOp > 0.005) {
       const unfurl = (1 - ch.cornerOp) * 28;
-      const sway1 = Math.sin(tSec * 0.72) * 1.15 * motionRamp;
-      const sway2 = Math.cos(tSec * 0.64 + 1.2) * 1.35 * motionRamp;
-      const float1 = Math.sin(tSec * 0.58 + 0.5) * 3.0 * motionRamp;
-      const float2 = Math.cos(tSec * 0.52 + 1.8) * 3.2 * motionRamp;
+      const sway1 = Math.sin(tSec * 0.94) * 1.15 * motionRamp;
+      const sway2 = Math.cos(tSec * 0.85 + 1.2) * 1.35 * motionRamp;
+      const float1 = Math.sin(tSec * 0.77 + 0.5) * 3.0 * motionRamp;
+      const float2 = Math.cos(tSec * 0.69 + 1.8) * 3.2 * motionRamp;
       if (cfTl) cfTl.style.transform = `translate3d(${(-unfurl - float1).toFixed(2)}px, ${(-unfurl - float1 * 0.7).toFixed(2)}px, 0) rotate(${sway1.toFixed(2)}deg)`;
       if (cfTr) cfTr.style.transform = `translate3d(${(unfurl + float2).toFixed(2)}px, ${(-unfurl - float2 * 0.7).toFixed(2)}px, 0) rotate(${(-sway2).toFixed(2)}deg)`;
       if (cfBl) cfBl.style.transform = `translate3d(${(-unfurl - float2).toFixed(2)}px, ${(unfurl + float2 * 0.7).toFixed(2)}px, 0) rotate(${sway2.toFixed(2)}deg)`;
@@ -2256,7 +2256,7 @@
       let idleRot = 0;
       let idleS = 1;
 
-      const ang = tSec * spec.speed + spec.phase;
+      const ang = tSec * spec.speed * (spec.w >= 15 ? 1.6 : 1.33) + spec.phase;
       if (spec.idle === 'circular') {
         idleX = Math.cos(ang) * spec.amp;
         idleY = Math.sin(ang) * spec.amp;
@@ -2302,7 +2302,7 @@
 
       const finalX = (anchorX / 100) * vw + transX * (isNarrow ? 0.55 : 1) + idleX * (isNarrow ? 0.7 : 1);
       const finalY = (anchorY / 100) * vh + transY * (isNarrow ? 0.55 : 1) + idleY * (isNarrow ? 0.7 : 1);
-      const finalRot = spec.rot + transRot + idleRot;
+      const finalRot = spec.rot + transRot + idleRot * (spec.w >= 15 ? 1.12 : 1.04);
       const finalW = (spec.w / 100) * Math.min(vw, vh * 1.55) * (isNarrow ? 0.85 * (1 + 0.60 * portraitPresence) : sizeScale);
 
       el.style.width = `${finalW.toFixed(1)}px`;
@@ -2312,7 +2312,7 @@
     // 5) FLOATING PETALS (Dreamy slow drift when idle + romantic swirl on scroll!)
     for (let i = 0; i < petalNodes.length; i++) {
       const { spec, el } = petalNodes[i];
-      const ang = tSec * spec.speed + spec.phase;
+      const ang = tSec * spec.speed * 1.34 + spec.phase;
       const driftX = Math.sin(ang) * (isNarrow ? 11 : 21) + Math.cos(smoothProgress * 0.7 + spec.phase) * (isNarrow ? 5 : 8);
       const driftY = Math.cos(ang * 0.85) * (isNarrow ? 9 : 17) + Math.sin(smoothProgress * 0.7 + spec.phase) * (isNarrow ? 5 : 8);
       const rot = tSec * spec.spin * 0.38 + smoothProgress * 12 * (i % 2 === 0 ? 1 : -1);
@@ -2344,7 +2344,7 @@
       const sp = item.spec;
 
       // Normalized cyclic depth progress u in [0, 1): advances as user scrolls down
-      const raw = (tSec * 0.055 + smoothProgress * 0.12 + sp.offset) % sp.cycle;
+      const raw = (tSec * 0.086 + smoothProgress * 0.12 + sp.offset) % sp.cycle;
       const u = ((raw + sp.cycle) % sp.cycle) / sp.cycle;
 
       // True perspective projection: z shrinks from 1.75 (far space) -> 0.16 (lens edge)
@@ -2353,7 +2353,7 @@
 
       // Radial slingshot trajectory curving past the side-front / outer corners of the viewport
       const radialBoost = 1 + 0.22 * u * u;
-      const idleAng = tSec * sp.idleSpd + sp.phase;
+      const idleAng = tSec * sp.idleSpd * 1.32 + sp.phase;
       const idleX = Math.cos(idleAng) * (6 + 8 * persp * 0.4) * (isPortraitPhone ? 0.65 : 1);
       const idleY = Math.sin(idleAng * 0.85) * (5 + 6 * persp * 0.4) * (isPortraitPhone ? 0.65 : 1);
       const arcCurve = Math.sin(u * Math.PI) * sp.arcY;

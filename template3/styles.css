@@ -1735,7 +1735,7 @@ body {
   transform:scale(calc(.22 + .78 * var(--phase)));
 }
 .f5-bloom-grow { transform-origin:center; transform:scale(calc(.12 + .88 * var(--phase))) rotate(calc(-24deg + 24deg * var(--phase))); }
-.f5-flower-sway { transform-box:fill-box;transform-origin:50% 68%; animation:f5-gentle-swing 6.8s ease-in-out infinite; animation-delay:var(--sway-delay); }
+.f5-flower-sway { transform-box:fill-box;transform-origin:50% 68%; animation:f5-gentle-swing 5.2s ease-in-out infinite; animation-delay:var(--sway-delay); }
 .t3-frame5-border:not(.f5-visible) .f5-flower-sway { animation-play-state:paused; }
 @keyframes f5-gentle-swing { 0%,100% { transform:rotate(-2.2deg) translateY(0); } 50% { transform:rotate(2.2deg) translateY(-1.7px); } }
 @media (max-aspect-ratio:11/10) {
@@ -1807,9 +1807,9 @@ body {
    Each bouquet is rooted at the stem junction. Leaves respond more
    to air than petals; the flower centres stay nearly in place. */
 .f8-cluster-sway, .f8-leaf-sway, .f8-bloom-sway {transform-origin:0px 0px;animation-delay:var(--breeze-delay);will-change:transform;}
-.f8-cluster-sway {animation:f8-cluster-breeze 5.8s ease-in-out infinite;animation-delay:var(--breeze-delay);}
-.f8-leaf-sway {animation:f8-leaf-breeze 4.9s ease-in-out infinite;animation-delay:var(--breeze-delay);}
-.f8-bloom-sway {animation:f8-bloom-breeze 6.3s ease-in-out infinite;animation-delay:var(--breeze-delay);}
+.f8-cluster-sway {animation:f8-cluster-breeze 4.4s ease-in-out infinite;animation-delay:var(--breeze-delay);}
+.f8-leaf-sway {animation:f8-leaf-breeze 3.8s ease-in-out infinite;animation-delay:var(--breeze-delay);}
+.f8-bloom-sway {animation:f8-bloom-breeze 4.9s ease-in-out infinite;animation-delay:var(--breeze-delay);}
 @keyframes f8-cluster-breeze {
   0%,100%{transform:rotate(-1.65deg)}
   50%{transform:rotate(1.65deg)}
@@ -1849,7 +1849,7 @@ body {
   width:clamp(15px,var(--size),105px);height:auto;
   opacity:var(--alpha);filter:saturate(.72) blur(var(--soft));
   transform:translate(-50%,-50%) rotate(var(--angle));
-  animation:finale-airflow var(--time) ease-in-out infinite;
+  animation:finale-airflow calc(var(--time) * .79) ease-in-out infinite;
   animation-delay:var(--delay);animation-play-state:paused;will-change:transform;
   pointer-events:none;
 }
@@ -1886,8 +1886,8 @@ body {
    movement; it reverses smoothly off the silhouette at each endpoint. */
 .t3-ganesh-plating {
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
-  -webkit-mask:url("assets/frame1/ganesh-lineart.webp") center/contain no-repeat;
-  mask:url("assets/frame1/ganesh-lineart.webp") center/contain no-repeat;
+  -webkit-mask:url("assets/frame1/ganesh-lineart.webp?v=edge51") center/contain no-repeat;
+  mask:url("assets/frame1/ganesh-lineart.webp?v=edge51") center/contain no-repeat;
   isolation:isolate;
 }
 .t3-ganesh-glint {
@@ -2472,7 +2472,7 @@ body {
 /* Reference-inspired Mangalashtak stationery. The portrait stack stays
    readable and the pieces reflow for a short landscape screen. */
 .t3-corner-frame{width:min(72vw,850px);height:min(88dvh,740px);}
-.t3-mangal-corner-bloom{position:absolute;width:15%;height:auto;pointer-events:none;opacity:.88;filter:drop-shadow(0 3px 7px #82528a1e);animation:mangal-bloom-sway 7s ease-in-out infinite alternate;}
+.t3-mangal-corner-bloom{position:absolute;width:15%;height:auto;pointer-events:none;opacity:.88;filter:drop-shadow(0 3px 7px #82528a1e);animation:mangal-bloom-sway 5.3s ease-in-out infinite alternate;}
 .t3-mangal-corner-bloom-tr{right:1%;top:0;transform-origin:90% 10%;}
 .t3-mangal-corner-bloom-bl{left:0;bottom:1%;width:14%;transform-origin:10% 90%;animation-delay:-2.5s;}
 @keyframes mangal-bloom-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
