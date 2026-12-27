@@ -1905,11 +1905,11 @@ body {
 }
 .t3-ganesh-caption {
   position:relative;width:100%;min-width:0;margin:0; padding:0;
-  font-family:"Yatra One","Noto Serif Devanagari","Noto Sans Devanagari",serif;
-  font-weight:400;font-size:clamp(17px,3.15vmin,29px);line-height:1.24;
+  font-family:"Noto Serif Devanagari","Noto Sans Devanagari",serif;
+  font-weight:600;font-size:clamp(17px,3.15vmin,29px);line-height:1.24;
   letter-spacing:0;color:#65167e;overflow-wrap:anywhere;text-align:center;
 }
-.t3-ganesh-caption[data-font="script"] {font-family:"Great Vibes","Yatra One","Noto Serif Devanagari",cursive;}
+.t3-ganesh-caption[data-font="script"] {font-family:"Great Vibes","Noto Serif Devanagari",cursive;}
 .t3-ganesh-caption[data-font="serif"] {font-family:"Cormorant Garamond","Noto Serif Devanagari",serif;font-weight:600;}
 .t3-ganesh-caption[data-font="sans"] {font-family:"Noto Sans Devanagari",sans-serif;font-weight:500;}
 .t3-ganesh-caption canvas {display:none;}
