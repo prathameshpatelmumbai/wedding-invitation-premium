@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  performance.mark?.('t3-app-start');
 
   const STORAGE_KEY = 'prathu_template3_marathi_v3';
   // Touch devices have much smaller compositor memory budgets. Keep the
@@ -510,8 +511,6 @@
   // 5. DOM REFERENCES & SCENE CONTENT RENDERER
   // =========================================================================
   const preloader = document.getElementById('t3-preloader');
-  const preloaderBar = document.getElementById('t3-preloader-bar');
-  const preloaderLabel = document.getElementById('t3-preloader-label');
 
   const progressRibbon = document.getElementById('t3-progress-ribbon');
   const chapterRail = document.getElementById('t3-chapter-rail');
@@ -1121,7 +1120,7 @@
       .map((sc, idx) => {
         let inner = '';
         if (sc.id === 'ganesh') {
-          const ganeshAsset = mobileSafe ? 'assets/frame1/ganesh-mobile.png?v=mobile52' : 'assets/frame1/ganesh-lineart.webp?v=edge51';
+          const ganeshAsset = mobileSafe ? 'assets/frame1/ganesh-fast.png?v=start55' : 'assets/frame1/ganesh-lineart.webp?v=edge51';
           const ganeshMedia = data.ganesh.customImage
             ? `<div class="t3-ganesh-symbol custom"><img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" /></div>`
             : `<div class="t3-ganesh-symbol"><img src="${ganeshAsset}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
@@ -1914,7 +1913,7 @@
 
     // Inner Ganesh text & porcelain glow softly fade in as the outward reveal finishes
     const introContentVis = revealStarted
-      ? smoothstep(clamp01((revealElapsed - (REVEAL_DELAY_S + REVEAL_DUR_S * (mobileSafe ? .50 : 1) + 0.10)) / 0.85))
+      ? smoothstep(clamp01((revealElapsed - (REVEAL_DELAY_S + 0.60)) / 0.85))
       : 0;
     window.Template3Ink?.advance(ganeshInkState, now, introContentVis, smoothProgress);
     window.Template3Ink?.advanceFamily(familyInkState,now,smoothProgress-1);
@@ -3091,8 +3090,8 @@
   // unready images (including newly inserted editor content), and never expose
   // the stage until its first layout has run.
   const imageFallbacks = new Map([
-    ['mandala_lineart.webp','assets/sprites/mandala-lineart-mobile.png?v=mobile52'],
-    ['ganesh-lineart.webp','assets/frame1/ganesh-mobile.png?v=mobile52']
+    ['mandala_lineart.webp','assets/sprites/mandala-lineart-fast.png?v=start55'],
+    ['ganesh-lineart.webp','assets/frame1/ganesh-fast.png?v=start55']
   ]);
   const imageRetries = new WeakMap();
   function watchImage(im) {
@@ -3133,18 +3132,7 @@
   });
   imageObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 
-  function waitForImage(im) {
-    return new Promise(resolve=>{
-      let done=false;
-      const finish=()=>{if(done)return;done=true;im.removeEventListener('load',loaded);im.removeEventListener('error',failed);resolve();};
-      const loaded=()=>{if(im.naturalWidth>0)finish();};
-      const failed=()=>{if(im.dataset.imageState==='missing')finish();};
-      im.addEventListener('load',loaded);
-      im.addEventListener('error',failed);
-      if(im.complete&&im.naturalWidth>0)finish();
-    });
-  }
-  async function preloadAllSprites() {
+  function preloadAllSprites() {
     if(phoneFloral){
       // Use the actual sharp, clean-edged counterparts rather than enlarging
       // the defocused bitmaps. At their phone display sizes these originals
@@ -3156,8 +3144,8 @@
         'bloom_a_4.webp':'bloom_b_3.webp',
         'bloom_a_5.webp':'bloom_b_6.webp'
       };
-      for(const im of document.querySelectorAll('img[src], svg image[href]')){
-        const key=im instanceof HTMLImageElement?'src':'href';
+      for(const im of document.querySelectorAll('img[src], img[data-src], svg image[href], svg image[data-href]')){
+        const key=im instanceof HTMLImageElement?(im.hasAttribute('data-src')?'data-src':'src'):(im.hasAttribute('data-href')?'data-href':'href');
         const path=im.getAttribute(key)||'';
         if(!path.startsWith('assets/sprites/'))continue;
         const filename=path.split('?')[0].split('/').pop();
@@ -3173,37 +3161,39 @@
       const ganesh=sceneEls[0]?.querySelector('.t3-ganesh-symbol:not(.custom) img');
       if(ganesh)ganesh.src=imageFallbacks.get('ganesh-lineart.webp');
     }
-    const critical=[ringLineart,sceneEls[0]?.querySelector('.t3-ganesh-symbol img'),...spriteNodes.filter(x=>x.spec.id.includes('hero')||x.spec.id.includes('cosmos')||x.spec.id.includes('deep')||x.spec.id.includes('bokeh')).map(x=>x.el)].filter(Boolean);
-    let count=0;
-    const settle=critical.map(async im=>{
-      await waitForImage(im);
-      // Decode before exposing the first frame where the browser supports it.
-      if(im.naturalWidth&&im.decode){try{await im.decode()}catch{}}
-      preloaderBar.style.width=Math.round(++count/critical.length*100)+'%';
-    });
-    // On a very slow connection, allow navigation and readable first-slide
-    // text instead of leaving the invitation behind an endless loading screen.
-    await Promise.race([Promise.all(settle),new Promise(resolve=>setTimeout(resolve,8000))]);
-    preloaderLabel.textContent='शुभमंगल स्वागतम्!';
-    preloaderBar.style.width='100%';
+    // Never wait for image downloads, decode(), or a timeout before
+    // displaying the invitation. Pending images remain hidden until loaded
+    // and the existing fallback handler still prevents broken-image icons.
+    // First calculate the actual sprite positions with the shell covering
+    // the stage, then expose that already-positioned first frame.
     requestAnimationFrame(now=>{
       revealStarted=true;
-      // A tiny head start on the radial reveal, avoiding a blank centre.
-      revealStartMs=now-(mobileSafe?(REVEAL_DELAY_S+.5)*1000:REVEAL_DELAY_S*1000);
+      revealStartMs=now-REVEAL_DELAY_S*1000-Math.min(REVEAL_DUR_S*1000,Math.max(0,now-(window.t3BootVisualStart||now)));
       lastFrameTime=now-34;
       renderFrame(now);
-      // Exactly one fully-positioned frame has been computed beneath the loader.
+      document.documentElement.classList.remove('t3-booting');
+      preloader.classList.add('hidden');
+      performance.mark?.('t3-stage-ready');
+      window.dispatchEvent(new Event('t3-stage-ready'));
+      // After first paint queue remaining scenes in the background.
+      // No source path, ornament, or choreography is changed.
       requestAnimationFrame(()=>{
-        document.documentElement.classList.remove('t3-booting');
-        preloader.classList.add('hidden');
-        if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
+        for(const im of document.querySelectorAll('img[data-src]')){
+          im.src=im.dataset.src;im.removeAttribute('data-src');
+        }
+        for(const im of document.querySelectorAll('svg image[data-href]')){
+          im.setAttribute('href',im.getAttribute('data-href'));im.removeAttribute('data-href');
+        }
       });
+      if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
     });
   }
 
   // Boot Template 3
+  performance.mark?.('t3-boot-start');
   initDepthFlybyField();
   renderAllScenes();
+  performance.mark?.('t3-scenes-created');
   initSparkles();
   preloadAllSprites();
 

@@ -235,6 +235,34 @@
     }else trace(state,ctx,original,W,H,7,groupAt,'ltr',oldProgress);
   }
 
+  // Keep initial painting independent from the more expensive glyph traces.
+  // Once the opening has painted, prepare one canvas per idle task, giving
+  // priority to the scene currently being viewed. The reveal timelines stay
+  // unchanged when a canvas is ready.
+  const pendingInk=new Map();
+  let inkScheduled=false;
+  function queueInk(state,fn){
+    pendingInk.set(state,fn);
+    scheduleInk();
+  }
+  function scheduleInk(){
+    if(inkScheduled||!pendingInk.size||document.documentElement.classList.contains('t3-booting'))return;
+    inkScheduled=true;
+    const run=()=>{
+      inkScheduled=false;
+      const jobs=[...pendingInk];
+      const active=jobs.find(([st])=>st.el.closest('.t3-scene.is-active'));
+      const ganesh=jobs.find(([st])=>st.el.classList.contains('t3-ganesh-caption'));
+      const [st,fn]=active||ganesh||jobs[0]||[];
+      if(st){pendingInk.delete(st);if(st.el.isConnected)fn();}
+      // A fresh frame between traces prevents one large main-thread stall.
+      requestAnimationFrame(()=>scheduleInk());
+    };
+    if('requestIdleCallback' in window)window.requestIdleCallback(run,{timeout:160});
+    else setTimeout(run,0);
+  }
+  window.addEventListener('t3-stage-ready',()=>requestAnimationFrame(scheduleInk),{once:true});
+
   function mount(el){
     if(!el)return null;
     const state={el,source:el.querySelector('.t3-ink-source').textContent,canvas:el.querySelector('canvas'),progress:0,ready:false,start:null,last:-1};
@@ -242,13 +270,24 @@
     const prepareCurrent=()=>artwork?prepareArtwork(state):prepare(state);
     if(artwork){
       const img=new Image();state.image=img;
-      img.onload=()=>{if(el.isConnected)prepareCurrent();};
-      img.onerror=()=>{state.image=null;delete el.dataset.artwork;prepare(state);};
+      img.onload=()=>{if(el.isConnected)queueInk(state,prepareCurrent);};
+      img.onerror=()=>{state.image=null;delete el.dataset.artwork;queueInk(state,()=>prepare(state));};
       img.src=artwork;
     }else{
-      const css=getComputedStyle(el);
-      Promise.resolve(document.fonts?.load(`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`,state.source))
-        .catch(()=>{}).then(()=>{if(el.isConnected)prepareCurrent();});
+      const loadFont=()=>{
+        const css=getComputedStyle(el);
+        return Promise.resolve(document.fonts?.load(`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`,state.source)).catch(()=>{});
+      };
+      const fontCss=document.getElementById('t3-font-css');
+      const configuredFont=fontCss&&fontCss.dataset.ready!=='1'
+        ?new Promise(resolve=>document.addEventListener('t3-font-css-ready',resolve,{once:true})).then(loadFont)
+        :loadFont();
+      let fallbackUsed=false;
+      Promise.race([configuredFont,new Promise(resolve=>setTimeout(()=>{fallbackUsed=true;resolve()},1400))])
+        .then(()=>{if(el.isConnected)queueInk(state,prepareCurrent);});
+      configuredFont.then(()=>{
+        if(fallbackUsed&&el.isConnected){state.width=0;queueInk(state,prepareCurrent);}
+      });
     }
     if(typeof ResizeObserver!=='undefined'){
       state.observer=new ResizeObserver(()=>{if(state.ready&&el.isConnected&&Math.round(el.clientWidth)!==state.width)state.image?prepareArtwork(state):prepare(state);});
