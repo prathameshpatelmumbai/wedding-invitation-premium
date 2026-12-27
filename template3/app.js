@@ -2,6 +2,17 @@
   'use strict';
 
   const STORAGE_KEY = 'prathu_template3_marathi_v3';
+  // Touch devices have much smaller compositor memory budgets. Keep the
+  // same artwork and reveal timelines, but avoid large off-screen GPU layers.
+  const mobileQuery = matchMedia('(max-width: 820px), (pointer: coarse)');
+  const mobileSafe = mobileQuery.matches;
+  if (mobileSafe) document.documentElement.classList.add('t3-mobile-safe');
+  const translateMotion = (x,y) => mobileSafe ? `translate(${x}, ${y})` : `translate3d(${x}, ${y}, 0)`;
+  function setPaintVisible(el, alpha) {
+    if (!el || !mobileSafe) return;
+    const v=alpha>.001?'1':'0';
+    if(el.dataset.renderVisible!==v) el.dataset.renderVisible=v;
+  }
 
   // =========================================================================
   // 1. MARATHI DATE & DAY (वार) AUTO-FORMATTER + PRESET LIBRARY
@@ -827,7 +838,7 @@
       if(thankWasActive||thankDone){
         thankStart=null;thankDone=false;thankWasActive=false;root.dataset.thankProgress='0';
         root.classList.remove('thank-settled');
-        ['--thank-z','--thank-tilt','--thank-blur','--thank-opacity','--thank-ornament'].forEach(k=>root.style.removeProperty(k));
+        ['--thank-z','--thank-phone-scale','--thank-tilt','--thank-blur','--thank-opacity','--thank-ornament'].forEach(k=>root.style.removeProperty(k));
         root.querySelectorAll('.t3-thank-seed').forEach(circle=>circle.setAttribute('r','0'));
       }
       return;
@@ -841,6 +852,7 @@
     const retreat=1-Math.pow(1-approach,3);
     const z=420*(1-retreat);
     root.style.setProperty('--thank-z',z.toFixed(2)+'px');
+    root.style.setProperty('--thank-phone-scale',(1+1.45*(1-retreat)).toFixed(4));
     root.style.setProperty('--thank-tilt',(13*(1-retreat)).toFixed(2)+'deg');
     root.style.setProperty('--thank-blur',(3.5*Math.pow(1-approach,3)).toFixed(2)+'px');
     root.style.setProperty('--thank-opacity',smoothstep(clamp01(age/.45)).toFixed(3));
@@ -1314,7 +1326,9 @@
     depthFrontHost.innerHTML = '';
     flybyNodes.length = 0;
 
-    FLYBY_SPECS.forEach((spec) => {
+    FLYBY_SPECS.forEach((spec, index) => {
+      // Keep the four hero blooms plus two light drifting accents.
+      if(mobileSafe && ![0,1,2,3,10,11].includes(index))return;
       const node = document.createElement('div');
       node.className = 't3-flyby-node';
 
@@ -1520,6 +1534,8 @@
     { passive: true }
   );
 
+  window.addEventListener('touchcancel',()=>{touching=false;lastWheelTime=performance.now();},{passive:true});
+
   // Keyboard Arrow / PageDown / Space Navigation
   window.addEventListener('keydown', (e) => {
     if (isDrawerOpen || isModalOpen) return;
@@ -1706,7 +1722,7 @@
       const circle = element('circle',attrs);
       mask.appendChild(circle);
       let liftGroup = null, liftCircle = null;
-      if (bloom) {
+      if (bloom && !mobileSafe) {
         const id = 't3-frame6-lift-mask-' + idx;
         const localMask = element('mask',{id,maskUnits:'userSpaceOnUse',x:-10,y:-10,width:900,height:1060,style:'mask-type:alpha'});
         liftCircle = element('circle',attrs);
@@ -1795,6 +1811,12 @@
   }
 
   function renderFrame(now) {
+    // At 30fps the phone has enough time to rasterise the masks and
+    // shaped Marathi text without dropping the entire drawing surface.
+    if (mobileSafe && now-lastFrameTime < 31) {
+      requestAnimationFrame(renderFrame);return;
+    }
+    if(document.hidden){lastFrameTime=now;requestAnimationFrame(renderFrame);return;}
     const elapsedFrameSeconds = Math.max(0.001, (now - lastFrameTime) * 0.001);
     const dt = Math.min(0.05, elapsedFrameSeconds);
     lastFrameTime = now;
@@ -1907,6 +1929,10 @@
 
     // Interpolate current scene choreography
     const ch = getChoreoAt(smoothProgress);
+    setPaintVisible(chakraHub, Math.max(ch.porcelainOp,ch.lineartOp,ch.outerOp,ch.innerOp,ch.brideOp,ch.groomOp, smoothProgress<3.999?1:0));
+    setPaintVisible(frameHub,ch.frameOp);
+    setPaintVisible(assetCorner,ch.cornerOp);
+    setPaintVisible(finaleDrift,1-Math.abs(scenes.length-1-smoothProgress));
     const isNarrow = window.innerWidth <= 820;
 
     // 1) 3-LAYER CONCENTRIC CHAKRA + PORTRAIT HUB
@@ -1940,7 +1966,7 @@
     const desktopBrideFit = Math.min(1, window.innerWidth * 0.59 / (desktopHubBase * 1.30 * 1.12 * 0.97));
     const hubScale = ch.chakraScale * narrowHubMult * idleBreath * (isNarrow ? 1 : lerp(1, desktopBrideFit, posePresence));
 
-    chakraHub.style.transform = `translate3d(calc(-50% + ${hubX.toFixed(2)}vw), calc(-50% + ${hubY.toFixed(2)}vh), 0) scale(${hubScale.toFixed(4)})`;
+    chakraHub.style.transform = `${translateMotion(`calc(-50% + ${hubX.toFixed(2)}vw)`,`calc(-50% + ${hubY.toFixed(2)}vh)`)} scale(${hubScale.toFixed(4)})`;
 
     if (chakraPorcelain) {
       const porcVis = smoothProgress < 0.5 ? ch.porcelainOp * introContentVis : ch.porcelainOp;
@@ -1953,7 +1979,7 @@
     const innerDeg = -(tSec * 5.6 + ch.chakraSpin * 0.58);
 
     ringLineart.style.opacity = ch.lineartOp.toFixed(3);
-    ringLineart.style.transform = `translate3d(-50%, -50%, 0) rotate(${lineartDeg.toFixed(2)}deg)`;
+    ringLineart.style.transform = `${translateMotion("-50%","-50%")} rotate(${lineartDeg.toFixed(2)}deg)`;
 
     // Frame 1 -> Frame 2: one registered watercolor fill, from the inner ring outward.
     // Scroll progress controls a feathered radial mask, so reverse scrolling unpaints
@@ -2005,10 +2031,10 @@
     }
 
     ringOuter.style.opacity = ch.outerOp.toFixed(3);
-    ringOuter.style.transform = `translate3d(-50%, -50%, 0) rotate(${outerDeg.toFixed(2)}deg)`;
+    ringOuter.style.transform = `${translateMotion("-50%","-50%")} rotate(${outerDeg.toFixed(2)}deg)`;
 
     ringInner.style.opacity = ch.innerOp.toFixed(3);
-    ringInner.style.transform = `translate3d(-50%, -50%, 0) rotate(${innerDeg.toFixed(2)}deg)`;
+    ringInner.style.transform = `${translateMotion("-50%","-50%")} rotate(${innerDeg.toFixed(2)}deg)`;
 
     // The bride portrait is a sibling of the rotating artwork, never a child of it.
     // Fade it into the aperture without rotating or pulsing; position follows only the scene glide.
@@ -2155,6 +2181,7 @@
         frame5Border.classList.toggle('f5-visible',opacity > .001);
         frame5Border.classList.toggle('f5-returning',frame5Visit.mode !== 'reveal');
         frame5Border.style.opacity = opacityValue;
+        setPaintVisible(frame5Border,opacity);
         frame5Border.style.setProperty('--f5-progress',progressValue);
         frame5Border.style.setProperty('--f5-full-alpha',mixValue);
         frame5Border.dataset.revealProgress = frame5Visit.progress.toFixed(3);
@@ -2170,6 +2197,7 @@
       if (key !== lastFrame6Render) {
         lastFrame6Render = key;
         frame6Sweep.style.opacity = opacityValue;
+        setPaintVisible(frame6Sweep,opacity);
         frame6Art.style.setProperty('--f6-full-alpha',mixValue);
         frame6Art.dataset.transitionMode = frame6Visit.mode;
       }
@@ -2191,6 +2219,7 @@
         frame8Border.classList.toggle('f5-visible',opacity > .001);
         frame8Border.classList.toggle('f5-returning',frame8Visit.mode !== 'reveal');
         frame8Border.style.opacity = opacityValue;
+        setPaintVisible(frame8Border,opacity);
         frame8Border.style.setProperty('--f5-progress',progressValue);
         frame8Border.style.setProperty('--f5-full-alpha',mixValue);
         frame8Border.dataset.revealProgress = frame8Visit.progress.toFixed(3);
@@ -2277,7 +2306,7 @@
       const finalW = (spec.w / 100) * Math.min(vw, vh * 1.55) * (isNarrow ? 0.85 * (1 + 0.60 * portraitPresence) : sizeScale);
 
       el.style.width = `${finalW.toFixed(1)}px`;
-      el.style.transform = `translate3d(${finalX.toFixed(1)}px, ${finalY.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${finalRot.toFixed(2)}deg) scale(${idleS.toFixed(4)})`;
+      el.style.transform = `${translateMotion(finalX.toFixed(1)+'px',finalY.toFixed(1)+'px')} ${translateMotion('-50%','-50%')} rotate(${finalRot.toFixed(2)}deg) scale(${idleS.toFixed(4)})`;
     }
 
     // 5) FLOATING PETALS (Dreamy slow drift when idle + romantic swirl on scroll!)
@@ -2299,7 +2328,7 @@
 
       el.style.width = `${pw.toFixed(1)}px`;
       el.style.opacity = Math.min(0.95, op).toFixed(3);
-      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${rot.toFixed(1)}deg)`;
+      el.style.transform = `${translateMotion(px.toFixed(1)+'px',py.toFixed(1)+'px')} ${translateMotion('-50%','-50%')} rotate(${rot.toFixed(1)}deg)`;
     }
 
     // 5B) 3D TELESCOPE / ASTEROID FLY-BY FLORAL DEPTH FIELD
@@ -2391,7 +2420,7 @@
       const clearOfCenter = isPortraitPhone
         ? (Math.abs(offXPct) > 42 || Math.abs(offYPct - safeY) > safeRy + 8) && u >= 0.62
         : dSafe >= 1.15 && u >= 0.50;
-      if (clearOfCenter !== item.inFront) {
+      if (!mobileSafe && clearOfCenter !== item.inFront) {
         item.inFront = clearOfCenter;
         (clearOfCenter ? depthFrontHost : depthBackHost).appendChild(item.el);
       }
@@ -2427,8 +2456,8 @@
       item.el.style.width = `${basePx.toFixed(1)}px`;
       item.el.style.height = `${basePx.toFixed(1)}px`;
       item.el.style.opacity = depthAlpha.toFixed(3);
-      item.el.style.filter = blurPx > 0.35 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
-      item.el.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${rotDeg.toFixed(1)}deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(${scale.toFixed(4)})`;
+      item.el.style.filter = !mobileSafe && blurPx > 0.35 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
+      item.el.style.transform = mobileSafe ? `${translateMotion(screenX.toFixed(1)+'px',screenY.toFixed(1)+'px')} translate(-50%, -50%) rotate(${rotDeg.toFixed(1)}deg) scale(${scale.toFixed(4)})` : `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${rotDeg.toFixed(1)}deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(${scale.toFixed(4)})`;
 
       if (item.imgBlur) {
         item.imgBlur.style.opacity = bokehMix.toFixed(3);
@@ -2443,6 +2472,7 @@
       const absDist = Math.abs(dist);
 
       if (absDist >= 0.98) {
+        setPaintVisible(el,0);
         el.style.opacity = '0';
         el.classList.remove('is-active');
         continue;
@@ -2453,11 +2483,12 @@
       const introScale = i === 0 ? 0.94 + 0.06 * introContentVis : 1;
       const isBrideCopy = scenes[i]?.id === 'bride' || scenes[i]?.id === 'groom';
       const scale = isBrideCopy ? 1 : (1 - absDist * 0.055) * introScale;
-      const blur = isBrideCopy ? 0 : absDist * 4.5;
+      const blur = (isBrideCopy || mobileSafe) ? 0 : absDist * 4.5;
       const shiftY = isBrideCopy ? 0 : dist * 16; // ultra-subtle breath, NOT a scrolling page!
 
+      setPaintVisible(el,easedVis);
       el.style.opacity = easedVis.toFixed(3);
-      el.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      el.style.transform = `${translateMotion('0',shiftY.toFixed(1)+'px')} scale(${scale.toFixed(4)})`;
       el.style.filter = blur > 0.25 ? `blur(${blur.toFixed(2)}px)` : 'none';
       el.classList.toggle('is-active', absDist < 0.35 && (i !== 0 || introContentVis > 0.5));
     }
@@ -2480,7 +2511,7 @@
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const motes = Array.from({ length: 32 }, () => ({
+    const motes = Array.from({ length: mobileSafe?18:32 }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       r: 1.2 + Math.random() * 2.2,
@@ -2489,7 +2520,10 @@
       phase: Math.random() * Math.PI * 2,
     }));
 
+    let lastSparkleTick=0;
     function tick(t) {
+      if(document.hidden || (mobileSafe && t-lastSparkleTick<60)){requestAnimationFrame(tick);return;}
+      lastSparkleTick=t;
       sctx.clearRect(0, 0, canvas.width, canvas.height);
       const sec = t * 0.001;
       for (const m of motes) {
@@ -3003,7 +3037,7 @@
     });
 
     // Safety timeout so preloader never stalls
-    setTimeout(dismissPreloader, 900);
+    setTimeout(dismissPreloader, mobileSafe?4500:900);
   }
 
   // Boot Template 3

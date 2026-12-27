@@ -2924,3 +2924,38 @@ body {
 .t3-countdown-deco{overflow:hidden;border-radius:inherit;}
 .t3-countdown-card{scrollbar-width:none;overscroll-behavior:contain;}
 .t3-countdown-card::-webkit-scrollbar{display:none;}
+
+/* Mobile compositor-safe stage. Keep the actual botanical artwork, text
+   reveals and timing; avoid re-rasterizing many full-screen filtered layers. */
+html.t3-mobile-safe, html.t3-mobile-safe body {
+  background-color:#f2e5f7;
+  overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
+}
+.t3-mobile-safe .t3-stage {
+  width:100%;height:100vh;height:100dvh;
+  background:radial-gradient(circle at 50% 48%, #faf4ff 0%, #efe2fa 56%, #dfc7f4 100%);
+  isolation:isolate;contain:paint;
+}
+.t3-mobile-safe .t3-stage *, .t3-mobile-safe .t3-stage *::before, .t3-mobile-safe .t3-stage *::after {will-change:auto!important;}
+.t3-mobile-safe .t3-stage [data-render-visible="0"] {visibility:hidden!important;pointer-events:none!important;}
+.t3-mobile-safe .t3-stage [data-render-visible="0"] * {animation-play-state:paused!important;}
+.t3-mobile-safe .t3-depth-field {perspective:none;}
+.t3-mobile-safe .t3-sprite,
+.t3-mobile-safe .t3-petal,
+.t3-mobile-safe .t3-flyby-node,
+.t3-mobile-safe .t3-flyby-img,
+.t3-mobile-safe .t3-scene,
+.t3-mobile-safe .t3-frame6-lift,
+.t3-mobile-safe .t3-finale-sprite {filter:none!important;}
+.t3-mobile-safe .t3-live-btn,
+.t3-mobile-safe .t3-autoplay-btn,
+.t3-mobile-safe .t3-countdown-dialog::backdrop {backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+.t3-mobile-safe .t3-thank-content {perspective:none;--thank-phone-scale:2.45;}
+.t3-mobile-safe .t3-thank-heading {transform:scale(var(--thank-phone-scale));filter:none;}
+.t3-mobile-safe .t3-thank-art {filter:none;}
+.t3-mobile-safe .t3-finale-drift:not(.is-floating) {visibility:hidden;}
+.t3-mobile-safe .t3-countdown-dialog, .t3-mobile-safe .t3-countdown-units {perspective:none;}
+.t3-mobile-safe .t3-countdown-card {animation:t3-cd-mobile-pop .55s cubic-bezier(.2,.72,.26,1) both;}
+@keyframes t3-cd-mobile-pop {from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.t3-mobile-safe .t3-countdown-card{animation:none;}}
