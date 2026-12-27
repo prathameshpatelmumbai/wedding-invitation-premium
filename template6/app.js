@@ -3,6 +3,14 @@
 const stage=document.getElementById('stage'),scenes=[...document.querySelectorAll('.scene')],dots=document.getElementById('dots'),auto=document.getElementById('autoplay'),replay=document.getElementById('replay'),loader=document.getElementById('loader');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:820px), (pointer:coarse)');
 const garden=stage.querySelector('.garden'),airBack=stage.querySelector('.air-back'),airFront=stage.querySelector('.air-front');
+let sign3d=null,sign3dPromise=null;
+function prepareSign3D(){
+ if(!sign3dPromise){
+ const canvas=document.querySelector(".sign3d-canvas");
+ try{if(!canvas.getContext("webgl2",{alpha:true,antialias:!mobile.matches,powerPreference:"low-power",premultipliedAlpha:true})){canvas.dataset.model="fallback";sign3dPromise=Promise.resolve(null);return sign3dPromise;}}catch{canvas.dataset.model="fallback";sign3dPromise=Promise.resolve(null);return sign3dPromise;}
+ sign3dPromise=import("./assets/sign3d/sign-renderer.mjs?v=20").then(m=>{sign3d=m;if(active===vortexScene&&!renderedSign.active&&m.status()==='ready'&&performance.now()-sceneEntered<750)m.enter(sceneEntered);return m;}).catch(()=>null)}
+ return sign3dPromise;
+}
 let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[];
 const inkStarts=[0,5850,0,900,950,1500,1650,0];
 const boardScene=scenes.findIndex(scene=>scene.classList.contains("scene-one"));
@@ -133,7 +141,7 @@ function go(i,force=false){
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
  if(active===0)startGanesh();else stopCoverSound();
  if(active===boardScene)resetBoardGrowth();else finishBoardGrowth();
- if(active===vortexScene)beginVortex();else clearVortex();
+ if(active===vortexScene){beginVortex();enterSignScene(sceneEntered);}else{clearVortex();sign3d?.leave();leaveRenderedSign();}
  refresh();fitCopy();startTimer();
 }
 scenes[0].addEventListener('click',()=>{if(active===0)go(1)});
@@ -343,11 +351,59 @@ function paintBoardGrowth(ms,force=false){
   boardCtx.save();boardCtx.globalAlpha=settle;boardCtx.drawImage(boardArt,0,0,BW,BH);boardCtx.restore()
  }
 }
+// Rendered turntable fallback is made from the same physical GLB (not the
+// previous illustration). It is ready even on devices without WebGL 2.
+const renderSlot=document.querySelector('.sign-position'),renderCanvas=renderSlot.querySelector('.sign3d-turntable');
+const renderCtx=renderCanvas.getContext('2d'),framesAtlas=new Image(),frontRender=new Image();
+const renderedSign={active:false,ready:false,loading:false,start:0,last:-Infinity,final:false,w:0,h:0};
+const signAngles=[[0,0],[.32,18],[.92,130],[1.932,330],[2.944,530],[3.818,680],[4.324,720],[4.6,720]];
+function renderedAngle(t){for(let i=1;i<signAngles.length;i++){const a=signAngles[i-1],b=signAngles[i];if(t<=b[0]){let u=Math.max(0,(t-a[0])/(b[0]-a[0]));if(i===1)u*=u;else if(i===6)u=1-(1-u)*(1-u);return a[1]+(b[1]-a[1])*u}}return 720}
+async function prepareRenderedSign(){
+ if(renderedSign.loading)return;renderedSign.loading=true;
+ framesAtlas.src='assets/sign3d/turntable.webp';frontRender.src='assets/sign3d/front.webp';
+ try{await Promise.all([framesAtlas.decode(),frontRender.decode()]);renderedSign.ready=true;renderCanvas.dataset.model='rendered-ready';if(active===vortexScene&&!renderedSign.active&&!renderSlot.classList.contains('model3d-active')&&performance.now()-sceneEntered<1100)startRenderedSign(sceneEntered)}
+ catch{renderCanvas.dataset.model='unavailable'}
+}
+function startRenderedSign(start){if(!renderedSign.ready||!renderCtx)return false;renderedSign.active=true;renderedSign.start=start;renderedSign.last=-Infinity;renderedSign.final=false;renderSlot.classList.add('model3d-active','rendered-sign-active');drawRenderedSign(performance.now(),true);return true}
+function leaveRenderedSign(){if(!renderedSign.active)return;renderedSign.active=false;renderSlot.classList.remove('rendered-sign-active','model3d-active')}
+function enterSignScene(start){
+ leaveRenderedSign();if(sign3d?.status()==='ready'){sign3d.enter(start);return}
+ if(startRenderedSign(start))return;
+ prepareRenderedSign();prepareSign3D();
+}
+function drawRenderedSign(now,force=false){
+ if(!renderedSign.active)return;
+ const t=reduced.matches?5.7:Math.max(0,(now-renderedSign.start)/1000);
+ const bounds=renderSlot.getBoundingClientRect(),w=bounds.width,h=bounds.height;
+ if(w<2||h<2)return;
+ const resized=Math.abs(w-renderedSign.w)>.5||Math.abs(h-renderedSign.h)>.5;
+ if(!force&&!resized&&renderedSign.final)return;
+ if(!force&&!resized&&now-renderedSign.last<31)return;
+ renderedSign.last=now;
+ if(resized||force){const ratio=Math.min(devicePixelRatio||1,mobile.matches?1.6:1.8);renderCanvas.width=Math.round(w*ratio);renderCanvas.height=Math.round(h*ratio);renderCtx.setTransform(ratio,0,0,ratio,0,0);renderedSign.w=w;renderedSign.h=h}
+ renderCtx.clearRect(0,0,w,h);
+ const portrait=innerHeight>innerWidth*1.1,cut=portrait?1:.735,baseW=760,baseH=980;
+ const scale=Math.min(w/baseW,h/(baseH*cut)),dw=baseW*scale,dh=baseH*cut*scale,dx=(w-dw)/2,dy=h-dh,fullHeight=baseH*scale;
+ if(t<4.6){
+   const frame=((Math.round(renderedAngle(t)/12)%30)+30)%30;const x=(frame%6)*288,y=Math.floor(frame/6)*372;
+   renderCtx.drawImage(framesAtlas,x,y,288,372*cut,dx,dy,dw,dh);
+ }else{
+   renderCtx.drawImage(frontRender,0,0,frontRender.naturalWidth,frontRender.naturalHeight*cut,dx,dy,dw,dh);
+   const a=reduced.matches?1:Math.max(0,Math.min(1,(t-4.65)/.85));
+   if(a>0){renderCtx.save();renderCtx.globalAlpha=a*a*(3-2*a);renderCtx.textAlign='center';renderCtx.textBaseline='middle';renderCtx.fillStyle='#593615';
+    const labels=[['.groom-sign',.49,.222,.267],['.bride-sign',.465,.380,.422]];
+    for(const [cls,x,yp,yn] of labels){const el=renderSlot.querySelector(cls);renderCtx.font='600 '+Math.round(dw*.030)+'px "Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('small').textContent,dx+dw*x,dy+fullHeight*yp,dw*.60);
+    renderCtx.font='400 '+Math.round(dw*.085)+'px "Yatra One","Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('h2').textContent,dx+dw*x,dy+fullHeight*yn,dw*.60);}
+    renderCtx.restore();
+   }
+   if(a>=1)renderedSign.final=true;
+ }
+}
 function tick(now){
  if(!document.hidden&&ready){
   const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-(active===boardScene&&boardSway.classList.contains('growth-fallback')?1600:inkStarts[active]));window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
   if(active===0)drawGanesh((now-sceneEntered)/1000);
-  if(active===vortexScene)drawVortex(now);
+  if(active===vortexScene){drawVortex(now);if(renderedSign.active)drawRenderedSign(now);else if(sign3d?.status()==='failed'&&renderedSign.ready)startRenderedSign(sceneEntered);else sign3d?.frame(now);}
   if(active===boardScene&&boardAnimating)paintBoardGrowth(now-sceneEntered);
  }
  raf=requestAnimationFrame(tick);
@@ -367,7 +423,7 @@ async function boot(){
  }
  await Promise.race([Promise.all(critical),new Promise(r=>setTimeout(r,6500))]);
  scenes[0].classList.remove('active');void scenes[0].offsetWidth;sceneEntered=performance.now();scenes[0].classList.add('active');
- startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);
+ startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);setTimeout(()=>{prepareRenderedSign();prepareSign3D();},500);
 }
 boot();
 })();

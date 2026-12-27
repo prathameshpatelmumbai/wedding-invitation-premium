@@ -12,7 +12,7 @@
 <link rel="preload" href="assets/cutouts/hanging-board.png" as="image">
 <link rel="preload" href="assets/board-growth-v2.webp" as="image">
 <style>html,body{margin:0;background:#f9f1df}.loading #stage,.loading .controls,.loading .dots{visibility:hidden}.loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#795026;background:radial-gradient(#fffaf0,#f3e6b7);z-index:99}.loader strong{font-size:2rem}</style>
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <div class="loader" id="loader"><strong>✺</strong><p>सस्नेह स्वागत</p><div class="loading-line"></div></div>
@@ -36,7 +36,7 @@
   </section>
   <section class="scene scene-two" aria-label="वधू वर" data-title="वधू वर">
    <canvas class="vortex" id="vortex" aria-hidden="true"></canvas>
-   <div class="sign-position"><div class="sign-spin"><img class="sign-art" src="assets/signpost.webp" alt=""><img class="sign-back" src="assets/signpost.webp" alt="">
+   <div class="sign-position"><canvas class="sign3d-canvas" aria-hidden="true"></canvas><canvas class="sign3d-turntable" aria-hidden="true"></canvas><div class="sign-spin"><img class="sign-art" src="assets/signpost.webp" alt=""><img class="sign-back" src="assets/signpost.webp" alt="">
     <div class="sign-names"><div class="sign-name groom-sign"><small>चि.</small><h2>आदित्य</h2></div><div class="sign-name bride-sign"><small>चि. सौ. कां.</small><h2>अदिती</h2></div></div>
    </div></div>
   </section>
@@ -64,5 +64,5 @@
 </main>
 <header class="controls"><button id="replay" aria-label="Replay current animation"><span>↻</span> Replay</button><button id="autoplay" aria-pressed="false"><span>▶</span> Autoplay</button></header>
 <nav class="dots" id="dots" aria-label="Invitation chapters"></nav>
-<script src="ink.js"></script><script src="app.js?v=19"></script>
+<script src="ink.js"></script><script src="app.js?v=20"></script>
 </body></html>
