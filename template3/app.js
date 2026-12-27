@@ -1577,9 +1577,8 @@
     }
   }
 
-  // Live countdown uses the actual editable wedding event, not reception
-  // or engagement. The wedding takes place in India, regardless of the
-  // guest's device timezone; calculate with a fixed +05:30 offset.
+  // LIVE follows the enabled invitation schedule in Indian Standard Time;
+  // a scheduled live status is not a video broadcast or real attendance feed.
   const liveButton=document.getElementById('t3-btn-live');
   const countdownDialog=document.getElementById('t3-countdown-dialog');
   const countdownClose=document.getElementById('t3-countdown-close');
@@ -1587,53 +1586,121 @@
   const countdownStatus=document.getElementById('t3-countdown-status');
   const countdownDate=document.getElementById('t3-countdown-date');
   const countdownCouple=document.getElementById('t3-countdown-couple');
+  const countdownTitle=document.getElementById('t3-countdown-title');
+  const countdownBadge=document.getElementById('t3-countdown-badge');
+  const countdownSub=document.getElementById('t3-countdown-sub');
+  const countdownLivePill=document.getElementById('t3-countdown-live-pill');
+  const countdownUpcoming=document.getElementById('t3-countdown-upcoming');
+  const countdownNext=document.getElementById('t3-countdown-next');
+  const countdownDivider=document.getElementById('t3-countdown-divider');
+  const countdownDayTile=document.getElementById('t3-countdown-day-tile');
   const countdownNumbers=['days','hours','minutes','seconds'].map(u=>document.getElementById('t3-countdown-'+u));
-  let countdownHandle=null,countdownTarget=null;
-  function weddingCountdownTarget(ev){
-    if(!ev||!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||''))return null;
-    const dayCheck=new Date(ev.date+'T00:00:00Z');
-    if(!Number.isFinite(dayCheck.getTime())||dayCheck.toISOString().slice(0,10)!==ev.date)return null;
+  let countdownHandle=null,liveSchedule=[],liveStateKey='';
+  // LIVE_SCHEDULE_START (pure functions; tested independently of the dialog)
+  const IST_OFFSET_MS=19800000, DAY_MS=86400000;
+  const DEFAULT_EVENT_MINUTES={sakharpuda:120,halad:120,wedding:120,reception:180,custom:120};
+  function eventDuration(ev){
+    const mins=Number(ev.durationMinutes);
+    return Number.isFinite(mins)&&mins>=1&&mins<=1440?Math.round(mins):(DEFAULT_EVENT_MINUTES[ev.kind]||120);
+  }
+  function indiaDate(now){
+    return new Date(now+IST_OFFSET_MS).toISOString().slice(0,10);
+  }
+  function eventStart(ev){
+    if(!ev||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(ev.date||''))return null;
+    const checked=new Date(ev.date+'T00:00:00Z');
+    if(!Number.isFinite(checked.getTime())||checked.toISOString().slice(0,10)!==ev.date)return null;
     const time=String(ev.time||'').replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c))).trim();
-    if(!time)return {ms:Date.parse(ev.date+'T00:00:00+05:30'),dateOnly:true};
-    const match=time.match(/(\d{1,2})[:.](\d{2})(?!\d)/);
+    const midnight=Date.parse(ev.date+'T00:00:00+05:30');
+    if(!time)return {ms:midnight,dateOnly:true};
+    const match=time.match(/(?:^|[^\d])(\d{1,2})(?:[:.](\d{1,2}))?(?![\d:.])/);
     if(!match)return null;
-    let hour=Number(match[1]),minute=Number(match[2]);
-    if(/दुपारी|संध्याकाळी|रात्री|\bpm\b/i.test(time)&&hour<12)hour+=12;
-    if(/सकाळी|पहाटे|\bam\b/i.test(time)&&hour===12)hour=0;
+    let hour=Number(match[1]),minute=Number(match[2]||0);
     if(hour>=24||minute>=60)return null;
-    const stamp=ev.date+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':00+05:30';
-    return {ms:Date.parse(stamp),dateOnly:false};
+    if(/रात्री/.test(time)&&hour<=12){if(hour===12)hour=0;else if(hour>=5)hour+=12;}
+    else if(/दुपारी|संध्याकाळी|सायंकाळी|\bpm\b/i.test(time)&&hour<12)hour+=12;
+    else if(/सकाळी|पहाटे|\bam\b/i.test(time)&&hour===12)hour=0;
+    return {ms:midnight+(hour*60+minute)*60000,dateOnly:false};
+  }
+  function makeLiveSchedule(events){
+    return (Array.isArray(events)?events:[]).filter(ev=>ev.enabled!==false).map((ev,index)=>{
+      const start=eventStart(ev);
+      if(!start)return null;
+      return {ev,index,start:start.ms,dateOnly:start.dateOnly,end:start.ms+(start.dateOnly?DAY_MS:eventDuration(ev)*60000)};
+    }).filter(Boolean).sort((a,b)=>a.start-b.start||a.index-b.index).map((item,_,all)=>{
+      const after=all.find(x=>x.start>item.start);
+      return {...item,end:after?Math.min(item.end,after.start):item.end};
+    });
+  }
+  function liveScheduleState(schedule,now){
+    const active=schedule.filter(x=>!x.dateOnly&&now>=x.start&&now<x.end);
+    const happening=active[active.length-1]||null;
+    const next=schedule.find(x=>x.start>now)||null;
+    const uncertain=schedule.find(x=>x.dateOnly&&now>=x.start&&now<x.end)||null;
+    const mode=happening?'active':next?'upcoming':uncertain?'date-only':schedule.length?'complete':'unknown';
+    return {mode,happening,next,uncertain};
+  }
+  // LIVE_SCHEDULE_END
+  const eventName=ev=>ev?.heading||(ev?.kind==='wedding'?'शुभविवाह':'मंगल सोहळा');
+  function scheduleDate(item,now){
+    const ev=item.ev,today=indiaDate(now),tomorrow=indiaDate(now+DAY_MS);
+    const date=ev.date===today?'आज':ev.date===tomorrow?'उद्या':[getMarathiDay(ev.date),formatMarathiDate(ev.date)].filter(Boolean).join(' • ');
+    return [date,item.dateOnly?'वेळ लवकरच कळवू':toMarathiDigits(ev.time||'')].filter(Boolean).join('  ');
+  }
+  function showLiveState(state,now){
+    const {mode,happening,next,uncertain}=state;
+    const key=[mode,happening?.ev.id,happening?.start,next?.ev.id,next?.start,uncertain?.ev.id,indiaDate(now)].join('|');
+    if(key!==liveStateKey){
+      liveStateKey=key;
+      countdownDialog.dataset.mode=mode;
+      countdownDialog.dataset.current=happening?.ev.id||'';
+      countdownDialog.dataset.hasNext=String(Boolean(next));
+      if(next)countdownDialog.dataset.target=new Date(next.start).toISOString();else delete countdownDialog.dataset.target;
+      countdownCouple.textContent=[data.couple.brideName,data.couple.groomName].filter(Boolean).join(' आणि ');
+      countdownBadge.textContent=mode==='active'?'HAPPENING NOW':mode==='complete'?'CELEBRATION COMPLETE':mode==='date-only'?'TODAY’S CELEBRATION':'LIVE COUNTDOWN';
+      countdownSub.textContent=mode==='active'?'सध्या सुरू असलेला सोहळा':mode==='complete'?'मंगल सोहळा संपन्न':mode==='date-only'?'आजचा सोहळा':'मंगल सोहळ्याची प्रतीक्षा';
+      countdownTitle.textContent=happening?eventName(happening.ev):mode==='complete'?'मनःपूर्वक धन्यवाद!':mode==='date-only'?eventName(uncertain.ev):'The Wedding Countdown';
+      countdownLivePill.hidden=!happening;
+      countdownUpcoming.hidden=!next;
+      countdownDivider.hidden=!next;
+      countdownNext.textContent=next?eventName(next.ev):'';
+      countdownDate.textContent=next?scheduleDate(next,now):'';
+      countdownStatus.textContent=!liveSchedule.length?'समारंभाची तारीख व वेळ लवकरच कळविण्यात येईल.':mode==='complete'?'आपल्या शुभेच्छा आणि आशीर्वादांसाठी मनःपूर्वक आभार.':mode==='date-only'?'कार्यक्रमाची वेळ लवकरच कळविण्यात येईल.':happening&&!next?'शेवटचा मंगल सोहळा सुरू आहे.':'';
+    }
+    countdownUnits.hidden=!next;
+    if(next){
+      const remaining=Math.max(0,Math.ceil((next.start-now)/1000));
+      const values=[Math.floor(remaining/86400),Math.floor(remaining%86400/3600),Math.floor(remaining%3600/60),remaining%60];
+      const short=values[0]===0;
+      countdownDayTile.hidden=short;
+      countdownUnits.classList.toggle('three-units',short);
+      countdownNumbers.forEach((el,i)=>{
+        const value=String(values[i]).padStart(2,'0');
+        if(el.textContent!==value){el.textContent=value;el.dataset.digits=String(value.length);}
+      });
+    }
+    liveButton.dataset.status=mode;
   }
   function updateCountdown(){
-    const target=countdownTarget;
-    if(!target||!Number.isFinite(target.ms)){
-      countdownUnits.hidden=true;countdownStatus.textContent='विवाहाची तारीख व वेळ लवकरच कळविण्यात येईल.';return;
-    }
-    countdownUnits.hidden=false;
-    const remaining=Math.max(0,Math.ceil((target.ms-Date.now())/1000));
-    const values=[Math.floor(remaining/86400),Math.floor(remaining%86400/3600),Math.floor(remaining%3600/60),remaining%60];
-    countdownNumbers.forEach((el,i)=>{
-      const value=String(values[i]).padStart(2,'0');
-      if(el.textContent!==value){
-        el.textContent=value;el.dataset.digits=String(value.length);
-        // Keep digits stationary and fully painted; the cards retain their entrance animation.
-      }
-    });
-    const status=remaining===0?'शुभविवाहाचा मंगल क्षण आला आहे!':'';
-    if(countdownStatus.textContent!==status)countdownStatus.textContent=status;
-    if(remaining===0&&countdownHandle!==null){clearInterval(countdownHandle);countdownHandle=null;}
+    const now=Date.now();
+    showLiveState(liveScheduleState(liveSchedule,now),now);
   }
   function openCountdown(){
     if(countdownDialog.open||isDrawerOpen||isModalOpen)return;
-    const ev=data.events.find(e=>e.kind==='wedding'&&e.enabled);
-    countdownTarget=weddingCountdownTarget(ev);
-    countdownCouple.textContent=[data.couple.brideName,data.couple.groomName].filter(Boolean).join(' आणि ');
-    countdownDate.textContent=ev&&countdownTarget?[getMarathiDay(ev.date),formatMarathiDate(ev.date),countdownTarget.dateOnly?'':ev.time].filter(Boolean).join(' • '):'';
-    if(countdownTarget)countdownDialog.dataset.target=new Date(countdownTarget.ms).toISOString();else delete countdownDialog.dataset.target;
+    liveSchedule=makeLiveSchedule(data.events);liveStateKey='';
     isModalOpen=true;touching=false;
-    countdownDialog.showModal();updateCountdown();
-    if(countdownTarget&&countdownTarget.ms>Date.now())countdownHandle=setInterval(updateCountdown,250);
+    updateCountdown();countdownDialog.showModal();document.documentElement.classList.add('t3-live-open');
+    // Keep checking even with no upcoming event: scheduled states roll
+    // over without reopening the dialog, including the end of reception.
+    countdownHandle=setInterval(updateCountdown,250);
   }
+  function refreshLiveButton(){
+    if(countdownDialog.open)return;
+    liveButton.dataset.status=liveScheduleState(makeLiveSchedule(data.events),Date.now()).mode;
+  }
+  refreshLiveButton();
+  setInterval(refreshLiveButton,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(countdownDialog.open)updateCountdown();else refreshLiveButton();}});
   liveButton.addEventListener('click',openCountdown);
   countdownClose.addEventListener('click',()=>countdownDialog.close());
   countdownDialog.addEventListener('click',ev=>{
@@ -1643,7 +1710,7 @@
   });
   countdownDialog.addEventListener('close',()=>{
     if(countdownHandle!==null)clearInterval(countdownHandle);countdownHandle=null;
-    isModalOpen=false;refreshAutoplayDeadline();
+    isModalOpen=false;document.documentElement.classList.remove('t3-live-open');refreshAutoplayDeadline();
     liveButton.focus({preventScroll:true});
   });
 
@@ -2227,7 +2294,9 @@
     const hubBase=(isNarrow?phoneHubBase:desktopHubBase)*1.12;
     // Use the same angle-aware maximal fit for both circular opening frames.
     // Center and rotation stay registered with no independent depth/zoom bounce.
-    const openingMaxBox=openingAmount>0?openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight):0;
+    const familyBox=Math.min((window.innerWidth-4)/.974,(window.innerHeight-76)/.974);
+    const familyLock=smoothstep(clamp01(smoothProgress/.94));
+    const openingMaxBox=openingAmount>0?lerp(openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight),familyBox,familyLock):0;
     const hubScale=openingAmount>0?lerp(baseHubScale,openingMaxBox/hubBase,openingAmount):baseHubScale;
     // Keep all foreground decoration clear of the whole artwork, not merely
     // of the small center circle. Use a bounding disk for a rotation-proof gap.
@@ -2259,7 +2328,10 @@
         if(m.inkSource!==ink?.original)measureOpeningContent(m);
         if(!m.radius)continue;
         const maxFit=m.el.classList.contains('t3-ganesh-intro')?1.3:1.7;
-        const fit=Math.max(.1,Math.min(maxFit,safeR/m.radius));
+        // Keep the invitation lettering one steady size throughout frame 2.
+        // The unpainted aperture determines its safe bound during the watercolor fill.
+        const familySafe=(m.el.classList.contains('t3-family-intro')&&smoothProgress>=.94)?familyBox*.161:safeR;
+        const fit=Math.max(.1,Math.min(maxFit,familySafe/m.radius));
         const v=fit.toFixed(3);
         if(m.el.style.getPropertyValue('--opening-content-fit')!==v)m.el.style.setProperty('--opening-content-fit',v);
       }
@@ -2963,6 +3035,11 @@
                 <input type="text" data-ev-idx="${idx}" data-ev-key="time" value="${escapeHtml(ev.time)}" />
               </div>
               <div class="ed-field">
+                <label>LIVE कार्यक्रमाचा कालावधी (मिनिटे)</label>
+                <input type="number" min="1" max="1440" step="1" inputmode="numeric" data-ev-idx="${idx}" data-ev-key="durationMinutes" value="${eventDuration(ev)}" />
+                <small style="font-size:.72rem;color:var(--plum-soft)">LIVE स्थितीसाठी अंदाजित कालावधी / Scheduled duration</small>
+              </div>
+              <div class="ed-field">
                 <label>स्थळाचे नाव</label>
                 <input type="text" data-ev-idx="${idx}" data-ev-key="venueName" value="${escapeHtml(ev.venueName)}" />
               </div>
@@ -3138,6 +3215,7 @@
         const idx = Number(inp.dataset.evIdx);
         const key = inp.dataset.evKey;
         data.events[idx][key] = inp.value;
+        if(key==='durationMinutes'){saveData(data);refreshLiveButton();return;}
         if (key === 'date') {
           const dayField = editorBody.querySelector(`[data-auto-day="${idx}"]`);
           if (dayField) dayField.value = getMarathiDay(inp.value);
