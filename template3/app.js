@@ -543,6 +543,7 @@
   const frame6Sweep = document.getElementById('t3-frame6-sweep');
   const frame6Art = document.getElementById('t3-frame6-art');
   const frame6PhoneArt=document.getElementById('t3-frame6-phone-art');
+  const frame6PhoneCanvas=document.getElementById('t3-frame6-phone-reveal');
   const frame8Border = document.getElementById('t3-frame8-border');
   const cfTl = document.getElementById('cf-tl');
   const cfTr = document.getElementById('cf-tr');
@@ -1400,7 +1401,7 @@
   // Opening-only phone choreography. The real line-art silhouette was
   // sampled every 2 degrees, so we can use the available screen width without
   // ever cutting off a petal as the design turns.
-  const OPENING_RING_EXTENTS = [[0.47602,0.48214],[0.47578,0.48194],[0.47497,0.48115],[0.47357,0.47977],[0.4716,0.47781],[0.46905,0.47526],[0.46594,0.47214],[0.46225,0.46844],[0.458,0.46417],[0.4532,0.45933],[0.44784,0.45394],[0.44193,0.44799],[0.43549,0.4415],[0.42852,0.43447],[0.42102,0.4269],[0.41301,0.41882],[0.4045,0.41023],[0.39549,0.40114],[0.39339,0.39245],[0.39413,0.39395],[0.39509,0.39527],[0.39573,0.39626],[0.39611,0.39677],[0.39606,0.3968],[0.39558,0.39634],[0.39484,0.3954],[0.39377,0.39413],[0.39223,0.39268],[0.40114,0.39549],[0.41023,0.4045],[0.41882,0.41301],[0.4269,0.42102],[0.43447,0.42852],[0.4415,0.43549],[0.44799,0.44193],[0.45394,0.44784],[0.45933,0.4532],[0.46417,0.458],[0.46844,0.46225],[0.47214,0.46594],[0.47526,0.46905],[0.47781,0.4716],[0.47977,0.47357],[0.48115,0.47497],[0.48194,0.47578],[0.48214,0.47602],[0.48194,0.47578],[0.48115,0.47497],[0.47977,0.47357],[0.47781,0.4716],[0.47526,0.46905],[0.47214,0.46594],[0.46844,0.46225],[0.46417,0.458],[0.45933,0.4532],[0.45394,0.44784],[0.44799,0.44193],[0.4415,0.43549],[0.43447,0.42852],[0.4269,0.42102],[0.41882,0.41301],[0.41023,0.4045],[0.40114,0.39549],[0.39245,0.39339],[0.39395,0.39413],[0.39527,0.39509],[0.39626,0.39573],[0.39677,0.39611],[0.3968,0.39606],[0.39634,0.39558],[0.3954,0.39484],[0.39413,0.39377],[0.39268,0.39223],[0.39549,0.40114],[0.4045,0.41023],[0.41301,0.41882],[0.42102,0.4269],[0.42852,0.43447],[0.43549,0.4415],[0.44193,0.44799],[0.44784,0.45394],[0.4532,0.45933],[0.458,0.46417],[0.46225,0.46844],[0.46594,0.47214],[0.46905,0.47526],[0.4716,0.47781],[0.47357,0.47977],[0.47497,0.48115],[0.47578,0.48194],[0.47602,0.48214],[0.47578,0.48194],[0.47497,0.48115],[0.47357,0.47977],[0.4716,0.47781],[0.46905,0.47526],[0.46594,0.47214],[0.46225,0.46844],[0.458,0.46417],[0.4532,0.45933],[0.44784,0.45394],[0.44193,0.44799],[0.43549,0.4415],[0.42852,0.43447],[0.42102,0.4269],[0.41301,0.41882],[0.4045,0.41023],[0.39549,0.40114],[0.39339,0.39245],[0.39413,0.39395],[0.39509,0.39527],[0.39573,0.39626],[0.39611,0.39677],[0.39606,0.3968],[0.39558,0.39634],[0.39484,0.3954],[0.39377,0.39413],[0.39223,0.39268],[0.40114,0.39549],[0.41023,0.4045],[0.41882,0.41301],[0.4269,0.42102],[0.43447,0.42852],[0.4415,0.43549],[0.44799,0.44193],[0.45394,0.44784],[0.45933,0.4532],[0.46417,0.458],[0.46844,0.46225],[0.47214,0.46594],[0.47526,0.46905],[0.47781,0.4716],[0.47977,0.47357],[0.48115,0.47497],[0.48194,0.47578],[0.48214,0.47602],[0.48194,0.47578],[0.48115,0.47497],[0.47977,0.47357],[0.47781,0.4716],[0.47526,0.46905],[0.47214,0.46594],[0.46844,0.46225],[0.46417,0.458],[0.45933,0.4532],[0.45394,0.44784],[0.44799,0.44193],[0.4415,0.43549],[0.43447,0.42852],[0.4269,0.42102],[0.41882,0.41301],[0.41023,0.4045],[0.40114,0.39549],[0.39245,0.39339],[0.39395,0.39413],[0.39527,0.39509],[0.39626,0.39573],[0.39677,0.39611],[0.3968,0.39606],[0.39634,0.39558],[0.3954,0.39484],[0.39413,0.39377],[0.39268,0.39223],[0.39549,0.40114],[0.4045,0.41023],[0.41301,0.41882],[0.42102,0.4269],[0.42852,0.43447],[0.43549,0.4415],[0.44193,0.44799],[0.44784,0.45394],[0.4532,0.45933],[0.458,0.46417],[0.46225,0.46844],[0.46594,0.47214],[0.46905,0.47526],[0.4716,0.47781],[0.47357,0.47977],[0.47497,0.48115],[0.47578,0.48194],[0.47602,0.48214]];
+  const OPENING_RING_EXTENTS = [[0.47704,0.48316],[0.47684,0.48292],[0.47606,0.48209],[0.47469,0.48068],[0.47275,0.47867],[0.47024,0.47609],[0.46715,0.47292],[0.46349,0.46918],[0.45926,0.46487],[0.45448,0.45999],[0.44914,0.45455],[0.44326,0.44855],[0.43684,0.44201],[0.42988,0.43494],[0.4224,0.42738],[0.4144,0.41933],[0.40591,0.41077],[0.39691,0.40171],[0.39339,0.39305],[0.39475,0.3946],[0.39575,0.39605],[0.39642,0.39702],[0.39682,0.39751],[0.3968,0.39753],[0.39634,0.3971],[0.3954,0.39618],[0.39398,0.39493],[0.39245,0.3935],[0.40199,0.39664],[0.4111,0.40558],[0.41971,0.41403],[0.42781,0.42198],[0.43538,0.42943],[0.44243,0.43642],[0.44894,0.44288],[0.4549,0.4488],[0.4603,0.45417],[0.46515,0.45898],[0.46943,0.46324],[0.47314,0.46693],[0.47627,0.47006],[0.47882,0.47261],[0.48078,0.47459],[0.48216,0.47599],[0.48296,0.4768],[0.48316,0.47704],[0.48292,0.47684],[0.48209,0.47606],[0.48068,0.47469],[0.47867,0.47275],[0.47609,0.47024],[0.47292,0.46715],[0.46918,0.46349],[0.46487,0.45926],[0.45999,0.45448],[0.45455,0.44914],[0.44855,0.44326],[0.44201,0.43684],[0.43494,0.42988],[0.42738,0.4224],[0.41933,0.4144],[0.41077,0.40591],[0.40171,0.39691],[0.39305,0.39339],[0.3946,0.39475],[0.39605,0.39575],[0.39702,0.39642],[0.39751,0.39682],[0.39753,0.3968],[0.3971,0.39634],[0.39618,0.3954],[0.39493,0.39398],[0.3935,0.39245],[0.39664,0.40199],[0.40558,0.4111],[0.41403,0.41971],[0.42198,0.42781],[0.42943,0.43538],[0.43642,0.44243],[0.44288,0.44894],[0.4488,0.4549],[0.45417,0.4603],[0.45898,0.46515],[0.46324,0.46943],[0.46693,0.47314],[0.47006,0.47627],[0.47261,0.47882],[0.47459,0.48078],[0.47599,0.48216],[0.4768,0.48296],[0.47704,0.48316],[0.47684,0.48292],[0.47606,0.48209],[0.47469,0.48068],[0.47275,0.47867],[0.47024,0.47609],[0.46715,0.47292],[0.46349,0.46918],[0.45926,0.46487],[0.45448,0.45999],[0.44914,0.45455],[0.44326,0.44855],[0.43684,0.44201],[0.42988,0.43494],[0.4224,0.42738],[0.4144,0.41933],[0.40591,0.41077],[0.39691,0.40171],[0.39339,0.39305],[0.39475,0.3946],[0.39575,0.39605],[0.39642,0.39702],[0.39682,0.39751],[0.3968,0.39753],[0.39634,0.3971],[0.3954,0.39618],[0.39398,0.39493],[0.39245,0.3935],[0.40199,0.39664],[0.4111,0.40558],[0.41971,0.41403],[0.42781,0.42198],[0.43538,0.42943],[0.44243,0.43642],[0.44894,0.44288],[0.4549,0.4488],[0.4603,0.45417],[0.46515,0.45898],[0.46943,0.46324],[0.47314,0.46693],[0.47627,0.47006],[0.47882,0.47261],[0.48078,0.47459],[0.48216,0.47599],[0.48296,0.4768],[0.48316,0.47704],[0.48292,0.47684],[0.48209,0.47606],[0.48068,0.47469],[0.47867,0.47275],[0.47609,0.47024],[0.47292,0.46715],[0.46918,0.46349],[0.46487,0.45926],[0.45999,0.45448],[0.45455,0.44914],[0.44855,0.44326],[0.44201,0.43684],[0.43494,0.42988],[0.42738,0.4224],[0.41933,0.4144],[0.41077,0.40591],[0.40171,0.39691],[0.39305,0.39339],[0.3946,0.39475],[0.39605,0.39575],[0.39702,0.39642],[0.39751,0.39682],[0.39753,0.3968],[0.3971,0.39634],[0.39618,0.3954],[0.39493,0.39398],[0.3935,0.39245],[0.39664,0.40199],[0.40558,0.4111],[0.41403,0.41971],[0.42198,0.42781],[0.42943,0.43538],[0.43642,0.44243],[0.44288,0.44894],[0.4488,0.4549],[0.45417,0.4603],[0.45898,0.46515],[0.46324,0.46943],[0.46693,0.47314],[0.47006,0.47627],[0.47261,0.47882],[0.47459,0.48078],[0.47599,0.48216],[0.4768,0.48296],[0.47704,0.48316]];
   function openingMandalaBox(angle,w,h){
     const at=((angle%360+360)%360)/2,lo=Math.floor(at),hi=Math.min(180,lo+1),f=at-lo;
     const ex=lerp(OPENING_RING_EXTENTS[lo][0],OPENING_RING_EXTENTS[hi][0],f)+.005;
@@ -1874,8 +1875,8 @@
 
   const PAINT_DURATION_S = 4.0; // controlled independent watercolor spread
 
-  const REVEAL_DELAY_S = 1.35;
-  const REVEAL_DUR_S = 3.80;
+  const REVEAL_DELAY_S = 0;
+  const REVEAL_DUR_S = 1.85;
   const MOTION_RAMP_S = 0.35;
 
   // Organic propagation map sampled from the actual border's visible artwork.
@@ -1916,11 +1917,78 @@
   }
   if(!mobileSafe)initFrame6Branches();
 
-  function renderFrame6Spread(progress) {
-    if(mobileSafe){
-      if(frame6PhoneArt) frame6PhoneArt.style.opacity=(.55+.45*smoothstep(clamp01(progress*2.2))).toFixed(3);
-      return;
+  // Same seed centers, arrival clock, radius curve, alpha and raised petal
+  // patches as desktop, composited into a single portable Canvas 2D surface.
+  // No WebKit SVG <use> masks, CSS mask-image or blur/filter promotion.
+  let frame6PhoneRender=null;
+  function paintPhoneHaldi(progress) {
+    if(!frame6PhoneArt?.naturalWidth||!frame6PhoneCanvas)return;
+    const canvas=frame6PhoneCanvas;
+    if(progress>=.999){
+      if(canvas.dataset.revealProgress==='1.000')return;
+      frame6PhoneArt.style.opacity='1';canvas.style.opacity='0';
+      canvas.dataset.revealProgress='1.000';
+      frame6PhoneRender=null;return;
     }
+    const extent=window.innerWidth+':'+window.innerHeight;
+    const width=frame6PhoneRender?.extent===extent?canvas.width:Math.max(1,Math.min(760,Math.round(frame6PhoneArt.offsetWidth*Math.min(devicePixelRatio||1,1.65))));
+    const height=Math.max(1,Math.round(width*1040/880));
+    if(!frame6PhoneRender||canvas.width!==width||canvas.height!==height){
+      canvas.width=width;canvas.height=height;
+      const mask=document.createElement('canvas');mask.width=width;mask.height=height;
+      const seed=document.createElement('canvas');seed.width=96;seed.height=96;
+      const sc=seed.getContext('2d'),grad=sc.createRadialGradient(48,48,0,48,48,48);
+      grad.addColorStop(0,'#fff');grad.addColorStop(.69,'#fff');grad.addColorStop(1,'rgba(255,255,255,0)');
+      sc.fillStyle=grad;sc.fillRect(0,0,96,96);
+      const patch=document.createElement('canvas');patch.width=256;patch.height=256;
+      const ctx=canvas.getContext('2d'),mc=mask.getContext('2d'),pc=patch.getContext('2d');
+      if(!ctx||!mc||!pc){frame6PhoneArt.style.opacity='1';return;}
+      frame6PhoneRender={ctx,mask,mc,seed,patch,pc,last:-1,extent};
+    }
+    const st=frame6PhoneRender;
+    if(Math.abs(progress-st.last)<.0025&&frame6Visit.mode!=='dissolve')return;
+    st.last=progress;
+    const {ctx,mask,mc,seed,patch,pc}=st, sx=width/880,sy=height/1040;
+    mc.setTransform(1,0,0,1,0,0);mc.clearRect(0,0,width,height);
+    const lifts=[];
+    for(const [x,y,r,arrival,bloom] of FRAME6_BRANCH_SEEDS){
+      const phase=clamp01((progress-arrival)/.24);
+      if(phase<=0)continue;
+      const radius=r*(1-Math.pow(1-phase,2.25));
+      mc.globalAlpha=smoothstep(clamp01(phase*4));
+      mc.drawImage(seed,(x-radius)*sx,(y-radius)*sy,2*radius*sx,2*radius*sy);
+      if(bloom&&phase<1)lifts.push({x,y,radius:radius*.94,z:Math.sin(Math.PI*phase)});
+    }
+    mc.globalAlpha=1;
+    ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    ctx.clearRect(0,0,width,height);
+    ctx.drawImage(frame6PhoneArt,0,0,width,height);
+    ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
+    ctx.globalCompositeOperation='source-over';
+    // Lift a soft isolated neighbourhood, using the same desktop z/scale
+    // trajectory. A single 256px scratch tile is reused for every flower.
+    for(const {x,y,radius,z} of lifts){
+      const sourceW=frame6PhoneArt.naturalWidth,sourceH=frame6PhoneArt.naturalHeight;
+      const a=(x-radius)*sourceW/880,b=(y-radius)*sourceH/1040;
+      const sw=2*radius*sourceW/880,sh=2*radius*sourceH/1040;
+      if(sw<1||sh<1)continue;
+      pc.clearRect(0,0,256,256);pc.globalCompositeOperation='source-over';
+      pc.drawImage(frame6PhoneArt,a,b,sw,sh,0,0,256,256);
+      pc.globalCompositeOperation='destination-in';pc.drawImage(seed,0,0,256,256);
+      pc.globalCompositeOperation='source-over';
+      const scale=1+.115*z, dx=(x-440)/440*4.5*z,dy=-8*z;
+      ctx.globalAlpha=.72*z;
+      ctx.drawImage(patch,(x+dx-radius*scale)*sx,(y+dy-radius*scale)*sy,radius*2*scale*sx,radius*2*scale*sy);
+    }
+    ctx.globalAlpha=1;
+    // Cross-dissolve to the intact image if the visitor changes direction.
+    const mix=frame6Visit.mode==='dissolve'?smoothstep(frame6Visit.mix):0;
+    frame6PhoneArt.style.opacity=mix.toFixed(3);canvas.style.opacity=(1-mix).toFixed(3);
+    canvas.dataset.revealProgress=progress.toFixed(3);
+  }
+
+  function renderFrame6Spread(progress) {
+    if(mobileSafe){paintPhoneHaldi(progress);return;}
     if (!frame6Art || Math.abs(progress - renderedFrame6Spread) < .00015) return;
     renderedFrame6Spread = progress;
     frame6Art.setAttribute('data-reveal-progress',progress.toFixed(3));
@@ -2039,14 +2107,14 @@
 
     // Ambient flower movement starts with the first rendered frame. It never restarts between chapters.
     const motionRamp = 1;
-    animTime += dt;
+    if(revealStarted)animTime += dt;
     const tSec = animTime;
 
     // Inner Ganesh text & porcelain glow softly fade in as the outward reveal finishes
     const introContentVis = revealStarted
-      ? smoothstep(clamp01((revealElapsed - (REVEAL_DELAY_S + 0.60)) / 0.85))
+      ? smoothstep(clamp01(revealElapsed / .95))
       : 0;
-    window.Template3Ink?.advance(ganeshInkState, now, introContentVis, smoothProgress);
+    if(revealStarted)window.Template3Ink?.advance(ganeshInkState, now, 1, smoothProgress);
     window.Template3Ink?.advanceFamily(familyInkState,now,smoothProgress-1);
 
     // Apply soft outward-expanding radial fade-in mask to #asset-mandala-lineart
@@ -2157,8 +2225,9 @@
     const lineartDeg=tSec*7.2;
     const openingAmount=phoneFloral?1-smoothstep(clamp01((smoothProgress-1)/.85)):0;
     const hubBase=(isNarrow?phoneHubBase:desktopHubBase)*1.12;
-    const fixedOpeningBox=Math.min((window.innerWidth-6)/.978,(window.innerHeight-80)/.978);
-    const openingMaxBox=openingAmount>0?lerp(openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight),fixedOpeningBox,smoothstep(clamp01(smoothProgress/.92))):0;
+    // Use the same angle-aware maximal fit for both circular opening frames.
+    // Center and rotation stay registered with no independent depth/zoom bounce.
+    const openingMaxBox=openingAmount>0?openingMandalaBox(lineartDeg,window.innerWidth,window.innerHeight):0;
     const hubScale=openingAmount>0?lerp(baseHubScale,openingMaxBox/hubBase,openingAmount):baseHubScale;
     // Keep all foreground decoration clear of the whole artwork, not merely
     // of the small center circle. Use a bounding disk for a rotation-proof gap.
@@ -3329,15 +3398,22 @@
     // intermittent WebP paint failures and reduce the decoded texture size.
     const ganesh=sceneEls[0]?.querySelector('.t3-ganesh-symbol img');
     const plating=sceneEls[0]?.querySelector('.t3-ganesh-plating');
-    if(plating&&ganesh&&ganesh.src.startsWith('data:')){
+    if(plating&&ganesh){
       plating.style.maskImage='url("'+ganesh.src+'")';
       plating.style.webkitMaskImage=plating.style.maskImage;
     }
     const group=[ringLineart,ganesh,...spriteNodes.map(o=>o.el)].filter(Boolean);
+    const sharedDecode=new Map();
     const decoded=im=>new Promise(resolve=>{
       let done=false,timer;
       const finish=()=>{if(done)return;done=true;clearTimeout(timer);im.removeEventListener('load',loaded);im.removeEventListener('error',failed);resolve()};
-      const loaded=()=>{if(im.naturalWidth){const d=im.decode?.();if(d)d.catch(()=>{}).finally(finish);else finish()}};
+      const loaded=()=>{
+        if(!im.naturalWidth)return;
+        const src=im.currentSrc||im.src;
+        let d=sharedDecode.get(src);
+        if(!d){d=Promise.resolve(im.decode?.()).catch(()=>{});sharedDecode.set(src,d);}
+        d.finally(finish);
+      };
       const failed=()=>{if(im.dataset.imageState==='missing')finish()};
       im.addEventListener('load',loaded);im.addEventListener('error',failed);
       timer=setTimeout(finish,3000);
@@ -3377,19 +3453,31 @@
     openingContentMetrics.forEach(measureOpeningContent);
     updateLoader(100);
     requestAnimationFrame(now=>{
-      revealStarted=true;
-      revealStartMs=now-(REVEAL_DELAY_S+1.5)*1000;
-      revealCleared=true;ringLineart.style.maskImage='none';ringLineart.style.webkitMaskImage='none';
+      // Prepare the underlying scene while its opening clock is paused.
+      revealStarted=false;revealCleared=false;
+      const startOpening=()=>{
+        if(revealStarted)return;
+        revealStarted=true;revealStartMs=performance.now();
+        document.documentElement.classList.add('t3-intro-started');
+        performance.mark?.('t3-intro-start');
+        window.dispatchEvent(new Event('t3-stage-ready'));
+      };
+      // Transition end is the authoritative visible handoff; a small
+      // fallback covers reduced motion and engines which suppress the event.
+      preloader.addEventListener('transitionend',e=>{
+        if(e.target===preloader&&e.propertyName==='opacity')startOpening();
+      },{once:true});
       lastFrameTime=now-34;
       renderFrame(now);
       document.documentElement.classList.add('t3-first-opening');
       document.documentElement.classList.remove('t3-booting');
       preloader.classList.add('hidden');preloader.setAttribute('aria-hidden','true');
       performance.mark?.('t3-stage-ready');
-      window.dispatchEvent(new Event('t3-stage-ready'));
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)startOpening();
+      else setTimeout(startOpening,210);
       // After first paint queue remaining scenes in the background.
       // No source path, ornament, or choreography is changed.
-      requestAnimationFrame(async()=>{
+      setTimeout(async()=>{
         const jobs=[...document.querySelectorAll('img[data-src],svg image[data-href]')];
         const groups=Array.from({length:scenes.length},()=>[]);
         const idxFor=el=>{
@@ -3426,7 +3514,7 @@
         }
         laterAssetsReady=true;
         performance.mark?.('t3-later-assets-ready');
-      });
+      },220);
       if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
     });
   }
