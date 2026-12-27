@@ -109,22 +109,29 @@
     return {
       ganesh: {
         caption: '॥ श्री गणेशाय नमः ॥',
+        captionFont: 'devanagari',
         mantra:
           'वक्रतुंड महाकाय सूर्यकोटि समप्रभ।\nनिर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥',
         customImage: '',
       },
       family: {
         heading: 'सस्नेह निमंत्रण',
+        senderLine: 'समस्त पटेल परिवाराकडून',
+        headingFont: 'devanagari',
         familyName: 'कुलकर्णी व देशमुख',
         text: '[परिवाराचे नाव] परिवार\nआपणांस सस्नेह आमंत्रित करीत आहे.',
       },
       couple: {
         brideName: 'अदिती',
         brideScript: 'Aditi',
+        bridePrefix: 'चि. सौ. कां.',
+        brideNameFont: 'devanagari',
         brideParents: 'सौ. सुनिता व श्री. प्रदीप देशमुख यांची लाडकी कन्या',
         bridePhoto: '',
-        groomName: 'विवेक',
-        groomScript: 'Vivek',
+        groomName: 'आदित्य',
+        groomScript: 'Aditya',
+        groomPrefix: 'चि.',
+        groomNameFont: 'devanagari',
         groomParents: 'सौ. मंगल व श्री. सुभाष कुलकर्णी यांचे लाडके सुपुत्र',
         groomPhoto: '',
         announcementText:
@@ -216,7 +223,17 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return getDefaultData();
       const parsed = JSON.parse(raw);
-      return Object.assign(getDefaultData(), parsed);
+      const merged = Object.assign(getDefaultData(), parsed);
+      // Preserve stored invitation details. Older drafts may not have
+      // included the independently editable reception event.
+      if(Array.isArray(merged.events)&&!merged.events.some(e=>e.kind==='reception')){
+        merged.events.push(getDefaultData().events.find(e=>e.kind==='reception'));
+      }
+      // The previous demo used Vivek; migrate only the matching legacy pair.
+      if (merged.couple?.groomName === 'विवेक' && merged.couple?.groomScript === 'Vivek') {
+        merged.couple = {...merged.couple, groomName: 'आदित्य', groomScript: 'Aditya'};
+      }
+      return merged;
     } catch (_) {
       return getDefaultData();
     }
@@ -236,7 +253,7 @@
     return String(template || '')
       .replace(/\[परिवाराचे नाव\]/g, data.family.familyName || '')
       .replace(/\[वधूचे नाव\]/g, data.couple.brideName || 'अदिती')
-      .replace(/\[वराचे नाव\]/g, data.couple.groomName || 'विवेक');
+      .replace(/\[वराचे नाव\]/g, data.couple.groomName || 'आदित्य');
   }
 
   function escapeHtml(str) {
@@ -331,6 +348,8 @@
       'radial-gradient(circle at 50% 46%, rgba(255,251,234,0.72) 0%, rgba(249,228,196,0.42) 55%, rgba(222,194,242,0.48) 100%)',
     wedding:
       'radial-gradient(circle at 50% 48%, rgba(255,249,240,0.68) 0%, rgba(239,213,248,0.48) 60%, rgba(200,162,232,0.54) 100%)',
+    finale:
+      'radial-gradient(ellipse at 50% 48%, #fff8f7 0%, #fcf2fb 39%, #f1e0f7 74%, #e8d2f2 100%)',
     reception:
       'radial-gradient(circle at 50% 48%, rgba(251,244,255,0.6) 0%, rgba(222,198,248,0.48) 62%, rgba(186,154,230,0.54) 100%)',
     closing:
@@ -362,33 +381,35 @@
       portrait: 'none', flowerSpread: 0.28, flowerRot: 8,
     },
     bride: {
-      // Bride Spotlight: Pastel Lotus Mandala + Circular Portrait (matches reference layout!)
-      chakraX: 20, chakraY: 0, chakraScale: 1.06, chakraSpin: 125,
-      lineartOp: 0.0, outerOp: 0.98, innerOp: 0.98, porcelainOp: 0.0,
+      // Carry the SAME painted mandala from Frame 2 to the right, without changing spin.
+      chakraX: 15.5, chakraY: 0, chakraScale: 1.30, chakraSpin: 0,
+      lineartOp: 1.0, outerOp: 0.0, innerOp: 0.0, porcelainOp: 0.0,
       frameScale: 0.82, frameOp: 0.0, frameX: 0, frameY: 3,
       cornerOp: 0.0, cornerScale: 1.04,
       portrait: 'bride', flowerSpread: -0.22, flowerRot: -10,
     },
     groom: {
-      // Groom Spotlight: Pastel Lotus Mandala + Circular Portrait (matches reference layout!)
-      chakraX: -20, chakraY: 0, chakraScale: 1.06, chakraSpin: 215,
-      lineartOp: 0.0, outerOp: 0.98, innerOp: 0.98, porcelainOp: 0.0,
+      // Mirror the same uninterrupted clockwise watercolor mandala.
+      chakraX: -15.5, chakraY: 0, chakraScale: 1.30, chakraSpin: 0,
+      lineartOp: 1.0, outerOp: 0.0, innerOp: 0.0, porcelainOp: 0.0,
       frameScale: 0.82, frameOp: 0.0, frameX: 0, frameY: -3,
       cornerOp: 0.0, cornerScale: 1.04,
       portrait: 'groom', flowerSpread: 0.22, flowerRot: 12,
     },
     couple: {
-      // Bride & Groom Introduction Union: Image 3 (clockwise) + Image 2 (lotus frame) united at CENTER
-      chakraX: 0, chakraY: 0, chakraScale: 1.32, chakraSpin: 295,
-      lineartOp: 0.96, outerOp: 0.0, innerOp: 0.0, porcelainOp: 0.0,
-      frameScale: 1.0, frameOp: 0.99, frameX: 0, frameY: 0,
+      // Frame 5 intentionally shows only the fixed asymmetric border.
+      chakraX: -15.5, chakraY: 0, chakraScale: 1.30, chakraSpin: 0,
+      lineartOp: 0.0, outerOp: 0.0, innerOp: 0.0, porcelainOp: 0.0,
+      frameScale: 1.0, frameOp: 0.0, frameX: 0, frameY: 0,
       cornerOp: 0.0, cornerScale: 1.0,
       portrait: 'none', flowerSpread: 0.1, flowerRot: -5,
     },
     sakharpuda: {
-      chakraX: 0, chakraY: 0, chakraScale: 1.28, chakraSpin: 355,
-      lineartOp: 0.45, outerOp: 0.78, innerOp: 0.35, porcelainOp: 0.0,
-      frameScale: 1.0, frameOp: 1.0, frameX: 0, frameY: 0,
+      // Frame 6: one stationary ornate frame, revealed clockwise from 12 o'clock.
+      // Hide the original stacked rotating rings and old unmasked frame.
+      chakraX: 0, chakraY: 0, chakraScale: 1.28, chakraSpin: 0,
+      lineartOp: 0.0, outerOp: 0.0, innerOp: 0.0, porcelainOp: 0.0,
+      frameScale: 1.0, frameOp: 0.0, frameX: 0, frameY: 0,
       cornerOp: 0.0, cornerScale: 0.99,
       portrait: 'none', flowerSpread: 0.45, flowerRot: 14,
     },
@@ -401,12 +422,19 @@
       portrait: 'none', flowerSpread: -0.15, flowerRot: -12,
     },
     wedding: {
-      // Peak Royal Grandeur: all 3 mandala rings + lotus frame in harmony!
+      // Frame 8: separate floral Rococo border; no underlying stacked mandala.
       chakraX: 0, chakraY: 0, chakraScale: 1.32, chakraSpin: 515,
-      lineartOp: 0.95, outerOp: 0.95, innerOp: 0.65, porcelainOp: 0.0,
-      frameScale: 1.0, frameOp: 1.0, frameX: 0, frameY: 0,
+      lineartOp: 0.0, outerOp: 0.0, innerOp: 0.0, porcelainOp: 0.0,
+      frameScale: 1.0, frameOp: 0.0, frameX: 0, frameY: 0,
       cornerOp: 0.0, cornerScale: 0.98,
       portrait: 'none', flowerSpread: 0.3, flowerRot: 8,
+    },
+    finale: {
+      chakraX: 0, chakraY: 0, chakraScale: 1.32, chakraSpin: 515,
+      lineartOp: 0, outerOp: 0, innerOp: 0, porcelainOp: 0,
+      frameScale: 1, frameOp: 0, frameX: 0, frameY: 0,
+      cornerOp: 0, cornerScale: .98,
+      portrait: 'none', flowerSpread: .05, flowerRot: 0,
     },
     reception: {
       chakraX: 0, chakraY: 0, chakraScale: 1.22, chakraSpin: 590,
@@ -431,29 +459,31 @@
     },
   };
 
+  const TEMPLATE3_EVENT_KINDS = new Set(['sakharpuda','halad','wedding','reception']);
+
   function buildSceneList() {
     const list = [
       { id: 'ganesh', title: 'श्री गणेश वंदना', choreoKey: 'ganesh' },
       { id: 'family', title: data.family.heading || 'सप्रेम निमंत्रण', choreoKey: 'family' },
       { id: 'bride', title: `वधू — ${data.couple.brideName}`, choreoKey: 'bride' },
       { id: 'groom', title: `वर — ${data.couple.groomName}`, choreoKey: 'groom' },
-      { id: 'couple', title: 'वधू-वर परिचय', choreoKey: 'couple' },
+      { id: 'couple', title: data.events.find(e=>e.kind==='sakharpuda' && e.enabled)?.heading || 'वधू-वर परिचय', choreoKey: 'couple' },
     ];
 
-    data.events.forEach((ev) => {
-      if (!ev.enabled) return;
-      list.push({
-        id: `ev-${ev.id}`,
-        title: ev.heading || 'कार्यक्रम',
-        choreoKey: CHOREO[ev.kind] ? ev.kind : 'custom',
-        event: ev,
-      });
-    });
+    // Frame five already hosts engagement data. The next frame is Haldi;
+    // preserve the approved frame-seven artwork for later copy, without
+    // creating a duplicate Haldi event or depending on engagement's toggle.
+    const haldi = data.events.find(ev => ev.kind === 'halad' && ev.enabled);
+    if (haldi) list.push({id:`ev-${haldi.id}`,title:haldi.heading || 'हळदी समारंभ',choreoKey:'sakharpuda',event:haldi});
+    const wedding = data.events.find(ev => ev.kind === 'wedding' && ev.enabled);
+    list.push({id:'frame7-design',title:wedding?.mangalHeading || 'मंगलाष्टक',choreoKey:'halad',event:wedding});
+    const reception=data.events.find(ev=>ev.kind==='reception'&&ev.enabled);
+    if(reception)list.push({id:`ev-${reception.id}`,title:reception.heading||'स्वागत समारंभ',choreoKey:'wedding',event:reception});
 
     list.push({
-      id: 'closing',
-      title: data.rsvp.enabled ? 'शुभाशीर्वाद व RSVP' : 'शुभाशीर्वाद व आभार',
-      choreoKey: 'closing',
+      id: 'finale',
+      title: 'शुभमंगल',
+      choreoKey: 'finale',
     });
 
     return list;
@@ -469,15 +499,16 @@
   const preloaderLabel = document.getElementById('t3-preloader-label');
 
   const progressRibbon = document.getElementById('t3-progress-ribbon');
-  const scenePillText = document.getElementById('t3-scene-pill-text');
   const chapterRail = document.getElementById('t3-chapter-rail');
   const ambientTint = document.getElementById('t3-ambient-tint');
   const scenesHost = document.getElementById('t3-scenes-host');
-  const btnPrev = document.getElementById('t3-btn-prev');
-  const btnNext = document.getElementById('t3-btn-next');
-  const scrollHint = document.getElementById('t3-scroll-hint');
+  const finaleDrift = document.getElementById('t3-finale-drift');
 
   const assetCorner = document.getElementById('asset-corner-frame');
+  const frame5Border = document.getElementById('t3-frame5-border');
+  const frame6Sweep = document.getElementById('t3-frame6-sweep');
+  const frame6Art = document.getElementById('t3-frame6-art');
+  const frame8Border = document.getElementById('t3-frame8-border');
   const cfTl = document.getElementById('cf-tl');
   const cfTr = document.getElementById('cf-tr');
   const cfBl = document.getElementById('cf-bl');
@@ -498,6 +529,455 @@
 
   let sceneEls = [];
   let railDots = [];
+
+  function renderEngagementHtml(ev) {
+    if (!ev || !ev.enabled) return '<div class="t3-frame5-open-center" aria-hidden="true"></div>';
+    const heading = ev.heading || 'साखरपुडा समारंभ';
+    const sections = [
+      ['वार',getMarathiDay(ev.date),'day'],
+      ['दिनांक',formatMarathiDate(ev.date),'date'],
+      ['वेळ',toMarathiDigits(ev.time || ''),'time']
+    ].filter(([,value])=>value);
+    const icons={
+      day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+      date:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v5m8-5v5M4 10h16m-11 5h2m3 0h2m-7 3h2"/>',
+      time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+    };
+    const divider=`<svg class="t3-engagement-divider" viewBox="0 0 200 25" fill="none" aria-hidden="true"><path d="M2 12.5H77m46 0h75" stroke="currentColor" stroke-width=".8"/><path d="M100 2C106 9 106 17 100 23C94 17 94 9 100 2ZM100 23C88 18 84 11 84 7C92 7 97 14 100 23ZM100 23C112 18 116 11 116 7C108 7 103 14 100 23Z" stroke="currentColor" stroke-width="1.2"/><circle cx="81" cy="12.5" r="1.8" fill="currentColor"/><circle cx="119" cy="12.5" r="1.8" fill="currentColor"/></svg>`;
+    // Small, independent floral ornaments use the original template blooms;
+    // their proportions stay intact on both compact and wide detail plaques.
+    const detailBouquet=(side)=>`<span class="t3-detail-bouquet t3-detail-bouquet-${side}" aria-hidden="true">
+      <svg class="t3-detail-leaves" viewBox="0 0 100 65" fill="none">
+        <path d="M8 56Q31 18 86 9M38 40Q63 44 93 33" stroke="#b88a4e" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M23 37Q15 21 24 13Q33 24 23 37ZM42 24Q38 10 50 4Q57 15 42 24ZM59 16Q71 1 83 3Q78 16 59 16Z" fill="#ece2f6" stroke="#b98e51" stroke-width="1.3"/>
+        <path d="M31 34Q47 30 53 38Q43 44 31 34ZM63 41Q70 27 80 29Q78 40 63 41ZM77 38Q88 42 96 35Q87 30 77 38Z" fill="#f3ddc0" stroke="#b98e51" stroke-width="1.2"/>
+        <circle cx="88" cy="9" r="2.4" fill="#d3a968"/><circle cx="94" cy="33" r="2" fill="#d3a968"/>
+      </svg>
+      <img class="t3-detail-flower t3-detail-flower-pink" src="assets/sprites/bloom_b_4.webp" alt="">
+      <img class="t3-detail-flower t3-detail-flower-lavender" src="assets/sprites/bloom_b_1.webp" alt="">
+    </span>`;
+    const inkLine=(text,cls)=>text?`<p class="t3-engagement-ink ${cls}" data-letter-reveal="true" dir="auto" aria-label="${escapeHtml(text)}"><span class="t3-ink-source">${escapeHtml(text)}</span><canvas aria-hidden="true"></canvas></p>`:'';
+    return `<article class="t3-engagement-content" aria-label="साखरपुडा समारंभ">
+      <h2 class="t3-engagement-title t3-engagement-ink" dir="auto" aria-label="${escapeHtml(heading)}">
+        <span class="t3-ink-source">${escapeHtml(heading)}</span><canvas aria-hidden="true"></canvas>
+        <span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span>
+      </h2>
+      <div class="t3-engagement-rule" data-engagement-enter="0">${divider}</div>
+      <div class="t3-engagement-cards">
+        ${sections.map(([label,value,kind],i)=>`<div class="t3-engagement-card t3-engagement-card-${kind}" data-engagement-enter="${i+1}">${detailBouquet("start")}${detailBouquet("end")}<svg class="t3-engagement-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[kind]}</svg><span class="t3-engagement-label">${label}</span><strong dir="auto">${escapeHtml(value)}</strong></div>`).join('')}
+      </div>
+      <div class="t3-engagement-rule" data-engagement-enter="4">${divider}</div>
+      <div class="t3-engagement-venue" data-engagement-enter="5">
+        ${detailBouquet("start")}${detailBouquet("end")}
+        <h3><span aria-hidden="true">❈</span> कार्यस्थळ <span aria-hidden="true">❈</span></h3>
+        ${inkLine(ev.venueName,'t3-engagement-venue-name')}
+        ${inkLine(ev.venueAddress,'t3-engagement-address')}
+      </div>
+    </article>`;
+  }
+
+  // Register the whole engagement composition to the visible SVG's
+  // actual dimensions. This remains correct across orientation changes,
+  // shallow laptop windows, browser zoom, and editable text length.
+  let engagementFitObserver=null;
+  let engagementFitCleanup=null;
+  function setupEngagementFit(){
+    engagementFitObserver?.disconnect();
+    engagementFitCleanup?.();
+    const content=scenesHost.querySelector('.t3-engagement-content');
+    const artwork=[...frame5Border.querySelectorAll(':scope > .f5-art')];
+    if(!content||!artwork.length)return;
+    let scheduled=0;
+    const fit=()=>{
+      scheduled=0;
+      if(!content.isConnected)return;
+      const art=artwork.find(el=>el.clientWidth>0&&el.clientHeight>0);
+      if(!art)return;
+      const portrait=art.classList.contains('f5-portrait');
+      // SVG inner paths: landscape (170..950,140..620); portrait
+      // (117..623,115..1125). Leave room for ornaments, bouquet tips
+      // and the rounded corners, rather than just fitting the outer box.
+      const safeWidth=art.clientWidth*(portrait?.64:.61);
+      const safeHeight=art.clientHeight*(portrait?.72:.54);
+      const naturalW=Math.max(content.offsetWidth,content.scrollWidth);
+      const naturalH=Math.max(content.offsetHeight,content.scrollHeight);
+      if(!naturalW||!naturalH)return;
+      const scale=Math.min(1,safeWidth/naturalW,safeHeight/naturalH);
+      content.style.setProperty('--engagement-fit',scale.toFixed(5));
+      content.dataset.fitScale=scale.toFixed(5);
+      content.dataset.fitOrientation=portrait?'portrait':'landscape';
+    };
+    const queue=()=>{if(!scheduled)scheduled=requestAnimationFrame(fit);};
+    fit();
+    if(typeof ResizeObserver!=='undefined'){
+      engagementFitObserver=new ResizeObserver(queue);
+      [content,...artwork].forEach(el=>engagementFitObserver.observe(el));
+    }
+    window.addEventListener('resize',queue,{passive:true});
+    engagementFitCleanup=()=>{window.removeEventListener('resize',queue);if(scheduled)cancelAnimationFrame(scheduled);};
+    document.fonts?.ready.then(queue).catch(()=>{});
+  }
+
+  // Each decorative panel has a fixed, clear text aperture. Size its live
+  // text to that aperture instead of guessing from the viewport.
+  let haldiFitObserver=null;
+  function setupHaldiFit(){
+    haldiFitObserver?.disconnect();
+    const plaque=scenesHost.querySelector('.t3-haldi-plaque');
+    if(!plaque)return;
+    const fit=()=>{
+      if(!plaque.isConnected||!plaque.clientWidth)return;
+      plaque.querySelectorAll('.t3-haldi-field').forEach(field=>{
+        const css=getComputedStyle(field);
+        const availW=field.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-2;
+        const availH=field.clientHeight-4;
+        if(availW<=0||availH<=0)return;
+        const children=[...field.children].filter(el=>getComputedStyle(el).display!=='none');
+        const gap=parseFloat(css.rowGap)||0;
+        let size=Math.min(23, plaque.clientWidth*.047);
+        if(field.classList.contains('t3-haldi-time'))size*=.94;
+        // Keep the true glyph bounds within both the horizontal cell and
+        // the interior height. Run again after font load and every resize.
+        for(let i=0;i<28;i++){
+          field.style.setProperty('--haldi-fitted-font',size.toFixed(2)+'px');
+          const measured=(el,axis)=>{
+            const c=getComputedStyle(el), isWidth=axis==='width';
+            return Math.max(0,parseFloat(c[axis])||0,
+              (isWidth?el.offsetWidth:el.offsetHeight)||0,
+              (isWidth?el.scrollWidth:el.scrollHeight)||0);
+          };
+          const w=Math.max(0,...children.flatMap(el=>[measured(el,'width'),...Array.from(el.querySelectorAll('span')).map(x=>measured(x,'width'))]));
+          const h=children.reduce((sum,el)=>sum+measured(el,'height'),0)+gap*Math.max(0,children.length-1);
+          if(w<=availW&&h<=availH)break;
+          size*=Math.min(.94,availW/Math.max(1,w),availH/Math.max(1,h));
+          size=Math.max(5,size);
+        }
+      });
+      plaque.dataset.fitReady='true';
+    };
+    // Layout dimensions are stable even while the opacity and transforms animate.
+    fit();
+    if(typeof ResizeObserver!=='undefined'){
+      haldiFitObserver=new ResizeObserver(fit);haldiFitObserver.observe(plaque);
+    }
+    document.fonts?.ready.then(fit).catch(()=>{});
+  }
+
+  function renderHaldiHtml(ev) {
+    if(!ev || !ev.enabled)return '<div class="t3-frame6-open-center" aria-hidden="true"></div>';
+    const heading=ev.heading || 'हळदी समारंभ';
+    const exact=heading.trim()==='हळदी समारंभ';
+    const bits=formatMarathiDate(ev.date).split(' ');
+    const dateNum=bits.shift() || '';
+    const dateRest=bits.join(' ');
+    const time=toMarathiDigits(ev.time || '');
+    const timeMatch=time.match(/^(.+?)\s+([०-९]+[:.][०-९]+.*)$/u);
+    const timeHtml=timeMatch
+      ? `<span>${escapeHtml(timeMatch[1])}</span><span>${escapeHtml(timeMatch[2])}</span>`
+      : escapeHtml(time);
+    return `<article class="t3-haldi-details" aria-label="${escapeHtml(heading)}">
+      <div class="t3-haldi-heading-block">
+        <h2 class="t3-haldi-heading t3-engagement-ink" dir="auto" ${exact?'data-artwork="assets/frame6/haldi-title.webp"':''} aria-label="${escapeHtml(heading)}"><span class="t3-ink-source">${escapeHtml(heading)}</span><canvas aria-hidden="true"></canvas><span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span></h2>
+        <img class="t3-haldi-flourish" src="assets/frame6/haldi-flourish.webp" alt="">
+      </div>
+      <div class="t3-haldi-plaque" data-haldi-enter="0">
+        <img class="t3-haldi-plaque-art" src="assets/frame6/haldi-details.webp" alt="">
+        <div class="t3-haldi-plaque-fields">
+          <div class="t3-haldi-field" data-haldi-enter="1"><strong>${escapeHtml(getMarathiDay(ev.date))}</strong></div>
+          <div class="t3-haldi-field t3-haldi-date" data-haldi-enter="2"><strong>${escapeHtml(dateNum)}</strong><span>${escapeHtml(dateRest)}</span></div>
+          <div class="t3-haldi-field t3-haldi-time" data-haldi-enter="3"><strong>${timeHtml}</strong></div>
+        </div>
+      </div>
+      <div class="t3-haldi-venue-band" data-haldi-enter="4"><img src="assets/frame6/haldi-venue.webp" alt=""><h3>कार्यस्थल</h3></div>
+      <div class="t3-haldi-venue-copy" data-haldi-enter="5">
+        <p class="t3-haldi-venue-name" dir="auto">${escapeHtml(ev.venueName || '')}</p>
+        <p class="t3-haldi-address" dir="auto">${escapeHtml(ev.venueAddress || '')}</p>
+      </div>
+    </article>`;
+  }
+
+  function mangalSaveDateUrl(ev){
+    const raw=ev.date||'';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return '';
+    const date=new Date(raw+'T00:00:00Z');
+    if(Number.isNaN(date.getTime()))return '';
+    const compact=raw.replace(/-/g,'');
+    const next=new Date(date);next.setUTCDate(next.getUTCDate()+1);
+    let dates=compact+'/'+next.toISOString().slice(0,10).replace(/-/g,'');
+    const time=String(ev.time||'').replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c)));
+    const match=time.match(/(\d{1,2})[:.](\d{2})/);
+    if(match){
+      let h=Number(match[1]),m=Number(match[2]);
+      if(/दुपारी|संध्याकाळी|रात्री|\bpm\b/i.test(time)&&h<12)h+=12;
+      if(/सकाळी|पहाटे|\bam\b/i.test(time)&&h===12)h=0;
+      if(h<24&&m<60){
+        const start=new Date(date);start.setUTCHours(h,m,0,0);
+        const end=new Date(start.getTime()+60*60000);
+        const stamp=d=>d.toISOString().slice(0,19).replace(/[-:]/g,'');
+        dates=stamp(start)+'/'+stamp(end);
+      }
+    }
+    const venue=[ev.venueName,ev.venueAddress].filter(Boolean).join(', ');
+    return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({
+      action:'TEMPLATE',text:`${data.couple.brideName} आणि ${data.couple.groomName} — ${ev.mangalHeading || 'मंगलाष्टक'}`,
+      dates,ctz:'Asia/Kolkata',location:venue,details:`${ev.mangalashtak || ''}\nमुहूर्त: ${ev.time||''}\n${venue}`
+    }).toString();
+  }
+
+  let mangalFitObserver=null;
+  function setupMangalFit(){
+    mangalFitObserver?.disconnect();
+    const plaque=scenesHost.querySelector('.t3-mangal-dates');
+    if(!plaque)return;
+    const fit=()=>{
+      if(!plaque.isConnected||!plaque.clientWidth)return;
+      plaque.querySelectorAll(':scope > div').forEach(cell=>{
+        const children=[...cell.children];
+        children.forEach(el=>el.style.removeProperty('font-size'));
+        const sizes=children.map(el=>parseFloat(getComputedStyle(el).fontSize));
+        const gap=parseFloat(getComputedStyle(cell).rowGap)||0;
+        for(let scale=1,attempt=0;attempt<18;attempt++){
+          children.forEach((el,i)=>el.style.fontSize=Math.max(6,sizes[i]*scale).toFixed(2)+'px');
+          const height=children.reduce((a,el)=>a+Math.max(el.offsetHeight,el.scrollHeight),0)+gap*(children.length-1);
+          const width=Math.max(...children.map(el=>Math.max(el.offsetWidth,el.scrollWidth)));
+          if(height<=cell.clientHeight-2&&width<=cell.clientWidth-2)break;
+          scale*=Math.min(.96,(cell.clientHeight-2)/Math.max(1,height),(cell.clientWidth-2)/Math.max(1,width));
+        }
+      });
+    };
+    fit();
+    if(typeof ResizeObserver!=='undefined'){mangalFitObserver=new ResizeObserver(fit);mangalFitObserver.observe(plaque);}
+    document.fonts?.ready.then(fit).catch(()=>{});
+  }
+
+  // Frame 9: the actual live lettering is layered into a softly bevelled
+  // metallic wordmark. Overlapping local seeds reveal neighbouring areas
+  // in an organic wave while the entire lettering recedes in perspective.
+  let thankStart=null,thankDone=false,thankWasActive=false;
+  function renderThankYou(){
+    const seeds=[];
+    for(let col=0;col<10;col++){
+      for(let row=0;row<3;row++){
+        const x=92+col*75+Math.sin(col*2.3+row*1.4)*13;
+        const y=70+row*70+Math.cos(col*1.7+row)*14;
+        const delay=.22+Math.abs(x-255)/470*.95+Math.abs(y-125)/240*.39+((col*7+row*11)%11)*.025;
+        seeds.push('<circle class="t3-thank-seed" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="0" fill="url(#t3-thank-seed-soft)" data-delay="'+delay.toFixed(3)+'"/>');
+      }
+    }
+    const depth=Array.from({length:8},(_,n)=>'<use href="#t3-thank-glyphs" x="'+((8-n)*.54).toFixed(2)+'" y="'+((8-n)*.83).toFixed(2)+'" fill="url(#t3-thank-depth)" stroke="#6b3456" stroke-width=".7"/>').join('');
+    return `<article class="t3-thank-content" aria-label="Thank You">
+      <h2 class="t3-thank-heading">
+        <span class="t3-thank-a11y">Thank You</span>
+        <svg class="t3-thank-art" viewBox="0 0 860 300" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <text id="t3-thank-glyphs" x="430" y="179" text-anchor="middle" font-family="Great Vibes, Cormorant Garamond, cursive" font-size="181" font-weight="400" textLength="690" lengthAdjust="spacingAndGlyphs">Thank You</text>
+            <linearGradient id="t3-thank-face" x1="0" y1="0" x2="0.13" y2="1">
+              <stop offset="0" stop-color="#fbe2ad"/><stop offset=".21" stop-color="#c69260"/><stop offset=".36" stop-color="#ffefd1"/><stop offset=".48" stop-color="#dfa0a5"/><stop offset=".66" stop-color="#b05b80"/><stop offset=".84" stop-color="#7a305f"/><stop offset="1" stop-color="#9f5a76"/>
+            </linearGradient>
+            <linearGradient id="t3-thank-depth" x1="0" y1="0" x2=".7" y2="1">
+              <stop stop-color="#a46f54"/><stop offset=".5" stop-color="#ac6a83"/><stop offset="1" stop-color="#502542"/>
+            </linearGradient>
+            <linearGradient id="t3-thank-rim" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#9c633b"/><stop offset=".35" stop-color="#ffedbe"/><stop offset=".6" stop-color="#bd8552"/><stop offset="1" stop-color="#7f493c"/>
+            </linearGradient>
+            <!-- A single narrow cool-silver comet, clipped to the real
+                 calligraphy. Transparent tips let its loop cross the
+                 lettering continuously without a flash at the reset. -->
+            <linearGradient id="t3-thank-reflection" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="122" y2="101">
+              <stop offset="0" stop-color="#e1e9f4" stop-opacity="0"/>
+              <stop offset=".23" stop-color="#b8cce5" stop-opacity=".10"/>
+              <stop offset=".55" stop-color="#d0ddeb" stop-opacity=".34"/>
+              <stop offset=".76" stop-color="#f0f5ff" stop-opacity=".83"/>
+              <stop offset=".83" stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset=".91" stop-color="#e6f1ff" stop-opacity=".46"/>
+              <stop offset="1" stop-color="#e1e9f4" stop-opacity="0"/>
+              <animateTransform attributeName="gradientTransform" type="translate" from="-145 0" to="865 0" dur="5.2s" calcMode="linear" repeatCount="indefinite"/>
+            </linearGradient>
+            <filter id="t3-thank-silver-glow" x="-8%" y="-20%" width="116%" height="140%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="halo"/>
+              <feMerge><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <radialGradient id="t3-thank-seed-soft"><stop offset="0" stop-color="white"/><stop offset=".79" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+            <mask id="t3-thank-organic-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="860" height="300" style="mask-type:alpha">${seeds.join('')}</mask>
+          </defs>
+          <g class="t3-thank-lettering" mask="url(#t3-thank-organic-mask)">
+            <g class="t3-thank-extrusion">${depth}</g>
+            <use href="#t3-thank-glyphs" fill="url(#t3-thank-face)" stroke="url(#t3-thank-rim)" stroke-width="1.45" paint-order="stroke fill" stroke-linejoin="round"/>
+            <g class="t3-thank-reflection">
+              <use href="#t3-thank-glyphs" fill="url(#t3-thank-reflection)" opacity=".64"/>
+              <use href="#t3-thank-glyphs" fill="none" stroke="url(#t3-thank-reflection)" stroke-width="1.6" stroke-linejoin="round" filter="url(#t3-thank-silver-glow)"/>
+            </g>
+          </g>
+        </svg>
+      </h2>
+      <svg class="t3-thank-ornament" viewBox="0 0 300 40" fill="none" aria-hidden="true">
+        <path d="M8 22C44 4 85 38 133 21M292 22C256 4 215 38 167 21" stroke="#bd965c" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M150 5Q166 17 150 34Q134 17 150 5ZM150 34Q129 31 125 15Q140 15 150 34ZM150 34Q171 31 175 15Q160 15 150 34Z" stroke="#b78e57" stroke-width="1.5" fill="#fbe8e5"/>
+        <path d="M3 22l4-4 4 4-4 4zM289 22l4-4 4 4-4 4z" fill="#c4a16c"/>
+      </svg>
+    </article>`;
+  }
+
+  function updateThankYou(now,progress){
+    const index=scenes.findIndex(sc=>sc.id==='finale');
+    const root=sceneEls[index]?.querySelector('.t3-thank-content');
+    if(!root)return;
+    const local=progress-index;
+    if(local<-.96){
+      if(thankWasActive||thankDone){
+        thankStart=null;thankDone=false;thankWasActive=false;root.dataset.thankProgress='0';
+        root.classList.remove('thank-settled');
+        ['--thank-z','--thank-tilt','--thank-blur','--thank-opacity','--thank-ornament'].forEach(k=>root.style.removeProperty(k));
+        root.querySelectorAll('.t3-thank-seed').forEach(circle=>circle.setAttribute('r','0'));
+      }
+      return;
+    }
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(local>-.36&&thankStart===null){thankStart=now;thankWasActive=true;}
+    if(thankStart===null||thankDone)return;
+    const age=reduced?10:Math.max(0,(now-thankStart)/1000);
+    const approach=clamp01(age/3.55);
+    // Ease the enormous near-camera letters into their final medium scale.
+    const retreat=1-Math.pow(1-approach,3);
+    const z=420*(1-retreat);
+    root.style.setProperty('--thank-z',z.toFixed(2)+'px');
+    root.style.setProperty('--thank-tilt',(13*(1-retreat)).toFixed(2)+'deg');
+    root.style.setProperty('--thank-blur',(3.5*Math.pow(1-approach,3)).toFixed(2)+'px');
+    root.style.setProperty('--thank-opacity',smoothstep(clamp01(age/.45)).toFixed(3));
+    root.style.setProperty('--thank-ornament',smoothstep(clamp01((age-2.65)/1.1)).toFixed(3));
+    root.querySelectorAll('.t3-thank-seed').forEach(circle=>{
+      const phase=smoothstep(clamp01((age-Number(circle.dataset.delay))/.95));
+      circle.setAttribute('r',(phase*112).toFixed(2));
+    });
+    root.dataset.thankProgress=clamp01(age/3.75).toFixed(3);
+    if(age>=3.75){thankDone=true;root.classList.add('thank-settled');}
+    else root.classList.remove('thank-settled');
+  }
+
+  // Frame 8: reception is a separate editable event, with a calm royal
+  // violet palette, champagne gold numerals and a single fine-lined band.
+  let receptionInk=null,receptionStart=null,receptionDone=false;
+  let receptionFitObserver=null,receptionFitCleanup=null;
+  function renderReceptionHtml(ev){
+    const title=ev.heading||'स्वागत समारंभ';
+    const date=formatMarathiDate(ev.date).split(' '),dayNum=date.shift()||'',dateRest=date.join(' ');
+    const copy=interpolateText(ev.text||'');
+    const venue=[ev.venueName,ev.venueAddress].filter(Boolean).join(', ');
+    let maps='';
+    try{const u=new URL(ev.mapsLink||'');if(u.protocol==='https:'&&['maps.google.com','maps.app.goo.gl','www.google.com','google.com'].includes(u.hostname))maps=u.href;}catch{}
+    if(!maps&&venue)maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(venue);
+    const rule=`<svg viewBox="0 0 320 36" fill="none" aria-hidden="true">
+      <path d="M4 20H88Q112 20 135 14M316 20H232Q208 20 185 14M36 20Q56 9 77 20M284 20Q264 9 243 20" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M160 3L169 18L160 33L151 18Z" fill="#f1d6aa" stroke="currentColor" stroke-width="1.1"/>
+      <path d="M160 18Q144 1 139 10Q137 20 160 18ZM160 18Q176 1 181 10Q183 20 160 18Z" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <circle cx="128" cy="20" r="1.8" fill="currentColor"/><circle cx="192" cy="20" r="1.8" fill="currentColor"/>
+      </svg>`;
+    const pin='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg>';
+    return `<article class="t3-reception-content" aria-label="${escapeHtml(title)}">
+      <h2 class="t3-reception-heading t3-engagement-ink" dir="auto" aria-label="${escapeHtml(title)}"><span class="t3-ink-source">${escapeHtml(title)}</span><canvas aria-hidden="true"></canvas><span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span></h2>
+      <div class="t3-reception-rule" data-reception-enter="0">${rule}</div>
+      ${copy?`<p class="t3-reception-message" data-reception-enter="1" dir="auto">${escapeHtml(copy)}</p>`:''}
+      <div class="t3-reception-schedule" data-reception-enter="2" aria-label="वार दिनांक वेळ">
+        <div class="t3-reception-field t3-reception-day" data-reception-enter="3"><span>वार</span><strong>${escapeHtml(getMarathiDay(ev.date))}</strong></div>
+        <div class="t3-reception-field t3-reception-date" data-reception-enter="4"><span>दिनांक</span><strong>${escapeHtml(dayNum)}</strong><b>${escapeHtml(dateRest)}</b></div>
+        <div class="t3-reception-field t3-reception-time" data-reception-enter="5"><span>वेळ</span><strong>${escapeHtml(toMarathiDigits(ev.time||'')).replace(/^(दुपारी|सकाळी|संध्याकाळी|पहाटे|रात्री)\s+/, '$1<br>')}</strong></div>
+      </div>
+      <section class="t3-reception-venue" data-reception-enter="6">
+        <div class="t3-reception-venue-title"><i></i><h3>कार्यस्थल</h3><i></i></div>
+        <p class="t3-reception-venue-name" data-reception-enter="7" dir="auto">${escapeHtml(ev.venueName||'')}</p>
+        <p class="t3-reception-address" data-reception-enter="8" dir="auto">${escapeHtml(ev.venueAddress||'')}</p>
+        ${maps?`<a class="t3-reception-map" data-reception-enter="9" href="${escapeHtml(maps)}" target="_blank" rel="noopener noreferrer">${pin}<span>Google Maps</span></a>`:''}
+      </section>
+    </article>`;
+  }
+
+  function setupReceptionFit(){
+    receptionFitObserver?.disconnect();receptionFitCleanup?.();
+    const content=scenesHost.querySelector('.t3-reception-content');
+    if(!content)return;
+    const arts=[...frame8Border.querySelectorAll(':scope > .f5-art')];
+    let task=0;
+    const fit=()=>{
+      task=0;if(!content.isConnected)return;
+      const art=arts.find(a=>a.clientWidth&&a.clientHeight);if(!art)return;
+      const portrait=art.classList.contains('f5-portrait');
+      const w=Math.max(content.offsetWidth,content.scrollWidth),h=Math.max(content.offsetHeight,content.scrollHeight);
+      if(!w||!h)return;
+      const scale=Math.min(1,art.clientWidth*(portrait?.64:.61)/w,art.clientHeight*(portrait?.69:.58)/h);
+      content.style.setProperty('--reception-fit',scale.toFixed(5));content.dataset.fitScale=scale.toFixed(5);content.dataset.fitOrientation=portrait?'portrait':'landscape';
+    };
+    const queue=()=>{if(!task)task=requestAnimationFrame(fit);};
+    fit();
+    if(typeof ResizeObserver!=='undefined'){receptionFitObserver=new ResizeObserver(queue);[content,...arts].forEach(x=>receptionFitObserver.observe(x));}
+    window.addEventListener('resize',queue,{passive:true});receptionFitCleanup=()=>{window.removeEventListener('resize',queue);if(task)cancelAnimationFrame(task);};
+    document.fonts?.ready.then(queue).catch(()=>{});
+  }
+
+  function updateReception(now,progress){
+    const index=scenes.findIndex(sc=>sc.event?.kind==='reception');
+    const r=sceneEls[index]?.querySelector('.t3-reception-content');
+    if(!r||!receptionInk)return;
+    const local=progress-index,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(local<=-.96){
+      if(receptionStart!==null||receptionDone){
+        receptionStart=null;receptionDone=false;window.Template3Ink?.setProgress(receptionInk,0);
+        r.querySelectorAll('[data-reception-enter]').forEach(el=>el.style.opacity='0');
+      }
+      return;
+    }
+    if(local>=.75||reduced)receptionDone=true;
+    if(local>-.45&&local<.75&&receptionStart===null&&!receptionDone)receptionStart=now;
+    const age=receptionDone?12:receptionStart===null?0:(now-receptionStart)/1000;
+    window.Template3Ink?.setProgress(receptionInk,clamp01((age-.35)/3.0));
+    const starts=[2.8,3.05,3.35,3.62,3.92,4.22,4.85,5.30,5.65,6.05];
+    r.querySelectorAll('[data-reception-enter]').forEach(el=>{
+      const step=Number(el.dataset.receptionEnter),phase=smoothstep(clamp01((age-starts[step])/.65));
+      el.style.opacity=phase.toFixed(3);
+      if(step===0)el.style.clipPath=`inset(0 ${(1-phase)*50}% 0 ${(1-phase)*50}%)`;
+      else el.style.transform=`translateY(${(1-phase)*6}px) scale(${.94+.06*phase})`;
+      if(step===7||step===8)el.style.filter=`blur(${(1-phase)*2.5}px)`;
+      if(el.tagName==='A')el.style.pointerEvents=phase>.95?'auto':'none';
+    });
+    if(age>=6.75)receptionDone=true;
+  }
+
+  function renderMangalHtml(ev){
+    if(!ev)return '<div class="t3-frame7-open-center" aria-hidden="true"></div>';
+    const heading=ev.mangalHeading||'मंगलाष्टक';
+    const parts=formatMarathiDate(ev.date).split(' '),dateNum=parts.shift()||'',dateRest=parts.join(' ');
+    const calendar=mangalSaveDateUrl(ev);
+    const venue=[ev.venueName,ev.venueAddress].filter(Boolean).join(', ');
+    let maps='';
+    try{const u=new URL(ev.mapsLink||'');if(u.protocol==='https:'&&(u.hostname==='maps.google.com'||u.hostname==='maps.app.goo.gl'||u.hostname==='www.google.com'||u.hostname==='google.com'))maps=u.href;}catch{}
+    if(!maps&&venue)maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(venue);
+    const lineart=`<svg class="t3-mangal-flourish" viewBox="0 0 360 42" fill="none" aria-hidden="true"><path d="M3 32C24-2 75 5 105 19S148 29 165 26M357 32C336-2 285 5 255 19S212 29 195 26" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 31C34 12 54 15 91 22S140 33 165 26M350 31C326 12 306 15 269 22S220 33 195 26" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/><path d="M180 3Q195 19 180 34Q165 19 180 3ZM180 34Q154 32 151 13Q168 14 180 34ZM180 34Q206 32 209 13Q192 14 180 34Z" fill="#fce8ee" stroke="currentColor" stroke-width="1.65"/></svg>`;
+    const save=calendar?`<a class="t3-mangal-button t3-mangal-save" data-mangal-enter="5" href="${escapeHtml(calendar)}" target="_blank" rel="noopener noreferrer">Save the Date</a>`:'';
+    const pin='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg>';
+    return `<article class="t3-mangal-content" aria-label="${escapeHtml(heading)}">
+      <header class="t3-mangal-header">
+        <h2 class="t3-mangal-heading t3-engagement-ink" dir="auto" aria-label="${escapeHtml(heading)}"><span class="t3-ink-source">${escapeHtml(heading)}</span><canvas aria-hidden="true"></canvas><span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span></h2>
+        <div class="t3-mangal-rule" data-mangal-enter="0">${lineart}</div>
+        ${ev.mangalashtak?`<p class="t3-mangal-blessing" data-mangal-enter="1">${escapeHtml(ev.mangalashtak)}</p>`:''}
+      </header>
+      <div class="t3-mangal-body">
+        <section class="t3-mangal-schedule" aria-label="दिनांक व मुहूर्त">
+          <div class="t3-mangal-dates">
+            <img class="t3-mangal-three-plaque" data-mangal-enter="8" src="assets/frame7/mangal-three-plaque.webp" alt="">
+            <div class="t3-mangal-side t3-mangal-day" data-mangal-enter="2"><span>वार</span><strong>${escapeHtml(getMarathiDay(ev.date))}</strong></div>
+            <div class="t3-mangal-date" data-mangal-enter="3"><span class="t3-mangal-date-label">दिनांक</span><strong>${escapeHtml(dateNum)}</strong><span>${escapeHtml(dateRest)}</span></div>
+            <div class="t3-mangal-side t3-mangal-time" data-mangal-enter="4"><span>मुहूर्त</span><strong>${escapeHtml(toMarathiDigits(ev.time||'')).replace(/^(दुपारी|सकाळी|संध्याकाळी|पहाटे|रात्री)\s+/, '$1<br>')}</strong></div>
+          </div>
+          <div class="t3-mangal-save-wrap"><i></i><span class="t3-mangal-save-slot">${save}</span><i></i></div>
+        </section>
+        <section class="t3-mangal-location" data-mangal-enter="6">
+          <div class="t3-mangal-venue-title"><i></i><h3>कार्यस्थल</h3><i></i></div>
+          <p class="t3-mangal-venue-name">${escapeHtml(ev.venueName||'')}</p>
+          <p class="t3-mangal-address">${escapeHtml(ev.venueAddress||'')}</p>
+          ${maps?`<a class="t3-mangal-button t3-mangal-map" data-mangal-enter="7" href="${escapeHtml(maps)}" target="_blank" rel="noopener noreferrer">${pin}<span>Google Maps</span></a>`:''}
+        </section>
+      </div>
+    </article>`;
+  }
 
   function renderEventHtml(ev) {
     const day = getMarathiDay(ev.date);
@@ -563,6 +1043,8 @@
     `;
   }
 
+  let mangalInkState=null,mangalStart=null,mangalDone=false;
+  let ganeshInkState = null, familyInkState = null, brideInkState = null, groomInkState = null, engagementInkStates = [], engagementStart = null, engagementDone = false, haldiInkState = null, haldiStart = null, haldiDone = false;
   function renderAllScenes() {
     scenes = buildSceneList();
 
@@ -574,33 +1056,50 @@
       .map((sc, idx) => {
         let inner = '';
         if (sc.id === 'ganesh') {
+          const ganeshAsset = 'assets/frame1/ganesh-lineart.webp';
           const ganeshMedia = data.ganesh.customImage
-            ? `<img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" />`
-            : DEFAULT_GANESH_SVG;
+            ? `<div class="t3-ganesh-symbol custom"><img src="${escapeHtml(data.ganesh.customImage)}" alt="श्री गणेश" /></div>`
+            : `<div class="t3-ganesh-symbol"><img src="${ganeshAsset}" alt="श्री गणेश"/><span class="t3-ganesh-plating" aria-hidden="true"><span class="t3-ganesh-glint"></span></span></div>`;
+          const font = ['devanagari','script','serif','sans'].includes(data.ganesh.captionFont) ? data.ganesh.captionFont : 'devanagari';
           inner = `
-            <div class="t3-circular-content">
-              <div class="t3-ganesh-wrap">${ganeshMedia}</div>
-              <h1 class="t3-heading-main">${escapeHtml(data.ganesh.caption)}</h1>
-              <p class="t3-mantra-text">${escapeHtml(data.ganesh.mantra)}</p>
-              <p class="t3-kicker" style="margin-top:0.2rem">${escapeHtml(data.couple.groomName)} आणि ${escapeHtml(data.couple.brideName)} शुभविवाह सोहळा</p>
+            <div class="t3-ganesh-intro">
+              ${ganeshMedia}
+              <h1 class="t3-ganesh-caption" data-font="${font}" dir="auto" aria-label="${escapeHtml(data.ganesh.caption)}">
+                <span class="t3-ink-source">${escapeHtml(data.ganesh.caption)}</span><canvas aria-hidden="true"></canvas>
+              </h1>
             </div>
           `;
         } else if (sc.id === 'family') {
+          const heading=data.family.heading || 'सस्नेह निमंत्रण';
+          const font=['devanagari','script','serif','sans'].includes(data.family.headingFont) ? data.family.headingFont : 'devanagari';
+          const artwork=heading.trim().replace(/\s+/g,' ')==='सस्नेह निमंत्रण' && font==='devanagari'
+            ? 'assets/frame2/sasneha-nimantran.webp' : '';
+          const fromLine=data.family.senderLine ?? 'समस्त पटेल परिवाराकडून';
           inner = `
-            <div class="t3-circular-content">
-              <span class="t3-kicker">॥ श्री गणेशाय नमः ॥</span>
-              <h2 class="t3-heading-main">${escapeHtml(data.family.heading)}</h2>
-              <p class="t3-body-text">${escapeHtml(interpolateText(data.family.text))}</p>
-              <p class="t3-parents-text">शुभविवाह सोहळ्यास आपली सपरिवार उपस्थिती प्रार्थनीय आहे.</p>
+            <div class="t3-family-intro">
+              <p class="t3-family-sender" dir="auto">${escapeHtml(fromLine)}</p>
+              <h2 class="t3-family-title" dir="auto" data-font="${font}" ${artwork ? `data-artwork="${artwork}"` : ''} aria-label="${escapeHtml(heading)}">
+                <span class="t3-ink-source">${escapeHtml(heading)}</span>
+                <canvas aria-hidden="true"></canvas>
+                <span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span>
+              </h2>
+              <svg class="t3-family-divider" viewBox="0 0 120 12" aria-hidden="true"><path d="M8 6H47M73 6H112" fill="none" stroke="#ba945d" stroke-width="1.4" stroke-linecap="round"/><circle cx="3" cy="6" r="1.9" fill="#ba945d"/><circle cx="117" cy="6" r="1.9" fill="#ba945d"/><path d="M60 1l5 5-5 5-5-5z" fill="#b89154"/></svg>
             </div>
           `;
         } else if (sc.id === 'bride') {
-          const brideDisplay = data.couple.brideScript || data.couple.brideName;
+          const brideDisplay = data.couple.brideName || 'अदिती';
+          const bridePrefix = data.couple.bridePrefix ?? 'चि. सौ. कां.';
+          const brideFont = ['devanagari','serif','script','sans'].includes(data.couple.brideNameFont) ? data.couple.brideNameFont : 'devanagari';
+
           inner = `
-            <div class="t3-split-content align-left">
+            <div class="t3-split-content align-left t3-bride-spotlight">
               <div class="t3-spotlight-box">
-                <span class="t3-spotlight-kicker">॥ वधू परिचय ॥</span>
-                <h2 class="t3-luxury-name" translate="no">${escapeHtml(brideDisplay)}</h2>
+                <span class="t3-bride-prefix t3-marathi-prefix" dir="auto" aria-label="${escapeHtml(bridePrefix)}">${bridePrefix.trim().split(/\s+/).filter(Boolean).map(word=>`<span class="t3-prefix-unit" aria-hidden="true">${escapeHtml(word)}</span>`).join(' ')}</span>
+                <h2 class="t3-luxury-name t3-bride-name t3-marathi-bride-title" dir="auto" data-font="${brideFont}" aria-label="${escapeHtml(brideDisplay)}">
+                  <span class="t3-ink-source">${escapeHtml(brideDisplay)}</span>
+                  <canvas aria-hidden="true"></canvas>
+                  <span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span>
+                </h2>
                 <div class="t3-gold-lotus-divider" aria-hidden="true">
                   <span class="t3-gold-dot"></span>
                   <svg class="t3-gold-lotus-svg" viewBox="0 0 64 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -616,12 +1115,19 @@
             </div>
           `;
         } else if (sc.id === 'groom') {
-          const groomDisplay = data.couple.groomScript || data.couple.groomName;
+          const groomDisplay = data.couple.groomName || 'आदित्य';
+          const groomPrefix = data.couple.groomPrefix ?? 'चि.';
+          const groomFont = ['devanagari','serif','script','sans'].includes(data.couple.groomNameFont) ? data.couple.groomNameFont : 'devanagari';
+
           inner = `
-            <div class="t3-split-content align-right">
+            <div class="t3-split-content align-right t3-bride-spotlight t3-groom-spotlight">
               <div class="t3-spotlight-box">
-                <span class="t3-spotlight-kicker">॥ वर परिचय ॥</span>
-                <h2 class="t3-luxury-name" translate="no">${escapeHtml(groomDisplay)}</h2>
+                <span class="t3-bride-prefix t3-marathi-prefix" dir="auto" aria-label="${escapeHtml(groomPrefix)}">${groomPrefix.trim().split(/\s+/).filter(Boolean).map(word=>`<span class="t3-prefix-unit" aria-hidden="true">${escapeHtml(word)}</span>`).join(' ')}</span>
+                <h2 class="t3-luxury-name t3-bride-name t3-groom-name t3-marathi-bride-title t3-marathi-groom-title" dir="auto" data-font="${groomFont}" aria-label="${escapeHtml(groomDisplay)}">
+                  <span class="t3-ink-source">${escapeHtml(groomDisplay)}</span>
+                  <canvas aria-hidden="true"></canvas>
+                  <span class="t3-family-plating" aria-hidden="true"><span class="t3-family-glint"></span></span>
+                </h2>
                 <div class="t3-gold-lotus-divider" aria-hidden="true">
                   <span class="t3-gold-dot"></span>
                   <svg class="t3-gold-lotus-svg" viewBox="0 0 64 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -637,45 +1143,17 @@
             </div>
           `;
         } else if (sc.id === 'couple') {
-          inner = `
-            <div class="t3-framed-content">
-              <span class="t3-kicker">॥ वधू-वर परिचय ॥</span>
-              <h2 class="t3-heading-main">${escapeHtml(data.couple.brideName)} <span style="color:var(--blush)">व</span> ${escapeHtml(data.couple.groomName)}</h2>
-              <p class="t3-body-text">${escapeHtml(interpolateText(data.couple.announcementText))}</p>
-            </div>
-          `;
+          inner = renderEngagementHtml(data.events.find(e=>e.kind==='sakharpuda'));
+        } else if (sc.event && sc.choreoKey === 'sakharpuda') {
+          inner = renderHaldiHtml(sc.event);
+        } else if (sc.choreoKey === 'halad') {
+          inner = renderMangalHtml(sc.event);
+        } else if (sc.event && sc.choreoKey === 'wedding') {
+          inner = renderReceptionHtml(sc.event);
         } else if (sc.event) {
           inner = renderEventHtml(sc.event);
-        } else if (sc.id === 'closing') {
-          const familySignoff = [data.closing.brideFamily, data.closing.groomFamily]
-            .filter(Boolean)
-            .join(' व ');
-          inner = `
-            <div class="t3-framed-content">
-              <h2 class="t3-heading-main">${escapeHtml(data.closing.heading)}</h2>
-              <p class="t3-body-text">${escapeHtml(data.closing.message)}</p>
-              ${
-                familySignoff
-                  ? `<p class="t3-signoff">आपले स्नेहांकित, ${escapeHtml(familySignoff)}</p>`
-                  : ''
-              }
-              <div class="t3-action-row">
-                <a class="t3-btn-cta" href="${escapeHtml(buildGoogleCalendarUrl())}" target="_blank" rel="noopener">
-                  📅 Save the Date
-                </a>
-                ${
-                  data.rsvp.enabled
-                    ? `<button class="t3-btn-outline" type="button" data-open-rsvp="true">💌 ${escapeHtml(data.rsvp.buttonText || 'उपस्थिती कळवा')}</button>`
-                    : ''
-                }
-              </div>
-              ${
-                data.rsvp.enabled && (data.rsvp.contactName || data.rsvp.mobile)
-                  ? `<p class="t3-rsvp-contact-pill">${escapeHtml(data.rsvp.contactName)}${data.rsvp.mobile ? ` • <a href="tel:${escapeHtml(data.rsvp.mobile)}" style="color:var(--plum-mid);text-decoration:none;font-weight:700">${escapeHtml(data.rsvp.mobile)}</a>` : ''}</p>`
-                  : ''
-              }
-            </div>
-          `;
+        } else if (sc.id === 'finale') {
+          inner = renderThankYou();
         }
 
         return `<section class="t3-scene" data-scene-idx="${idx}">${inner}</section>`;
@@ -683,15 +1161,43 @@
       .join('');
 
     sceneEls = Array.from(scenesHost.querySelectorAll('.t3-scene'));
+    window.Template3Ink?.dispose(ganeshInkState);
+    ganeshInkState = window.Template3Ink?.mount(scenesHost.querySelector('.t3-ganesh-caption')) || null;
+    window.Template3Ink?.dispose(familyInkState);
+    familyInkState = window.Template3Ink?.mount(scenesHost.querySelector('.t3-family-title')) || null;
+    window.Template3Ink?.dispose(brideInkState);
+    brideInkState = window.Template3Ink?.mount(scenesHost.querySelector('.t3-bride-spotlight.align-left .t3-marathi-bride-title')) || null;
+    window.Template3Ink?.dispose(groomInkState);
+    groomInkState = window.Template3Ink?.mount(scenesHost.querySelector('.t3-marathi-groom-title')) || null;
+    engagementInkStates.forEach(state=>window.Template3Ink?.dispose(state));
+    engagementInkStates = [...scenesHost.querySelectorAll('.t3-engagement-content .t3-engagement-ink')].map(el=>window.Template3Ink?.mount(el));
+    engagementStart=null; engagementDone=false;
+    setupEngagementFit();
+    window.Template3Ink?.dispose(haldiInkState);
+    haldiInkState=window.Template3Ink?.mount(scenesHost.querySelector('.t3-haldi-heading')) || null;
+    haldiStart=null; haldiDone=false;
+    setupHaldiFit();
+    setupMangalFit();
+    window.Template3Ink?.dispose(mangalInkState);
+    mangalInkState=window.Template3Ink?.mount(scenesHost.querySelector('.t3-mangal-heading'))||null;
+    mangalStart=null;mangalDone=false;
+    window.Template3Ink?.dispose(receptionInk);
+    receptionInk=window.Template3Ink?.mount(scenesHost.querySelector('.t3-reception-heading'))||null;
+    receptionStart=null;receptionDone=false;setupReceptionFit();
+    thankStart=null;thankDone=false;thankWasActive=false;
 
-    // Render Right Chapter Rail Dots
+
+
+
+    // Render Bottom Chapter Dots
     chapterRail.innerHTML = scenes
       .map(
         (sc, idx) =>
-          `<button class="t3-rail-dot" data-jump="${idx}" type="button" aria-label="${escapeHtml(sc.title)}"><span>${escapeHtml(sc.title)}</span></button>`
+          `<button class="t3-rail-dot" data-jump="${idx}" type="button" aria-label="${escapeHtml(sc.title)}"></button>`
       )
       .join('');
     railDots = Array.from(chapterRail.querySelectorAll('.t3-rail-dot'));
+    lastNearestScene = -1;
     railDots.forEach((dot) => {
       dot.addEventListener('click', () => {
         goToScene(Number(dot.dataset.jump));
@@ -846,10 +1352,113 @@
   let isDrawerOpen = false;
   let isModalOpen = false;
 
+  // Optional guest playback. The original virtual-scroll engine still
+  // controls every transition; no independently animated scroll surface.
+  const AUTOPLAY_INTERVAL=8000;
+  const autoplayButton=document.getElementById('t3-btn-autoplay');
+  const autoplayLabel=autoplayButton.querySelector('.t3-autoplay-label');
+  let autoplayEnabled=false,autoplayDeadline=0;
+  function refreshAutoplayDeadline(){
+    if(autoplayEnabled)autoplayDeadline=performance.now()+AUTOPLAY_INTERVAL;
+  }
+  function setAutoplay(enabled){
+    autoplayEnabled=enabled;
+    autoplayButton.setAttribute('aria-pressed',String(enabled));
+    autoplayButton.setAttribute('aria-label',enabled?'Pause autoplay':'Start autoplay');
+    autoplayLabel.textContent=enabled?'Pause':'Autoplay';
+    autoplayDeadline=enabled?performance.now()+AUTOPLAY_INTERVAL:0;
+  }
+  autoplayButton.addEventListener('click',()=>{
+    if(autoplayEnabled){setAutoplay(false);return;}
+    if(Math.round(targetProgress)>=scenes.length-1)goToScene(0);
+    setAutoplay(true);
+  });
+  document.addEventListener('visibilitychange',refreshAutoplayDeadline);
+  function updateAutoplay(now){
+    if(!autoplayEnabled)return;
+    if(document.hidden||isDrawerOpen||isModalOpen){autoplayDeadline=now+AUTOPLAY_INTERVAL;return;}
+    if(Math.round(smoothProgress)>=scenes.length-1&&targetProgress>=scenes.length-1){setAutoplay(false);return;}
+    if(now>=autoplayDeadline){
+      goToScene(Math.round(targetProgress)+1);
+      autoplayDeadline=now+AUTOPLAY_INTERVAL;
+    }
+  }
+
+  // Live countdown uses the actual editable wedding event, not reception
+  // or engagement. The wedding takes place in India, regardless of the
+  // guest's device timezone; calculate with a fixed +05:30 offset.
+  const liveButton=document.getElementById('t3-btn-live');
+  const countdownDialog=document.getElementById('t3-countdown-dialog');
+  const countdownClose=document.getElementById('t3-countdown-close');
+  const countdownUnits=document.getElementById('t3-countdown-units');
+  const countdownStatus=document.getElementById('t3-countdown-status');
+  const countdownDate=document.getElementById('t3-countdown-date');
+  const countdownCouple=document.getElementById('t3-countdown-couple');
+  const countdownNumbers=['days','hours','minutes','seconds'].map(u=>document.getElementById('t3-countdown-'+u));
+  let countdownHandle=null,countdownTarget=null;
+  function weddingCountdownTarget(ev){
+    if(!ev||!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||''))return null;
+    const dayCheck=new Date(ev.date+'T00:00:00Z');
+    if(!Number.isFinite(dayCheck.getTime())||dayCheck.toISOString().slice(0,10)!==ev.date)return null;
+    const time=String(ev.time||'').replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c))).trim();
+    if(!time)return {ms:Date.parse(ev.date+'T00:00:00+05:30'),dateOnly:true};
+    const match=time.match(/(\d{1,2})[:.](\d{2})(?!\d)/);
+    if(!match)return null;
+    let hour=Number(match[1]),minute=Number(match[2]);
+    if(/दुपारी|संध्याकाळी|रात्री|\bpm\b/i.test(time)&&hour<12)hour+=12;
+    if(/सकाळी|पहाटे|\bam\b/i.test(time)&&hour===12)hour=0;
+    if(hour>=24||minute>=60)return null;
+    const stamp=ev.date+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':00+05:30';
+    return {ms:Date.parse(stamp),dateOnly:false};
+  }
+  function updateCountdown(){
+    const target=countdownTarget;
+    if(!target||!Number.isFinite(target.ms)){
+      countdownUnits.hidden=true;countdownStatus.textContent='विवाहाची तारीख व वेळ लवकरच कळविण्यात येईल.';return;
+    }
+    countdownUnits.hidden=false;
+    const remaining=Math.max(0,Math.ceil((target.ms-Date.now())/1000));
+    const values=[Math.floor(remaining/86400),Math.floor(remaining%86400/3600),Math.floor(remaining%3600/60),remaining%60];
+    countdownNumbers.forEach((el,i)=>{
+      const value=String(values[i]).padStart(2,'0');
+      if(el.textContent!==value){
+        el.textContent=value;el.dataset.digits=String(value.length);
+        el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');
+      }
+    });
+    const status=remaining===0?'शुभविवाहाचा मंगल क्षण आला आहे!':'';
+    if(countdownStatus.textContent!==status)countdownStatus.textContent=status;
+    if(remaining===0&&countdownHandle!==null){clearInterval(countdownHandle);countdownHandle=null;}
+  }
+  function openCountdown(){
+    if(countdownDialog.open||isDrawerOpen||isModalOpen)return;
+    const ev=data.events.find(e=>e.kind==='wedding'&&e.enabled);
+    countdownTarget=weddingCountdownTarget(ev);
+    countdownCouple.textContent=[data.couple.brideName,data.couple.groomName].filter(Boolean).join(' आणि ');
+    countdownDate.textContent=ev&&countdownTarget?[getMarathiDay(ev.date),formatMarathiDate(ev.date),countdownTarget.dateOnly?'':ev.time].filter(Boolean).join(' • '):'';
+    if(countdownTarget)countdownDialog.dataset.target=new Date(countdownTarget.ms).toISOString();else delete countdownDialog.dataset.target;
+    isModalOpen=true;touching=false;
+    countdownDialog.showModal();updateCountdown();
+    if(countdownTarget&&countdownTarget.ms>Date.now())countdownHandle=setInterval(updateCountdown,250);
+  }
+  liveButton.addEventListener('click',openCountdown);
+  countdownClose.addEventListener('click',()=>countdownDialog.close());
+  countdownDialog.addEventListener('click',ev=>{
+    if(ev.target!==countdownDialog)return;
+    const r=countdownDialog.getBoundingClientRect();
+    if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)countdownDialog.close();
+  });
+  countdownDialog.addEventListener('close',()=>{
+    if(countdownHandle!==null)clearInterval(countdownHandle);countdownHandle=null;
+    isModalOpen=false;refreshAutoplayDeadline();
+    liveButton.focus({preventScroll:true});
+  });
+
   function goToScene(index) {
     const clamped = Math.max(0, Math.min(scenes.length - 1, index));
     targetProgress = clamped;
     lastWheelTime = 0; // immediately settle smoothly without extra wait
+    refreshAutoplayDeadline();
   }
 
   // Smooth Wheel Input
@@ -867,6 +1476,7 @@
       const maxIdx = Math.max(0, scenes.length - 1);
       // ~520px of cumulative smooth scroll per scene transition
       targetProgress = Math.max(0, Math.min(maxIdx, targetProgress + delta / 520));
+      refreshAutoplayDeadline();
       lastWheelTime = performance.now();
     },
     { passive: false }
@@ -895,6 +1505,7 @@
       const dy = touchStartY - e.touches[0].clientY;
       const maxIdx = Math.max(0, scenes.length - 1);
       targetProgress = Math.max(0, Math.min(maxIdx, touchStartProgress + dy / 340));
+      refreshAutoplayDeadline();
       lastWheelTime = performance.now();
     },
     { passive: true }
@@ -912,6 +1523,7 @@
   // Keyboard Arrow / PageDown / Space Navigation
   window.addEventListener('keydown', (e) => {
     if (isDrawerOpen || isModalOpen) return;
+    if (e.key === ' ' && e.target instanceof Element && e.target.closest('button,a,input,select,textarea')) return;
     if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) {
       e.preventDefault();
       goToScene(Math.round(targetProgress) + 1);
@@ -921,8 +1533,6 @@
     }
   });
 
-  btnPrev.addEventListener('click', () => goToScene(Math.round(targetProgress) - 1));
-  btnNext.addEventListener('click', () => goToScene(Math.round(targetProgress) + 1));
 
   // =========================================================================
   // 8. MAIN 60/120FPS CHOREOGRAPHY + RADIAL LINE-ART REVEAL + IDLE MOTION LOOP
@@ -941,11 +1551,211 @@
   let revealCleared = false;
   let animTime = 0; // One uninterrupted ambient-motion clock, shared by every chapter.
   let paintProgress = 0;
+  const FRAME5_DRAW_DURATION_S = 4.3;
+  const FRAME6_SWEEP_DURATION_S = 5.2;
+  const frame5Visit = {active:false, side:-1, mode:'hidden', progress:0, mix:0};
+  const frame6Visit = {active:false, side:-1, mode:'hidden', progress:0, mix:0};
+  const frame8Visit = {active:false, side:-1, mode:'hidden', progress:0, mix:0};
+  const FRAME8_DRAW_DURATION_S = 5.7;
+
+  // Stable visit state shared by Frames 5 and 6. A single symmetric
+  // scroll-linked fade is used in BOTH directions; the reveal clock is
+  // never driven backwards. A new forward visit is armed only when the
+  // preceding frame has almost completely covered this one.
+  function updateBorderVisit(state, index, previous, current, target, seconds, duration, reduced=false) {
+    const local = current - index;
+    const opacity = index < 0 ? 0 : smoothstep(clamp01(1 - Math.abs(local)));
+    const step = Math.min(.20, Math.max(0, seconds));
+    const fromAbove = previous - index > 0;
+    const backward = current < previous - .00001;
+    const forward = current > previous + .00001;
+    if (opacity <= .001 || index < 0) {
+      state.active = false;
+      state.side = local > 0 ? 1 : -1;
+      state.mode = 'hidden';
+      state.progress = 0;
+      state.mix = 0;
+      state.retreating = false;
+      return 0;
+    }
+    if (!state.active) {
+      state.active = true;
+      state.mode = state.side > 0 || (fromAbove && backward) || reduced ? 'fade' : 'reveal';
+      state.progress = state.mode === 'fade' ? 1 : 0;
+      state.mix = 0;
+    }
+    if (reduced) {
+      state.mode = 'fade';
+      state.progress = 1;
+      state.mix = 0;
+    }
+    // If a visitor changes direction while a partly drawn frame is still
+    // visible on its upper side, dissolve to the completed artwork instead
+    // of suddenly replacing or reversing its mask.
+    if (state.mode === 'reveal' && backward && local > .03 && target <= index + .45) {
+      if (state.progress >= .999) {
+        state.mode = 'fade'; state.progress = 1;
+      } else state.mode = 'dissolve';
+    }
+    if (state.mode === 'dissolve') {
+      state.mix = Math.min(1, state.mix + step / .35);
+      if (state.mix >= 1) {
+        state.mode = 'fade';
+        state.progress = 1;
+        state.mix = 0;
+      }
+    } else if (state.mode === 'reveal') {
+      // While leaving toward the previous scene, fade the currently visible
+      // art in place. Never advance, erase or restart a visible reveal.
+      if (backward && target < index - .08 && local < .10) state.retreating = true;
+      if (forward || target >= index - .04) state.retreating = false;
+      if (!state.retreating) {
+        const cap = clamp01((local + .98) / .94);
+        state.progress = Math.min(1, state.progress + Math.min(Math.max(0, cap-state.progress), step/duration));
+        if (state.progress >= .9999) state.progress = 1;
+      }
+    }
+    return opacity;
+  }
+
+  // A completed clone is used only for the rare rapid direction reversal.
+  // Its local gradient ids are remapped so the original art remains intact.
+  function initCompletedBorderArt(border) {
+    if (!border) return;
+    const layer = document.createElement('div');
+    layer.className = 'f5-completed-layer';
+    layer.setAttribute('aria-hidden','true');
+    [...border.querySelectorAll(':scope > .f5-art')].forEach(source => {
+      const clone = source.cloneNode(true);
+      const ids = [...clone.querySelectorAll('[id]')];
+      ids.forEach(el => {
+        const old = el.id, fresh = old + '-return';
+        el.id = fresh;
+        clone.querySelectorAll('*').forEach(n => {
+          for (const attr of [...n.attributes]) {
+            if (attr.value.includes('url(#' + old + ')')) n.setAttribute(attr.name,attr.value.replaceAll('url(#' + old + ')','url(#' + fresh + ')'));
+            else if (attr.value === '#' + old) n.setAttribute(attr.name, '#' + fresh);
+          }
+        });
+      });
+      layer.appendChild(clone);
+    });
+    border.appendChild(layer);
+  }
+  initCompletedBorderArt(frame5Border);
+  initCompletedBorderArt(frame8Border);
+  // Each bouquet launches two travelling fronts. Two opposite wedges
+  // reveal the *entire* original gold image, including outer flourishes,
+  // so a flourish can never be left behind by a narrow line mask.
+  // The completed clone retains the full, overlapping mask from HTML.
+  const frame8SweepSectors = frame8Border
+    ? [...frame8Border.querySelectorAll(':scope > .f5-art .f8-sweep-sector')]
+    : [];
+  let lastFrame8Sweep = -1;
+  function renderFrame8Sweep(progress) {
+    const phase = clamp01((progress - .24) / .70);
+    const eased = smoothstep(phase);
+    if (eased === lastFrame8Sweep) return;
+    lastFrame8Sweep = eased;
+    if (!eased) {
+      frame8SweepSectors.forEach(p => p.setAttribute('d', ''));
+      return;
+    }
+    const half = 92 * eased;
+    const point = angle => {
+      const radians = angle * Math.PI / 180;
+      return (485 + Math.cos(radians) * 1200).toFixed(3) + ' ' +
+             (512 + Math.sin(radians) * 1200).toFixed(3);
+    };
+    // A little overlap at the end means the two soft masks join
+    // seamlessly, without a later rectangle or extra reveal.
+    const d = 'M 485 512 L ' + point(-135 - half) + ' A 1200 1200 0 ' +
+      (half > 90 ? '1' : '0') + ' 1 ' + point(-135 + half) + ' Z';
+    frame8SweepSectors.forEach(p => p.setAttribute('d', d));
+  }
+
+  let lastFrame8Render = '';
+  let lastFrame5Render = '';
+  let lastFrame6Render = '';
+
   const PAINT_DURATION_S = 4.0; // controlled independent watercolor spread
 
   const REVEAL_DELAY_S = 1.35;
   const REVEAL_DUR_S = 3.80;
   const MOTION_RAMP_S = 0.35;
+
+  // Organic propagation map sampled from the actual border's visible artwork.
+  // Each node activates from nearby nodes, with clockwise-first spread and
+  // slower secondary branching. The map leaves the transparent centre clean.
+  const FRAME6_BRANCH_SEEDS = [[400.9,54.4,42.7,0.0437,0],[442.0,39.9,58.6,0.0,1],[495.7,56.5,34,0.0301,0],[285.3,111.4,34,0.1729,0],[327.9,101.5,56.5,0.1299,0],[394.0,93.0,66.9,0.0717,0],[448.1,90.2,66.1,0.0271,0],[501.1,95.4,68.4,0.0433,0],[570.9,103.4,48.7,0.0768,0],[600.0,111.0,34,0.0929,0],[228.6,172.5,51.5,0.2523,0],[270.9,157.5,72.8,0.21,0],[331.2,150.7,68.4,0.157,1],[388.5,141.6,63.1,0.1061,0],[448.8,141.8,58.7,0.0546,0],[511.5,144.6,68.7,0.0672,0],[565.1,152.9,65.6,0.0893,1],[620.6,160.9,59.2,0.1162,0],[672.0,178.7,34,0.1442,0],[158.3,225.5,63.1,0.3406,0],[210.5,208.6,63.4,0.2893,0],[266.4,194.8,57.6,0.2357,0],[316.0,188.4,42.8,0.1925,0],[413.8,231.6,34,0.1466,0],[444.3,229.5,40.1,0.141,0],[537.9,180.8,34,0.0911,0],[572.9,189.1,54.2,0.1064,0],[632.4,202.8,70.1,0.1342,0],[682.6,207.3,75.0,0.1576,0],[727.9,234.6,34,0.1858,0],[100.8,286.1,39.8,0.424,0],[154.2,273.4,65.9,0.373,0],[196.0,246.9,46.4,0.3234,1],[280.1,249.4,34,0.2592,0],[330.4,249.4,48.8,0.2288,0],[394.3,249.8,54.5,0.1678,0],[446.5,255.1,54.1,0.1152,1],[509.5,249.3,47.7,0.1206,0],[569.6,249.3,47.7,0.1312,0],[624.2,247.2,56.3,0.1479,0],[699.4,264.3,72.1,0.1828,1],[739.1,274.5,68.0,0.2029,0],[788.8,291.2,34,0.23,0],[104.7,329.5,52.2,0.4469,0],[149.6,332.4,65.6,0.4143,0],[709.4,333.3,53.9,0.2127,0],[748.2,331.7,64.6,0.2273,0],[786.0,324.7,55.2,0.2392,0],[54.0,402.3,40.1,0.5331,0],[96.5,391.4,71.3,0.4939,1],[145.3,385.2,66.1,0.4595,0],[185.0,377.2,34,0.4189,0],[705.7,376.9,44.5,0.2298,0],[750.3,388.8,65.4,0.2495,0],[798.0,395.0,73.8,0.2703,1],[39.3,449.3,73.0,0.5755,0],[91.4,448.4,68.4,0.5369,0],[130.5,448.6,51.4,0.509,0],[756.3,448.2,60.2,0.2766,0],[808.2,448.1,68.2,0.2937,0],[850.2,451.8,59.2,0.3115,0],[42.6,510.9,77.8,0.614,1],[89.5,509.5,65.4,0.5826,0],[134.5,513.7,57.9,0.5649,0],[717.6,532.9,34,0.3135,0],[754.1,511.4,66.8,0.3062,0],[808.2,510.8,68.1,0.32,1],[853.5,504.8,58.1,0.3325,0],[42.6,569.0,62.0,0.6586,0],[89.9,568.0,67.4,0.6353,0],[131.5,567.3,57.0,0.6187,0],[756.4,568.1,68.1,0.3366,0],[808.1,566.7,66.8,0.3457,0],[851.9,578.5,63.2,0.3631,0],[39.5,627.3,55.9,0.7109,0],[92.1,629.0,67.6,0.6881,0],[133.0,633.0,60.2,0.6845,0],[718.3,658.3,34,0.3805,0],[755.2,631.4,69.8,0.3698,0],[805.0,628.1,66.2,0.3743,0],[848.2,628.5,46.4,0.3852,0],[53.9,668.0,34,0.7419,0],[98.6,683.3,66.9,0.7396,1],[148.6,689.7,64.6,0.7426,0],[184.8,679.2,36.9,0.7395,0],[706.6,689.2,51.5,0.3973,0],[749.2,688.5,66.0,0.3984,0],[796.3,676.7,59.4,0.3985,1],[102.3,746.8,57.4,0.76,0],[152.4,749.2,68.7,0.7332,0],[413.8,771.0,34,0.5907,0],[444.6,769.6,40.4,0.5744,0],[708.3,749.7,50.4,0.4296,0],[745.2,749.1,62.7,0.4309,0],[788.8,742.3,42.6,0.4318,0],[115.0,781.2,34,0.7523,0],[156.1,800.1,64.8,0.7281,1],[206.2,817.5,68.8,0.7028,0],[280.5,789.6,97.9,0.6614,0],[329.3,789.5,47.8,0.6353,0],[394.7,789.6,55.0,0.6003,0],[446.7,795.3,53.8,0.5726,1],[509.4,788.9,47.7,0.539,0],[569.1,789.5,48.0,0.507,0],[644.4,821.3,85.6,0.4753,0],[692.3,805.1,66.8,0.4597,1],[730.6,802.6,68.2,0.458,0],[177.7,856.4,34,0.7269,0],[211.4,864.5,65.6,0.71,0],[266.7,875.9,69.9,0.6828,0],[322.6,883.8,61.9,0.6541,1],[398.3,894.4,60.7,0.618,0],[442.8,890.1,51.8,0.5942,0],[526.9,893.9,48.7,0.5492,0],[570.5,881.2,56.3,0.5262,1],[627.1,873.0,68.6,0.5045,0],[684.3,860.6,48.8,0.4897,0],[276.9,921.2,62.4,0.6844,0],[332.0,923.0,70.3,0.6558,0],[390.2,928.4,67.3,0.6245,0],[449.5,929.5,65.4,0.5947,0],[508.0,926.5,67.1,0.5675,0],[567.3,924.1,71.5,0.544,0],[613.4,913.8,67.7,0.5275,0],[326.5,964.2,53.1,0.6631,0],[394.7,974.9,59.5,0.6321,0],[445.0,981.8,64.6,0.6123,1],[499.5,974.0,48.1,0.5887,0],[565.5,964.0,47.8,0.5632,0],[439.1,1027.7,34,0.6319,0]];
+  const frame6Branches = [];
+  let renderedFrame6Spread = -1;
+  function initFrame6Branches() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const defs = document.getElementById('t3-frame6-defs');
+    const mask = document.getElementById('t3-frame6-branch-mask');
+    const lifts = document.getElementById('t3-frame6-lifts');
+    if (!defs || !mask || !lifts) return;
+    const element = (tag, attrs) => {
+      const el = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k,v));
+      return el;
+    };
+    FRAME6_BRANCH_SEEDS.forEach(([x,y,r,arrival,bloom], idx) => {
+      const attrs = {cx:x,cy:y,r:0,fill:'url(#t3-frame6-soft-seed)'};
+      const circle = element('circle',attrs);
+      mask.appendChild(circle);
+      let liftGroup = null, liftCircle = null;
+      if (bloom) {
+        const id = 't3-frame6-lift-mask-' + idx;
+        const localMask = element('mask',{id,maskUnits:'userSpaceOnUse',x:-10,y:-10,width:900,height:1060,style:'mask-type:alpha'});
+        liftCircle = element('circle',attrs);
+        localMask.appendChild(liftCircle); defs.appendChild(localMask);
+        // A local copy of the exact petal/leaf moves up and settles back to
+        // its registered position. A soft alpha mask avoids rectangular seams.
+        liftGroup = element('g',{opacity:0,class:'t3-frame6-lift'});
+        liftGroup.appendChild(element('use',{href:'#t3-frame6-source',mask:'url(#'+id+')'}));
+        lifts.appendChild(liftGroup);
+      }
+      frame6Branches.push({x,y,r,arrival,circle,liftGroup,liftCircle,lastPhase:-1});
+    });
+  }
+  initFrame6Branches();
+
+  function renderFrame6Spread(progress) {
+    if (!frame6Art || Math.abs(progress - renderedFrame6Spread) < .00015) return;
+    renderedFrame6Spread = progress;
+    frame6Art.setAttribute('data-reveal-progress',progress.toFixed(3));
+    const base = document.getElementById('t3-frame6-base');
+    if (!base) return;
+    // The final pixels are the exact original frame, not a blurred mask.
+    if (progress >= .999) {
+      base.setAttribute('mask','none');
+      frame6Branches.forEach(n => {if(n.liftGroup) n.liftGroup.setAttribute('opacity','0');});
+      return;
+    }
+    base.setAttribute('mask','url(#t3-frame6-branch-mask)');
+    frame6Branches.forEach(n => {
+      const phase = clamp01((progress - n.arrival) / .24);
+      if (Math.abs(phase - n.lastPhase) < .0003) return;
+      n.lastPhase = phase;
+      const grow = 1 - Math.pow(1-phase,2.25);
+      const radius = n.r * grow;
+      n.circle.setAttribute('r',radius.toFixed(2));
+      n.circle.setAttribute('opacity',smoothstep(clamp01(phase * 4)).toFixed(3));
+      if (n.liftGroup) {
+        // Local breathing depth: a small forward swell, soft shadow and
+        // upward lift only as the neighbouring region blooms; then no motion.
+        const z = Math.sin(Math.PI * phase);
+        const scale = 1 + .115 * z;
+        const dx = ((n.x - 440)/440) * 4.5 * z;
+        const dy = -8 * z;
+        n.liftCircle.setAttribute('r',(radius*.94).toFixed(2));
+        n.liftGroup.setAttribute('opacity',(.72*z).toFixed(3));
+        n.liftGroup.setAttribute('transform',`translate(${(n.x+dx).toFixed(2)} ${(n.y+dy).toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-n.x} ${-n.y})`);
+      }
+    });
+  }
 
   function getChoreoAt(p) {
     const maxIdx = Math.max(0, scenes.length - 1);
@@ -1004,7 +1814,8 @@
     // Frame-rate-independent cinema damping
     const prevSmooth = smoothProgress;
     const isFirstPaintTransition = targetProgress <= 1.001 && smoothProgress <= 1.001;
-    const easeFactor = 1 - Math.exp(-(isFirstPaintTransition ? 3.4 : 6.2) * dt);
+    const isBrideTransition = targetProgress >= 0.95 && targetProgress <= 2.001 && smoothProgress >= 0.95 && smoothProgress <= 2.001;
+    const easeFactor = 1 - Math.exp(-(isFirstPaintTransition ? 3.4 : isBrideTransition ? 3.15 : 6.2) * dt);
     smoothProgress += (targetProgress - smoothProgress) * easeFactor;
     if (Math.abs(targetProgress - smoothProgress) < 0.0001) {
       smoothProgress = targetProgress;
@@ -1029,6 +1840,8 @@
     const introContentVis = revealStarted
       ? smoothstep(clamp01((revealElapsed - (REVEAL_DELAY_S + REVEAL_DUR_S + 0.10)) / 0.85))
       : 0;
+    window.Template3Ink?.advance(ganeshInkState, now, introContentVis, smoothProgress);
+    window.Template3Ink?.advanceFamily(familyInkState,now,smoothProgress-1);
 
     // Apply soft outward-expanding radial fade-in mask to #asset-mandala-lineart
     if (!revealCleared) {
@@ -1070,12 +1883,26 @@
     if (nearestIdx !== lastNearestScene && scenes[nearestIdx]) {
       lastNearestScene = nearestIdx;
       const sc = scenes[nearestIdx];
-      scenePillText.textContent = sc.title;
       ambientTint.style.background = AMBIENT_TINTS[sc.choreoKey] || AMBIENT_TINTS.custom;
-      railDots.forEach((dot, i) => dot.classList.toggle('active', i === nearestIdx));
-      btnPrev.disabled = nearestIdx <= 0;
-      btnNext.disabled = nearestIdx >= scenes.length - 1;
-      scrollHint.style.opacity = nearestIdx >= scenes.length - 1 ? '0.45' : '1';
+      railDots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === nearestIdx);
+        if (i === nearestIdx) dot.setAttribute('aria-current', 'step');
+        else dot.removeAttribute('aria-current');
+      });
+    }
+
+    updateAutoplay(now);
+    updateThankYou(now,smoothProgress);
+    updateReception(now,smoothProgress);
+
+    // Additional faint blossoms and leaves crossfade only into the final
+    // scene; the existing corner flowers continue moving across all scenes.
+    if (finaleDrift) {
+      const finaleIndex = scenes.length - 1;
+      const finaleAlpha = smoothstep(clamp01(1 - Math.abs(finaleIndex - smoothProgress)));
+      const value = finaleAlpha.toFixed(3);
+      if (finaleDrift.style.opacity !== value) finaleDrift.style.opacity = value;
+      finaleDrift.classList.toggle('is-floating', finaleAlpha > .001);
     }
 
     // Interpolate current scene choreography
@@ -1087,13 +1914,31 @@
     //    Image 4 (mandala_outer + mandala_inner) = strictly ANTICLOCKWISE (-)
     const isSplitPortrait = ch.brideOp > 0.05 || ch.groomOp > 0.05;
     const isCircularOnly = ch.porcelainOp > 0.15;
-    const hubX = isNarrow ? 0 : ch.chakraX;
-    // Phone Aditi/Vivek layout: Big pastel mandala + circular portrait sits centered below the top calligraphy name (+8.5vh)!
-    const hubY = isNarrow && isSplitPortrait ? 8.5 : ch.chakraY;
-    const idleBreath = 1 + 0.005 * Math.sin(tSec * 0.7);
-    // On mobile portrait, give mandala full width for both circular scenes AND Aditi/Vivek portrait spotlights!
-    const narrowHubMult = isNarrow ? (isSplitPortrait ? 1.05 : isCircularOnly ? 1.04 : 0.92) : 1;
-    const hubScale = ch.chakraScale * narrowHubMult * idleBreath;
+    const isShortLandscape = isNarrow && window.innerWidth > window.innerHeight * 1.1;
+    const portraitPresence = clamp01(ch.brideOp + ch.groomOp);
+    // Once frame 4 is leaving, hold its composition in place during a pure fade.
+    // The fifth frame is entirely blank except for the new stationary corner art.
+    const enteringFrame5 = smoothProgress >= 3 && smoothProgress <= 4;
+    const posePresence = enteringFrame5 ? 1 : portraitPresence;
+    const hubX = isNarrow ? (isShortLandscape ? 20 * (enteringFrame5 ? -1 : ch.brideOp - ch.groomOp) : 0) : ch.chakraX;
+    // Phone: the same assembly glides vertically, rather than jumping at a scene threshold.
+    const hubY = isNarrow ? ch.chakraY + (isShortLandscape ? 0 : enteringFrame5 ? -12 : 10 * ch.brideOp - 12 * ch.groomOp) : ch.chakraY;
+    const idleBreath = 1 + 0.005 * Math.sin(tSec * 0.7) * (1 - posePresence);
+    // Preserve Frames 1/2 dimensions and continuously fit the bride mandala into a portrait screen.
+    const fallbackNarrowMult = isSplitPortrait ? 1.05 : isCircularOnly ? 1.04 : 0.92;
+    // Fit the complete rotating design, not merely the portrait aperture.
+    // Keep a safety gutter in both axes even on short phones, with an identical
+    // diameter used by the responsive title layout below.
+    const phoneHubBase = Math.min(window.innerWidth * .92, 460);
+    const phoneBrideDiameter = isShortLandscape
+      ? Math.min(window.innerWidth * .45, window.innerHeight * .76, 440)
+      : Math.min(window.innerWidth * .97, window.innerHeight * .56, 440);
+    const phoneBrideFit = Math.min(.94, phoneBrideDiameter / (phoneHubBase * 1.30 * 1.12));
+    const narrowHubMult = isNarrow ? (smoothProgress <= 2 ? lerp(1.04, phoneBrideFit, posePresence) : lerp(fallbackNarrowMult, phoneBrideFit, posePresence)) : 1;
+    // On narrower landscape displays, fit the bride ring to the right-hand writing-safe column.
+    const desktopHubBase = Math.min(Math.min(window.innerWidth, window.innerHeight) * 0.74, 600);
+    const desktopBrideFit = Math.min(1, window.innerWidth * 0.59 / (desktopHubBase * 1.30 * 1.12 * 0.97));
+    const hubScale = ch.chakraScale * narrowHubMult * idleBreath * (isNarrow ? 1 : lerp(1, desktopBrideFit, posePresence));
 
     chakraHub.style.transform = `translate3d(calc(-50% + ${hubX.toFixed(2)}vw), calc(-50% + ${hubY.toFixed(2)}vh), 0) scale(${hubScale.toFixed(4)})`;
 
@@ -1122,7 +1967,7 @@
       const paintDelta = paintTarget - paintProgress;
       paintProgress = clamp01(paintProgress + Math.sign(paintDelta) * Math.min(Math.abs(paintDelta), paintStep));
       if (Math.abs(paintTarget - paintProgress) < 0.0001) paintProgress = paintTarget;
-      const leaveFamily = 1 - smoothstep(clamp01(smoothProgress - 1));
+      const leaveFamily = 1 - smoothstep(clamp01(smoothProgress - 3)); // keep the identical clockwise paint through both portraits
       const paintVisible = paintProgress > 0.0001 ? leaveFamily : 0;
       mandalaPaint.style.opacity = paintVisible.toFixed(3);
       mandalaPaint.style.transform = ringLineart.style.transform;
@@ -1138,7 +1983,7 @@
         mandalaPaint.style.maskImage = 'none';
         // The colored artwork includes its own complete rim and contours. Do not leave
         // a second, smaller unpainted circular rim underneath the enlarged inner petals.
-        if (revealCleared) ringLineart.style.opacity = (ch.lineartOp * (1 - paintVisible)).toFixed(3);
+        if (revealCleared) ringLineart.style.opacity = (enteringFrame5 ? 0 : ch.lineartOp * (1 - paintVisible)).toFixed(3);
       } else {
         const p = easeInOutSine(paintProgress);
         const inner = -24 + p * 129;
@@ -1165,12 +2010,127 @@
     ringInner.style.opacity = ch.innerOp.toFixed(3);
     ringInner.style.transform = `translate3d(-50%, -50%, 0) rotate(${innerDeg.toFixed(2)}deg)`;
 
-    // Circular Portraits inside the Golden Lotus Ring
-    const portraitOp = Math.max(ch.brideOp, ch.groomOp);
+    // The bride portrait is a sibling of the rotating artwork, never a child of it.
+    // Fade it into the aperture without rotating or pulsing; position follows only the scene glide.
+    const bridePhotoVis = ch.brideOp * smoothstep(clamp01((paintProgress - 0.65) / 0.35));
+    const groomPhotoVis = ch.groomOp * smoothstep(clamp01((paintProgress - 0.65) / 0.35));
+    const portraitOp = clamp01(bridePhotoVis + groomPhotoVis);
     portraitWrap.style.opacity = portraitOp.toFixed(3);
-    portraitWrap.style.transform = `translate3d(-50%, -50%, 0) scale(${(0.88 + 0.12 * portraitOp).toFixed(4)})`;
-    portraitBride.style.opacity = ch.brideOp.toFixed(3);
-    portraitGroom.style.opacity = ch.groomOp.toFixed(3);
+    const portraitSize = lerp(46, 47.0, posePresence);
+    portraitWrap.style.width = `${portraitSize.toFixed(3)}%`;
+    portraitWrap.style.height = `${portraitSize.toFixed(3)}%`;
+    const photoScale = posePresence > 0.001 ? 1 : (0.88 + 0.12 * portraitOp);
+    portraitWrap.style.transform = `translate3d(-50%, -50%, 0) scale(${photoScale.toFixed(4)})`;
+    portraitBride.style.opacity = bridePhotoVis.toFixed(3);
+    // During the handoff keep the bride image underneath the fading-in groom
+    // so neither photo turns with the mandala or exposes a blank aperture.
+    if (bridePhotoVis > 0.001 && groomPhotoVis > 0.001) portraitBride.style.opacity = '1';
+    portraitGroom.style.opacity = groomPhotoVis.toFixed(3);
+
+    // Progressive handwriting-style ink reveal. Keep the full cursive word intact (no broken
+    // kerning/ligatures), but advance the soft reveal in ordered letter-sized segments.
+    // The honorifics enter left-to-right before the name is written.
+    // Re-entering from the previous scene restarts the stagger; returning
+    // from a later scene keeps the complete lettering and uses scene fade.
+    [[2,brideInkState],[3,groomInkState]].forEach(([index,ink])=>{
+      const local=smoothProgress-index;
+      window.Template3Ink?.advanceFamily(ink,now,local);
+      const title=sceneEls[index]?.querySelector('.t3-marathi-bride-title');
+      if(!title || !ink)return;
+      const prefix=title.parentElement.querySelector('.t3-marathi-prefix');
+      const units=prefix?.querySelectorAll('.t3-prefix-unit')||[];
+      if(local<=-.96){ink.prefixStart=null;ink.prefixDone=false;}
+      if(local>=.75 || matchMedia('(prefers-reduced-motion: reduce)').matches)ink.prefixDone=true;
+      if(local>-.57 && local<.75 && ink.prefixStart==null && !ink.prefixDone)ink.prefixStart=now;
+      const elapsed=ink.prefixDone?Infinity:ink.prefixStart==null?0:now-ink.prefixStart;
+      if(prefix)prefix.style.opacity='1';
+      units.forEach((unit,i)=>{
+        const phase=smoothstep(clamp01((elapsed-i*320)/520));
+        unit.style.opacity=phase.toFixed(3);
+        // A one-word prefix (चि.) still has a soft directional fade.
+        unit.style.setProperty('--prefix-edge',`${(phase*124-12).toFixed(2)}%`);
+      });
+      if(elapsed>(units.length-1)*320+520)ink.prefixDone=true;
+      const divider=title.parentElement.querySelector('.t3-gold-lotus-divider');
+      if(divider)divider.style.opacity=smoothstep(clamp01(((ink.progress||0)-.72)/.28)).toFixed(3);
+    });
+
+    // Frame 5: time-based reveal independent of scroll speed; reverse entry
+    // uses completed content with the existing scene crossfade.
+    const engagement = sceneEls[4]?.querySelector('.t3-engagement-content');
+    if (engagement && engagementInkStates.length) {
+      const local=smoothProgress-4;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(local<=-.96){engagementStart=null;engagementDone=false;}
+      if(local>=.75 || reduced)engagementDone=true;
+      if(local>-.50 && local<.75 && engagementStart===null && !engagementDone)engagementStart=now;
+      const age=engagementDone?10:engagementStart===null?0:(now-engagementStart)/1000;
+      const headingPhase=clamp01((age-.40)/3.0);
+      window.Template3Ink?.setProgress(engagementInkStates[0],headingPhase);
+      engagement.querySelectorAll('[data-engagement-enter]').forEach(el=>{
+        const step=Number(el.dataset.engagementEnter);
+        const starts=[3.25,3.52,3.96,4.40,4.87,5.10];
+        const phase=smoothstep(clamp01((age-starts[step])/.65));
+        el.style.opacity=phase.toFixed(3);
+        if(el.classList.contains('t3-engagement-card'))el.style.transform=`scale(${(.90+.10*phase).toFixed(3)})`;
+      });
+      window.Template3Ink?.setProgress(engagementInkStates[1],clamp01((age-5.54)/1.15));
+      window.Template3Ink?.setProgress(engagementInkStates[2],clamp01((age-6.52)/1.65));
+      if(age>=8.2)engagementDone=true;
+    }
+
+    // Frame 6: use the supplied exact artwork and preserve the approved
+    // organic ornament propagation. Backward entry is completed crossfade.
+    const haldiIndex=scenes.findIndex(sc=>sc.choreoKey==='sakharpuda');
+    const haldi=sceneEls[haldiIndex]?.querySelector('.t3-haldi-details');
+    if(haldi && haldiInkState){
+      const local=smoothProgress-haldiIndex;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(local<=-.96){haldiStart=null;haldiDone=false;}
+      if(local>=.75||reduced)haldiDone=true;
+      if(local>-.50&&local<.75&&haldiStart===null&&!haldiDone)haldiStart=now;
+      const age=haldiDone?12:haldiStart===null?0:(now-haldiStart)/1000;
+      window.Template3Ink?.setProgress(haldiInkState,clamp01((age-.55)/3.2));
+      const flourish=smoothstep(clamp01((age-3.55)/1.15));
+      haldi.style.setProperty('--haldi-trace',`${(50*flourish).toFixed(2)}%`);
+      haldi.style.setProperty('--haldi-flourish-opacity',flourish.toFixed(3));
+      const timings=[4.35,4.8,5.28,5.76,6.30,6.85];
+      haldi.querySelectorAll('[data-haldi-enter]').forEach(el=>{
+        const step=Number(el.dataset.haldiEnter);
+        const phase=smoothstep(clamp01((age-timings[step])/(step===5?1.25:.75)));
+        el.style.opacity=phase.toFixed(3);
+        if(step>=1&&step<=3)el.style.transform=`translateY(${(1-phase)*5}px) scale(${.94+.06*phase})`;
+        if(step===5){
+          el.style.filter=phase>=.999?'none':`blur(${(1-phase)*5}px)`;
+          el.style.transform=`scale(${1.035-.035*phase})`;
+        }
+      });
+      if(age>=8.15)haldiDone=true;
+    }
+
+    // Frame 7: the calligraphic heading writes in, the small botanical
+    // divider opens outward, then the date and venue arrive in sequence.
+    const mangalIndex=scenes.findIndex(sc=>sc.id==='frame7-design');
+    const mangal=sceneEls[mangalIndex]?.querySelector('.t3-mangal-content');
+    if(mangal&&mangalInkState){
+      const local=smoothProgress-mangalIndex;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(local<=-.96){mangalStart=null;mangalDone=false;}
+      if(local>=.75||reduced)mangalDone=true;
+      if(local>-.5&&local<.75&&mangalStart===null&&!mangalDone)mangalStart=now;
+      const age=mangalDone?12:mangalStart===null?0:(now-mangalStart)/1000;
+      window.Template3Ink?.setProgress(mangalInkState,clamp01((age-.35)/3.0));
+      const starts=[2.9,3.40,3.86,4.18,4.52,4.95,5.65,6.20,3.45];
+      mangal.querySelectorAll('[data-mangal-enter]').forEach(el=>{
+        const step=Number(el.dataset.mangalEnter);
+        const phase=smoothstep(clamp01((age-starts[step])/.7));
+        el.style.opacity=phase.toFixed(3);
+        if(step===0)el.style.clipPath=`inset(0 ${(1-phase)*50}% 0 ${(1-phase)*50}%)`;
+        else el.style.transform=`translateY(${(1-phase)*7}px) scale(${.97+.03*phase})`;
+        if(el.tagName==='A')el.style.pointerEvents=phase>.95?'auto':'none';
+      });
+      if(age>=6.95)mangalDone=true;
+    }
 
     // 2) ORNATE VERTICAL LOTUS FRAME (Image 2 — glides smoothly to side for Bride/Groom & center for Couple/Events)
     const frameBreath = 1 + 0.008 * Math.sin(tSec * 0.65 + 1.0);
@@ -1179,6 +2139,64 @@
     const fScale = (isNarrow && isSplitPortrait ? 0.64 : ch.frameScale) * frameBreath;
     frameHub.style.opacity = ch.frameOp.toFixed(3);
     frameHub.style.transform = `translate3d(calc(-50% + ${fX.toFixed(2)}vw), calc(-50% + ${fY.toFixed(2)}vh), 0) scale(${fScale.toFixed(4)})`;
+
+    // Frame 5 / 6: scroll opacity is independent from artwork progress.
+    // Both directions fade continuously; a complete forward re-entry from
+    // the preceding frame gets a fresh, time-based reveal.
+    const reducedBorderMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (frame5Border) {
+      const opacity = updateBorderVisit(frame5Visit, 4, prevSmooth, smoothProgress, targetProgress, elapsedFrameSeconds, FRAME5_DRAW_DURATION_S, reducedBorderMotion);
+      const opacityValue = opacity.toFixed(3);
+      const progressValue = frame5Visit.progress.toFixed(4);
+      const mixValue = smoothstep(frame5Visit.mix).toFixed(4);
+      const key = [opacityValue,progressValue,mixValue,frame5Visit.mode].join('|');
+      if (key !== lastFrame5Render) {
+        lastFrame5Render = key;
+        frame5Border.classList.toggle('f5-visible',opacity > .001);
+        frame5Border.classList.toggle('f5-returning',frame5Visit.mode !== 'reveal');
+        frame5Border.style.opacity = opacityValue;
+        frame5Border.style.setProperty('--f5-progress',progressValue);
+        frame5Border.style.setProperty('--f5-full-alpha',mixValue);
+        frame5Border.dataset.revealProgress = frame5Visit.progress.toFixed(3);
+        frame5Border.dataset.transitionMode = frame5Visit.mode;
+      }
+    }
+    if (frame6Sweep && frame6Art) {
+      const frame6Index = scenes.findIndex(sc => sc.choreoKey === 'sakharpuda');
+      const opacity = updateBorderVisit(frame6Visit, frame6Index, prevSmooth, smoothProgress, targetProgress, elapsedFrameSeconds, FRAME6_SWEEP_DURATION_S, reducedBorderMotion);
+      const opacityValue = opacity.toFixed(3);
+      const mixValue = smoothstep(frame6Visit.mix).toFixed(4);
+      const key = [opacityValue,mixValue,frame6Visit.mode].join('|');
+      if (key !== lastFrame6Render) {
+        lastFrame6Render = key;
+        frame6Sweep.style.opacity = opacityValue;
+        frame6Art.style.setProperty('--f6-full-alpha',mixValue);
+        frame6Art.dataset.transitionMode = frame6Visit.mode;
+      }
+      renderFrame6Spread(frame6Visit.progress);
+    }
+
+    // Frame 8 uses the same tested fade/replay state, with the new
+    // four-ended hand-drawn frame; decoration starts at both flower clusters.
+    if (frame8Border) {
+      const frame8Index = scenes.findIndex(sc => sc.choreoKey === 'wedding');
+      const opacity = updateBorderVisit(frame8Visit, frame8Index, prevSmooth, smoothProgress, targetProgress, elapsedFrameSeconds, FRAME8_DRAW_DURATION_S, reducedBorderMotion);
+      const opacityValue = opacity.toFixed(3);
+      renderFrame8Sweep(frame8Visit.progress);
+      const progressValue = frame8Visit.progress.toFixed(4);
+      const mixValue = smoothstep(frame8Visit.mix).toFixed(4);
+      const key = [opacityValue,progressValue,mixValue,frame8Visit.mode].join('|');
+      if (key !== lastFrame8Render) {
+        lastFrame8Render = key;
+        frame8Border.classList.toggle('f5-visible',opacity > .001);
+        frame8Border.classList.toggle('f5-returning',frame8Visit.mode !== 'reveal');
+        frame8Border.style.opacity = opacityValue;
+        frame8Border.style.setProperty('--f5-progress',progressValue);
+        frame8Border.style.setProperty('--f5-full-alpha',mixValue);
+        frame8Border.dataset.revealProgress = frame8Visit.progress.toFixed(3);
+        frame8Border.dataset.transitionMode = frame8Visit.mode;
+      }
+    }
 
     // 3) ASYMMETRIC 4-CORNER FILIGREE DESIGN BOX (Haldi Ceremony — smooth diagonal unfurl + gentle idle sway!)
     assetCorner.style.opacity = ch.cornerOp.toFixed(3);
@@ -1256,7 +2274,7 @@
       const finalX = (anchorX / 100) * vw + transX * (isNarrow ? 0.55 : 1) + idleX * (isNarrow ? 0.7 : 1);
       const finalY = (anchorY / 100) * vh + transY * (isNarrow ? 0.55 : 1) + idleY * (isNarrow ? 0.7 : 1);
       const finalRot = spec.rot + transRot + idleRot;
-      const finalW = (spec.w / 100) * Math.min(vw, vh * 1.55) * (isNarrow ? 0.85 : sizeScale);
+      const finalW = (spec.w / 100) * Math.min(vw, vh * 1.55) * (isNarrow ? 0.85 * (1 + 0.60 * portraitPresence) : sizeScale);
 
       el.style.width = `${finalW.toFixed(1)}px`;
       el.style.transform = `translate3d(${finalX.toFixed(1)}px, ${finalY.toFixed(1)}px, 0) translate3d(-50%, -50%, 0) rotate(${finalRot.toFixed(2)}deg) scale(${idleS.toFixed(4)})`;
@@ -1276,7 +2294,7 @@
       }
       const px = (spec.x / 100) * vw + driftX;
       const py = (basePy / 100) * vh + driftY;
-      const pw = (spec.w / 100) * Math.min(vw, vh * 1.5) * sizeScale;
+      const pw = (spec.w / 100) * Math.min(vw, vh * 1.5) * sizeScale * (isNarrow ? 1 + 0.35 * portraitPresence : 1);
       const op = 0.55 + 0.16 * Math.sin(ang * 1.2);
 
       el.style.width = `${pw.toFixed(1)}px`;
@@ -1331,10 +2349,10 @@
       let safeRx = isPortraitPhone ? 40 : 25;
       let safeRy = isPortraitPhone ? 28 : 24;
       if (isSplitPortrait) {
-        if (isPortraitPhone) {
-          // Phone split: Aditi/Vivek calligraphy name lives at top (0, -29%)
+        if (isPortraitPhone && !isShortLandscape) {
+          // Keep drifting flowers away from the upper bride or lower groom name.
           safeX = 0;
-          safeY = -29;
+          safeY = lerp(-29, 29, ch.groomOp / Math.max(.01, portraitPresence));
           safeRx = 44;
           safeRy = 18;
         } else {
@@ -1433,9 +2451,10 @@
       const vis = Math.max(0, 1 - absDist * 1.28);
       const easedVis = smoothstep(vis) * (i === 0 ? introContentVis : 1);
       const introScale = i === 0 ? 0.94 + 0.06 * introContentVis : 1;
-      const scale = (1 - absDist * 0.055) * introScale;
-      const blur = absDist * 4.5;
-      const shiftY = dist * 16; // ultra-subtle breath, NOT a scrolling page!
+      const isBrideCopy = scenes[i]?.id === 'bride' || scenes[i]?.id === 'groom';
+      const scale = isBrideCopy ? 1 : (1 - absDist * 0.055) * introScale;
+      const blur = isBrideCopy ? 0 : absDist * 4.5;
+      const shiftY = isBrideCopy ? 0 : dist * 16; // ultra-subtle breath, NOT a scrolling page!
 
       el.style.opacity = easedVis.toFixed(3);
       el.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
@@ -1499,7 +2518,6 @@
   const editorDrawer = document.getElementById('t3-editor-drawer');
   const editorBackdrop = document.getElementById('t3-editor-backdrop');
   const editorBody = document.getElementById('t3-editor-body');
-  const btnCustomize = document.getElementById('t3-btn-customize');
   const btnEditorClose = document.getElementById('t3-editor-close');
   const btnEditorDone = document.getElementById('t3-btn-done');
   const btnReset = document.getElementById('t3-btn-reset');
@@ -1519,7 +2537,6 @@
     editorDrawer.setAttribute('aria-hidden', 'true');
   }
 
-  btnCustomize.addEventListener('click', openEditor);
   btnEditorClose.addEventListener('click', closeEditor);
   btnEditorDone.addEventListener('click', closeEditor);
   editorBackdrop.addEventListener('click', closeEditor);
@@ -1550,6 +2567,7 @@
   function renderEditor() {
     const eventsHtml = data.events
       .map((ev, idx) => {
+        if (!TEMPLATE3_EVENT_KINDS.has(ev.kind)) return '';
         const autoDay = getMarathiDay(ev.date);
         const presetList =
           ev.kind === 'sakharpuda'
@@ -1567,8 +2585,8 @@
             <div class="ed-card-head">
               <span class="ed-card-title">🪷 ${escapeHtml(ev.heading || 'नवीन कार्यक्रम')}</span>
               <div class="ed-card-controls" onclick="event.stopPropagation()">
-                ${idx > 0 ? `<button type="button" class="ed-mini-btn" data-move-ev="${idx}" data-dir="-1" title="वर न्या">↑</button>` : ''}
-                ${idx < data.events.length - 1 ? `<button type="button" class="ed-mini-btn" data-move-ev="${idx}" data-dir="1" title="खाली न्या">↓</button>` : ''}
+                ${idx > 0 && TEMPLATE3_EVENT_KINDS.has(data.events[idx-1].kind) ? `<button type="button" class="ed-mini-btn" data-move-ev="${idx}" data-dir="-1" title="वर न्या">↑</button>` : ''}
+                ${idx < data.events.length - 1 && TEMPLATE3_EVENT_KINDS.has(data.events[idx+1].kind) ? `<button type="button" class="ed-mini-btn" data-move-ev="${idx}" data-dir="1" title="खाली न्या">↓</button>` : ''}
                 ${
                   ev.optional
                     ? `<label class="ed-toggle"><input type="checkbox" data-toggle-ev="${idx}" ${ev.enabled ? 'checked' : ''} /> चालू</label>`
@@ -1611,7 +2629,7 @@
               }
               ${
                 ev.kind === 'wedding'
-                  ? `<div class="ed-field"><label>मंगलाष्टक ओळ (ऐच्छिक)</label><input type="text" data-ev-idx="${idx}" data-ev-key="mangalashtak" value="${escapeHtml(ev.mangalashtak || '')}" /></div>`
+                  ? `<div class="ed-field"><label>मंगलाष्टक शीर्षक</label><input type="text" data-ev-idx="${idx}" data-ev-key="mangalHeading" value="${escapeHtml(ev.mangalHeading || 'मंगलाष्टक')}" /></div><div class="ed-field"><label>मंगलाष्टक ओळ (ऐच्छिक)</label><input type="text" data-ev-idx="${idx}" data-ev-key="mangalashtak" value="${escapeHtml(ev.mangalashtak || '')}" /></div>`
                   : ''
               }
               <div class="ed-field">
@@ -1646,9 +2664,10 @@
             ${renderPresetChips(PRESETS.ganeshCaptions, 'ganesh.caption')}
           </div>
           <div class="ed-field">
-            <label>श्लोक / मंत्र</label>
-            <textarea rows="3" data-bind="ganesh.mantra">${escapeHtml(data.ganesh.mantra)}</textarea>
-            ${renderPresetChips(PRESETS.ganeshMantras, 'ganesh.mantra')}
+            <label>अक्षरशैली / Heading font</label>
+            <select data-bind="ganesh.captionFont">
+              ${[['devanagari','देवनागरी (Calligraphy)'],['script','Script'],['serif','Classic Serif'],['sans','Simple Sans']].map(([value,label])=>`<option value="${value}" ${(data.ganesh.captionFont||'devanagari')===value?'selected':''}>${label}</option>`).join('')}
+            </select>
           </div>
         </div>
       </div>
@@ -1656,21 +2675,22 @@
       <!-- 2. Family Greetings -->
       <div class="ed-card collapsed">
         <div class="ed-card-head">
-          <span class="ed-card-title">२. सप्रेम निमंत्रण</span>
+          <span class="ed-card-title">२. सस्नेह निमंत्रण</span>
         </div>
         <div class="ed-card-body">
+          <div class="ed-field">
+            <label>परिवाराची ओळ / Family line</label>
+            <input type="text" data-bind="family.senderLine" value="${escapeHtml(data.family.senderLine ?? 'समस्त पटेल परिवाराकडून')}" />
+          </div>
           <div class="ed-field">
             <label>शीर्षक</label>
             <input type="text" data-bind="family.heading" value="${escapeHtml(data.family.heading)}" />
           </div>
           <div class="ed-field">
-            <label>परिवाराचे नाव</label>
-            <input type="text" data-bind="family.familyName" value="${escapeHtml(data.family.familyName)}" />
-          </div>
-          <div class="ed-field">
-            <label>निमंत्रण मजकूर</label>
-            <textarea rows="3" data-bind="family.text">${escapeHtml(data.family.text)}</textarea>
-            ${renderPresetChips(PRESETS.familyTexts, 'family.text')}
+            <label>अक्षरशैली / Heading font</label>
+            <select data-bind="family.headingFont">
+              ${[['devanagari','मूळ अक्षरशैली / Original Calligraphy'],['script','Script'],['serif','Classic Serif'],['sans','Simple Sans']].map(([value,label])=>`<option value="${value}" ${(data.family.headingFont||'devanagari')===value?'selected':''}>${label}</option>`).join('')}
+            </select>
           </div>
         </div>
       </div>
@@ -1678,7 +2698,7 @@
       <!-- 3. Bride & Groom -->
       <div class="ed-card collapsed">
         <div class="ed-card-head">
-          <span class="ed-card-title">३. वधू-वर परिचय (अदिती व विवेक)</span>
+          <span class="ed-card-title">३. वधू-वर परिचय (अदिती व आदित्य)</span>
         </div>
         <div class="ed-card-body">
           <div class="ed-grid-2">
@@ -1689,6 +2709,30 @@
             <div class="ed-field">
               <label>वराचे नाव</label>
               <input type="text" data-bind="couple.groomName" value="${escapeHtml(data.couple.groomName)}" />
+            </div>
+          </div>
+          <div class="ed-grid-2">
+            <div class="ed-field">
+              <label>वधूचे संबोधन / Bride prefix</label>
+              <input type="text" data-bind="couple.bridePrefix" value="${escapeHtml(data.couple.bridePrefix ?? 'चि. सौ. कां.')}" />
+            </div>
+            <div class="ed-field">
+              <label>वधूची अक्षरशैली / Bride font</label>
+              <select data-bind="couple.brideNameFont">
+                ${[['devanagari','मराठी सुलेखन / Marathi Calligraphy'],['serif','Classic Serif'],['script','Script'],['sans','Simple Sans']].map(([value,label])=>`<option value="${value}" ${(data.couple.brideNameFont||'devanagari')===value?'selected':''}>${label}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="ed-grid-2">
+            <div class="ed-field">
+              <label>वराचे संबोधन / Groom prefix</label>
+              <input type="text" data-bind="couple.groomPrefix" value="${escapeHtml(data.couple.groomPrefix ?? 'चि.')}" />
+            </div>
+            <div class="ed-field">
+              <label>वराची अक्षरशैली / Groom font</label>
+              <select data-bind="couple.groomNameFont">
+                ${[['devanagari','मराठी सुलेखन / Marathi Calligraphy'],['serif','Classic Serif'],['script','Script'],['sans','Simple Sans']].map(([value,label])=>`<option value="${value}" ${(data.couple.groomNameFont||'devanagari')===value?'selected':''}>${label}</option>`).join('')}
+              </select>
             </div>
           </div>
           <div class="ed-field">
@@ -1720,58 +2764,8 @@
       <!-- 4-7. Dynamic Ceremonies (Reorder / Toggle / Add Custom) -->
       ${eventsHtml}
 
-      <button type="button" id="ed-add-custom-ev" class="ed-add-event-btn">+ नवीन कार्यक्रम जोडा (Add Custom Event)</button>
-
-      <!-- 8. Closing & RSVP -->
-      <div class="ed-card collapsed">
-        <div class="ed-card-head">
-          <span class="ed-card-title">शुभाशीर्वाद, आभार व RSVP</span>
-          <div class="ed-card-controls" onclick="event.stopPropagation()">
-            <label class="ed-toggle"><input type="checkbox" id="ed-toggle-rsvp" ${data.rsvp.enabled ? 'checked' : ''} /> RSVP</label>
-          </div>
-        </div>
-        <div class="ed-card-body">
-          <div class="ed-field">
-            <label>आभार शीर्षक</label>
-            <input type="text" data-bind="closing.heading" value="${escapeHtml(data.closing.heading)}" />
-          </div>
-          <div class="ed-field">
-            <label>आभार संदेश</label>
-            <textarea rows="3" data-bind="closing.message">${escapeHtml(data.closing.message)}</textarea>
-            ${renderPresetChips(PRESETS.closingTexts, 'closing.message')}
-          </div>
-          <div class="ed-grid-2">
-            <div class="ed-field">
-              <label>वधूचे परिवार</label>
-              <input type="text" data-bind="closing.brideFamily" value="${escapeHtml(data.closing.brideFamily)}" />
-            </div>
-            <div class="ed-field">
-              <label>वराचे परिवार</label>
-              <input type="text" data-bind="closing.groomFamily" value="${escapeHtml(data.closing.groomFamily)}" />
-            </div>
-          </div>
-          <div class="ed-field">
-            <label>RSVP संपर्क व्यक्ती</label>
-            <input type="text" data-bind="rsvp.contactName" value="${escapeHtml(data.rsvp.contactName)}" />
-          </div>
-          <div class="ed-grid-2">
-            <div class="ed-field">
-              <label>मोबाईल क्रमांक</label>
-              <input type="text" data-bind="rsvp.mobile" value="${escapeHtml(data.rsvp.mobile)}" />
-            </div>
-            <div class="ed-field">
-              <label>WhatsApp (ऐच्छिक)</label>
-              <input type="text" data-bind="rsvp.whatsapp" value="${escapeHtml(data.rsvp.whatsapp)}" placeholder="919822012345" />
-            </div>
-          </div>
-          <div class="ed-field">
-            <label>RSVP बटण मजकूर</label>
-            <input type="text" data-bind="rsvp.buttonText" value="${escapeHtml(data.rsvp.buttonText)}" />
-            ${renderPresetChips(PRESETS.rsvpButtons, 'rsvp.buttonText')}
-          </div>
-        </div>
-      </div>
-    `;
+      <!-- Finale deliberately has no editable text, border or RSVP card. -->
+        `;
 
     // Accordion expand/collapse
     editorBody.querySelectorAll('.ed-card-head').forEach((head) => {
@@ -2017,5 +3011,7 @@
   renderAllScenes();
   initSparkles();
   preloadAllSprites();
+  // Keep editing available through an explicit studio URL, not in guest view.
+  if(new URLSearchParams(location.search).get('edit')==='1')openEditor();
   requestAnimationFrame(renderFrame);
 })();
