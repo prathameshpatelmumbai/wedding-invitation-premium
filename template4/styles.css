@@ -644,55 +644,47 @@ body {
 /* Chapter Rail */
 .t4-chapter-rail {
   position: fixed;
-  right: 1.05rem;
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 55;
   display: flex;
-  flex-direction: column;
-  gap: 0.68rem;
+  justify-content: center;
+  width: min(92vw, 19rem);
 }
 
 .t4-rail-dot {
-  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 40px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.t4-rail-dot::before {
+  content: "";
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  border: 1.5px solid rgba(236, 208, 134, 0.62);
-  background: rgba(54, 7, 16, 0.72);
-  cursor: pointer;
-  transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  border: 1.5px solid #e1b962;
+  background: #4c0b18;
+  box-shadow: 0 1px 4px #30041066;
+  transition: transform 0.25s ease, background 0.25s ease;
 }
 
-.t4-rail-dot span {
-  position: absolute;
-  right: 18px;
-  top: 50%;
-  transform: translateY(-50%) translateX(6px);
-  white-space: nowrap;
-  padding: 0.22rem 0.68rem;
-  border-radius: 99px;
-  background: rgba(44, 5, 13, 0.92);
-  border: 1px solid rgba(236, 208, 134, 0.38);
-  color: var(--gold-pale);
-  font-family: var(--font-sans-mr);
-  font-size: 0.72rem;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
-}
-
-.t4-rail-dot:hover span,
-.t4-rail-dot.active span {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0);
-}
-
-.t4-rail-dot.active {
+.t4-rail-dot.active::before {
   background: var(--gold-bright);
   border-color: #fff8e6;
   transform: scale(1.32);
-  box-shadow: 0 0 12px rgba(236, 208, 134, 0.75);
+  box-shadow: 0 0 8px #9d671e99;
+}
+
+.t4-rail-dot:focus-visible {
+  outline: 2px solid var(--gold-mid);
+  border-radius: 10px;
 }
 
 /* ==========================================================================
@@ -1385,74 +1377,6 @@ body {
 }
 
 /* ==========================================================================
-   BOTTOM NAVIGATION & SCROLL HINT
-   ========================================================================== */
-.t4-bottom-nav {
-  position: fixed;
-  bottom: 0.9rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 55;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.t4-nav-arrow {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(236, 208, 134, 0.48);
-  background: rgba(54, 7, 16, 0.82);
-  backdrop-filter: blur(8px);
-  color: var(--gold-pale);
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease, background 0.2s ease;
-}
-
-.t4-nav-arrow:hover {
-  transform: scale(1.08);
-  background: rgba(96, 15, 30, 0.95);
-}
-
-.t4-nav-arrow:disabled {
-  opacity: 0.35;
-  cursor: default;
-  transform: none;
-}
-
-.t4-scroll-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  padding: 0.38rem 0.92rem;
-  border-radius: 999px;
-  background: rgba(54, 7, 16, 0.82);
-  border: 1px solid rgba(236, 208, 134, 0.45);
-  backdrop-filter: blur(8px);
-  font-family: var(--font-sans-mr);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--gold-pale);
-}
-
-.t4-hint-chevron {
-  display: inline-block;
-  font-size: 0.98rem;
-  animation: gentleBob 1.7s ease-in-out infinite;
-}
-
-@keyframes gentleBob {
-  0%, 100% { transform: translateY(-1px); }
-  50% { transform: translateY(3px); }
-}
-
-/* ==========================================================================
    CUSTOMIZATION STUDIO DRAWER (MARATHI EDITOR)
    ========================================================================== */
 .t4-editor-backdrop {
@@ -1851,15 +1775,6 @@ body {
     border-radius: 0;
   }
 
-  .t4-chapter-rail {
-    right: 0.48rem;
-    gap: 0.48rem;
-  }
-
-  .t4-rail-dot span {
-    display: none;
-  }
-
   .t4-top-controls {
     top: 0.65rem;
     left: 0.65rem;
@@ -1993,9 +1908,6 @@ body {
 .t4-flat-scenes .t4-stage {
   height: 100%;
   height: 100dvh;
-}
-.t4-flat-scenes .t4-bottom-nav {
-  bottom: max(0.9rem, env(safe-area-inset-bottom));
 }
 @media (max-width: 640px) {
   .t4-flat-scenes {

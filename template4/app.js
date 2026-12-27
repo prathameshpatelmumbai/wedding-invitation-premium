@@ -835,9 +835,6 @@
   const ambientAura = document.getElementById('t4-ambient-aura');
   const folioEl = document.getElementById('t4-folio');
   const scenesHost = document.getElementById('t4-scenes-host');
-  const btnPrev = document.getElementById('t4-btn-prev');
-  const btnNext = document.getElementById('t4-btn-next');
-  const scrollHint = document.getElementById('t4-scroll-hint');
   const goldMandala = document.getElementById('t4-gold-mandala');
   const archTassels = document.getElementById('t4-arch-tassels');
   const depthBackHost = document.getElementById('t4-depth-back');
@@ -1071,7 +1068,7 @@
     sceneEls = Array.from(scenesHost.querySelectorAll('.t4-scene'));
 
     chapterRail.innerHTML = scenes
-      .map((sc, idx) => `<button class="t4-rail-dot" data-jump="${idx}" type="button" aria-label="${escapeHtml(sc.title)}"><span>${escapeHtml(sc.title)}</span></button>`)
+      .map((sc, idx) => `<button class="t4-rail-dot" data-jump="${idx}" type="button" aria-label="${escapeHtml(sc.title)}"></button>`)
       .join('');
     railDots = Array.from(chapterRail.querySelectorAll('.t4-rail-dot'));
     railDots.forEach((dot) => dot.addEventListener('click', () => goToScene(Number(dot.dataset.jump))));
@@ -1307,8 +1304,6 @@
     }
   });
 
-  btnPrev.addEventListener('click', () => goToScene(Math.round(targetProgress) - 1));
-  btnNext.addEventListener('click', () => goToScene(Math.round(targetProgress) + 1));
 
   // =========================================================================
   // 8. MAIN 60/120FPS ANIMATION LOOP (RIBBON + 3D STAGE + 3D TEXT + FLY-BY)
@@ -1352,10 +1347,11 @@
       const sc = scenes[nearestIdx];
       scenePillText.textContent = sc.title;
       ambientAura.style.background = AMBIENT_AURAS[sc.styleKey] || AMBIENT_AURAS.custom;
-      railDots.forEach((dot, i) => dot.classList.toggle('active', i === nearestIdx));
-      btnPrev.disabled = nearestIdx <= 0;
-      btnNext.disabled = nearestIdx >= scenes.length - 1;
-      scrollHint.style.opacity = nearestIdx >= scenes.length - 1 ? '0.45' : '1';
+      railDots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === nearestIdx);
+        if (i === nearestIdx) dot.setAttribute('aria-current', 'step');
+        else dot.removeAttribute('aria-current');
+      });
     }
 
     // 4) Smooth 3D Interactive Pointer + Living Idle Breath Tilt on Royal Folio
