@@ -4,37 +4,86 @@ const stage=document.getElementById('stage'),scenes=[...document.querySelectorAl
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:820px), (pointer:coarse)');
 const garden=stage.querySelector('.garden'),airBack=stage.querySelector('.air-back'),airFront=stage.querySelector('.air-front');
 let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[];
-const motionDurations=[8000,8000,8000,8000,8000,8000,8000],inkStarts=[1600,0,900,950,1500,1650,0];
+const inkStarts=[0,1600,0,900,950,1500,1650,0];
+const vortexScene=scenes.findIndex(scene=>scene.contains(document.getElementById("vortex")));
 const rng=(seed)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return(seed>>>0)/4294967296};
-const rand=rng(1275);
+const rand=Math.random;
 function makeImg(src,cls){const im=new Image();im.src=src;im.className=cls;im.alt='';im.draggable=false;im.addEventListener('error',()=>im.classList.add('missing'));return im}
-function makeGarden(){
- garden.replaceChildren();
- // Each layer retains its source coordinates and is swayed independently.
- // On phones it is the same field at a larger relative flower size, naturally cropping only peripheral greenery.
- const portrait=innerHeight>innerWidth*1.1;const bandH=portrait?Math.min(160,innerHeight*.19):Math.min(innerHeight*.34,innerWidth*.32);
- const ratio=bandH/320,fullW=1600*ratio;const offset=(innerWidth-fullW)/2;
- garden.style.height=bandH+'px';
- for(let k=0;k<9;k++){
-  const a=Math.round(k*1600/9),b=Math.round((k+1)*1600/9),l=Math.max(0,a-38),r=Math.min(1600,b+38);
-  const el=makeImg('assets/garden-'+k+'.webp','garden-tile');
-  // Fill the full desktop width and preserve natural source aspect on portrait.
-  const xRatio=portrait?Math.max(ratio,innerWidth/1600):innerWidth/1600;
-  el.style.left=((innerWidth-1600*xRatio)/2+l*xRatio)+'px';el.style.width=(r-l)*xRatio+'px';
-  el.style.setProperty('--duration',(4.3+rand()*4.5).toFixed(2)+'s');el.style.setProperty('--delay',(-rand()*9).toFixed(2)+'s');
-  el.style.setProperty('--sway',(1.4+rand()*3.2).toFixed(1));el.style.setProperty('--tilt',(1.3+rand()*2.3).toFixed(2));garden.append(el);
+// Each layer uses the original plant's canvas, with a pivot at its attachment point.
+const plantParts={
+ 'stem-1': [217,294,[99,118],[84,286],[79,153],[96,202]],
+ 'stem-2': [223,285,[117,117],[132,281],[141,147],[129,207]],
+ 'stem-3': [221,250,[106,86],[98,245],[103,151],[117,129],[102,176]],
+ 'bud-1': [157,190,[76,95],[73,186],[64,132]],
+ 'bud-2': [164,192,[57,99],[53,188],[49,133],[60,154]]
+};
+function breeze(el,angle){
+ el.style.setProperty('--duration',(4.2+rand()*4.8)+'s');
+ el.style.setProperty('--delay',(-rand()*9)+'s');
+ el.style.setProperty('--tilt',(angle*(.76+rand()*.48))+'deg');
+}
+function makePlant(name,x,height){
+ const plant=document.createElement('div');
+ plant.className='garden-tile';
+ plant.style.height=height+'%';
+ plant.style.left=x+'%';
+ breeze(plant,5.6);
+ const parts=plantParts[name];
+ if(!parts){
+  plant.append(makeImg('assets/cutouts/'+name+'.png','loose-bloom'));
+  return plant;
  }
+ const [width,fullHeight,...pivots]=parts;
+ plant.style.aspectRatio=width+'/'+fullHeight;
+ plant.style.transformOrigin=pivots[1][0]/width*100+'% 98%';
+ pivots.forEach(([px,py],index)=>{
+  const part=makeImg('assets/cutouts/parts/'+name+'-'+index+'.png','plant-part');
+  part.style.transformOrigin=px/width*100+'% '+py/fullHeight*100+'%';
+  if(index!==1){
+   part.classList.add(index===0?'flower-head':'plant-leaf');
+   breeze(part,index===0?6:10);
+  }
+  plant.append(part);
+ });
+ return plant;
+}
+function makeGarden(){
+ const portrait=innerHeight>innerWidth*1.1;
+ const bandH=portrait ? Math.min(innerHeight*.17,innerWidth*.34) : Math.min(innerHeight*.31,innerWidth*.18);
+ garden.style.height=bandH+'px';
+ if(garden.childElementCount)return;
+ const plants=[
+  ['bud-1',5,70],['bud-2',11,86],['bud-1',24,57],['bud-2',31,54],
+  ['bud-1',44,63],['bud-2',51,55],['bud-1',64,78],['bud-2',80,61],['bud-1',97,77],
+  ['stem-2',9,63],['stem-1',17,100],['stem-1',39,56],['stem-2',58,76],
+  ['stem-3',74,64],['stem-2',86,98],['stem-1',94,63],
+  ['leaf',2,45],['leaf',26,36],['leaf',47,38],['leaf',69,42],['leaf',92,40],
+  ['mini-bloom',4,28],['bloom-4',22,36],['mini-bloom',28,21],
+  ['bloom-1',47,38],['bloom-4',66,42],['mini-bloom',77,28]
+ ];
+ for(const plant of plants)garden.append(makePlant(...plant));
 }
 function makeAir(){
- const a=rng(601);airBack.replaceChildren();airFront.replaceChildren();
- const n=mobile.matches?11:17;
- for(let i=0;i<n;i++){
-  const front=i>=n-3,im=makeImg('assets/leaf'+(i%4+1)+'.webp','leaf-fly');
-  let size=front?(64+a()*65):(17+a()*42);if(mobile.matches) size*=.76;
-  const left=front?(i%2?76:0):(i%2?57+a()*32:0+a()*30);
-  const top=-65+a()*75;
-  for(const [k,v] of Object.entries({left:left+'%',top:top+'%',size:size+'px',time:(10+a()*13)+'s',lag:(-a()*25)+'s',alpha:front?.9:.68,r:(-65+a()*180)+'deg'}))im.style.setProperty('--'+k,v);
-  airBack.append(im);
+ const count=mobile.matches?16:24;
+ const foregroundHeights=[7,66,23,77,11,58];
+ for(let i=0;i<count;i++){
+  const front=i%4===0;
+  const close=front && i%8===0;
+  const im=makeImg('assets/cutouts/petal-'+(1+i%18)+'.png','leaf-fly');
+  const duration=front?8+rand()*6:13+rand()*10;
+  const size=close?112+rand()*44:front?50+rand()*25:26+rand()*38;
+  const props={
+   top:(front?foregroundHeights[i/4]+rand()*8:6+rand()*80)+'%',
+   size:size*(mobile.matches?.78:1)+'px',
+   time:duration+'s',lag:-duration*(i+rand())/count+'s',
+   alpha:front?.9:.72+rand()*.23,
+   r:rand()*360+'deg',turn:(rand()<.5?-1:1)*(140+rand()*250)+'deg',
+   lift:(rand()<.5?-1:1)*(3+rand()*7)+'dvh',
+   drift:(rand()-.5)*15+'dvh'
+  };
+  for(const [key,value] of Object.entries(props))im.style.setProperty('--'+key,value);
+  if(close)im.classList.add('near-leaf');
+  (front?airFront:airBack).append(im);
  }
 }
 makeGarden();makeAir();
@@ -70,7 +119,7 @@ function refresh(){
 }
 function startTimer(){
  clearTimeout(timer);if(!playing||document.hidden)return;
- timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},motionDurations[active]);
+ timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},active===0?4500:8000);
 }
 function setPlay(value){playing=value;auto.setAttribute('aria-pressed',String(value));auto.innerHTML=value?'<span>Ⅱ</span> Pause':'<span>▶</span> Autoplay';startTimer()}
 function go(i,force=false){
@@ -81,17 +130,19 @@ function go(i,force=false){
  if(force){void scenes[i].offsetWidth}
  active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
- if(active===1)beginVortex();else clearVortex();
+ if(active===0)startGanesh();else stopCoverSound();
+ if(active===vortexScene)beginVortex();else clearVortex();
  refresh();fitCopy();startTimer();
 }
+scenes[0].addEventListener('click',()=>{if(active===0)go(1)});
 replay.addEventListener('click',()=>go(active,true));auto.addEventListener('click',()=>{if(!playing&&active===scenes.length-1)go(0);setPlay(!playing)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);clearVortex()}else{if(active===1&&performance.now()-sceneEntered<4600)beginVortex();startTimer()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);clearVortex();stopCoverSound()}else{if(active===vortexScene&&performance.now()-sceneEntered<4600)beginVortex();startTimer()}});
 window.addEventListener('wheel',ev=>{if(!ready||Math.abs(ev.deltaY)<4)return;ev.preventDefault();const now=performance.now();if(now-lastWheel<660)return;lastWheel=now;go(active+(ev.deltaY>0?1:-1))},{passive:false});
-window.addEventListener('touchstart',ev=>{if(ev.target.closest('button,a'))return;const t=ev.changedTouches[0];swipe={x:t.clientX,y:t.clientY}},{passive:true});
+window.addEventListener('touchstart',ev=>{if(ev.target.closest('button:not(.scene-cover),a'))return;const t=ev.changedTouches[0];swipe={x:t.clientX,y:t.clientY}},{passive:true});
 window.addEventListener('touchend',ev=>{if(!swipe)return;const t=ev.changedTouches[0],dy=swipe.y-t.clientY,dx=swipe.x-t.clientX;swipe=null;const d=Math.abs(dy)>=Math.abs(dx)?dy:dx;if(Math.abs(d)>35)go(active+(d>0?1:-1))},{passive:true});
 window.addEventListener('touchcancel',()=>swipe=null,{passive:true});
-window.addEventListener('keydown',ev=>{if(ev.target.closest('button,a'))return;if(['ArrowDown','ArrowRight','PageDown',' '].includes(ev.key)){ev.preventDefault();go(active+1)}else if(['ArrowUp','ArrowLeft','PageUp'].includes(ev.key)){ev.preventDefault();go(active-1)}else if(ev.key==='Home'){ev.preventDefault();go(0)}else if(ev.key==='End'){ev.preventDefault();go(scenes.length-1)}});
-const cv=document.getElementById('vortex'),ctx=cv.getContext('2d'),leaf=new Image();leaf.src='assets/leaf3.webp';let w=0,h=0,dpr=1,particles=[],vortexStart=0;
+window.addEventListener('keydown',ev=>{if(ev.target.closest('button:not(.scene-cover),a'))return;if(['ArrowDown','ArrowRight','PageDown',' '].includes(ev.key)){ev.preventDefault();go(active+1)}else if(['ArrowUp','ArrowLeft','PageUp'].includes(ev.key)){ev.preventDefault();go(active-1)}else if(ev.key==='Home'){ev.preventDefault();go(0)}else if(ev.key==='End'){ev.preventDefault();go(scenes.length-1)}});
+const cv=document.getElementById('vortex'),ctx=cv.getContext('2d'),leaf=new Image();leaf.src='assets/cutouts/petal-3.png';let w=0,h=0,dpr=1,particles=[],vortexStart=0;
 function resizeVortex(){w=stage.clientWidth;h=stage.clientHeight;dpr=Math.min(window.devicePixelRatio||1,1.5);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 resizeVortex();
 function clearVortex(){particles=[];if(ctx)ctx.clearRect(0,0,w,h)}
@@ -108,7 +159,8 @@ function drawVortex(now){
   const age=elapsed-p.start;if(age<0||age>p.life)continue;
   const life=age/p.life,angle=p.angle+age*p.spin*(1+.8*acc),r=p.r*(.46+life*.95);
   const lift=p.lift*Math.sin(life*Math.PI)*(.6+.4*acc);
-  const x=cx+Math.cos(angle)*r,y=cy+Math.sin(angle)*r*.26-lift+8*life;
+  const x=p.leaf?cx-r+life*(2*r+w*.22):cx+Math.cos(angle)*r;
+  const y=cy+Math.sin(angle)*r*.26-lift+8*life;
   const alpha=Math.sin(life*Math.PI)*.58*Math.min(1,(4.7-elapsed)/.45);
   ctx.save();ctx.globalAlpha=Math.max(0,alpha);ctx.translate(x,y);ctx.rotate(angle+p.phase);
   if(p.leaf && leaf.complete&&leaf.naturalWidth)ctx.drawImage(leaf,-p.size,-p.size*.48,p.size*2,p.size);
@@ -116,21 +168,134 @@ function drawVortex(now){
   ctx.restore();
  }
 }
+// Sample the original artwork and the shaped Marathi text at their final positions.
+// Enable the cover cue when the WAV is available by setting data-sound on the cover.
+const coverSound=new Audio();
+if(scenes[0].dataset.sound)coverSound.src=scenes[0].dataset.sound;
+coverSound.preload='auto';
+coverSound.volume=.46;
+let soundAttempt=0;
+function stopCoverSound(){
+ soundAttempt++;
+ coverSound.pause();
+ coverSound.currentTime=0;
+ replay.lastChild.textContent=' Replay';
+ replay.setAttribute('aria-label','Replay current animation');
+}
+function playCoverSound(){
+ stopCoverSound();
+ if(!coverSound.src||coverSound.error||document.hidden)return;
+ const attempt=soundAttempt;
+ coverSound.play().catch(error=>{
+  if(attempt!==soundAttempt||error.name!=='NotAllowedError')return;
+  replay.lastChild.textContent=' Replay with sound';
+  replay.setAttribute('aria-label','Replay the Ganesh reveal with sound');
+ });
+}
+const ganeshCanvas=stage.querySelector('.ganesh-particles');
+const ganeshContext=ganeshCanvas.getContext('2d');
+const ganeshSymbol=stage.querySelector('.ganesh-symbol');
+const ganeshCaption=stage.querySelector('.ganesh-caption');
+let ganeshDust=[];
+function startGanesh(){
+ playCoverSound();
+ ganeshDust=[];
+ if(reduced.matches||!ganeshContext||!ganeshSymbol.naturalWidth)return;
+ const bounds=ganeshCanvas.getBoundingClientRect();
+ const width=bounds.width,height=bounds.height;
+ const density=Math.min(devicePixelRatio,2);
+ ganeshCanvas.width=Math.round(width*density);
+ ganeshCanvas.height=Math.round(height*density);
+ ganeshContext.setTransform(density,0,0,density,0,0);
+ const sample=document.createElement('canvas');
+ sample.width=Math.ceil(width);
+ sample.height=Math.ceil(height);
+ const source=sample.getContext('2d');
+ const spread=Math.min(width,height);
+ const step=Math.max(2,Math.round(spread/235));
+ for(const element of [ganeshSymbol,ganeshCaption]){
+  const label=element===ganeshCaption;
+  const box=element.getBoundingClientRect();
+  const left=box.left-bounds.left,top=box.top-bounds.top;
+  source.clearRect(0,0,width,height);
+  if(label){
+   const style=getComputedStyle(element);
+   source.font=style.font;
+   source.fillStyle=style.color;
+   source.textAlign='center';
+   source.textBaseline='middle';
+   source.fillText(element.textContent,left+box.width/2,top+box.height/2);
+  }else{
+   source.drawImage(element,left,top,box.width,box.height);
+  }
+  const pixels=source.getImageData(0,0,sample.width,sample.height).data;
+  for(let y=0;y<sample.height;y+=step){
+   for(let x=0;x<sample.width;x+=step){
+    const index=(y*sample.width+x)*4;
+    if(pixels[index+3]<90)continue;
+    const angle=rand()*Math.PI*2;
+    const radius=spread*(.12+rand()*.52);
+    ganeshDust.push({
+     x,y,angle,radius,depth:rand()*1.3-.4,finish:label?3.3:2.45,
+     start:(label?1:0)+rand()*.65+(x-left)/box.width*.18,
+     size:step*(.7+rand()*.6),
+     color:'rgb('+pixels[index]+','+pixels[index+1]+','+pixels[index+2]+')',
+     gold:rand()<.32
+    });
+   }
+  }
+ }
+}
+function drawGanesh(elapsed){
+ if(!ganeshDust.length)return;
+ const width=ganeshCanvas.clientWidth,height=ganeshCanvas.clientHeight;
+ ganeshContext.clearRect(0,0,width,height);
+ if(elapsed>=3.35||reduced.matches){ganeshDust=[];return}
+ for(const p of ganeshDust){
+  const t=Math.max(0,Math.min(1,(elapsed-p.start)/1.45));
+  if(t===0||elapsed>=p.finish)continue;
+  const remaining=(1-t)**3;
+  const perspective=1/(1-p.depth*remaining);
+  const angle=p.angle+remaining*2.3;
+  const x=p.x+Math.cos(angle)*p.radius*remaining*perspective;
+  const y=p.y+Math.sin(angle)*p.radius*remaining*perspective;
+  const size=p.size*perspective;
+  ganeshContext.globalAlpha=Math.min(1,t*6)*Math.min(1,(p.finish-elapsed)*1.9);
+  ganeshContext.fillStyle=p.gold&&t<.68?'#e2a32d':p.color;
+  if(p.gold&&t<.68){
+   ganeshContext.beginPath();
+   ganeshContext.arc(x,y,size*.65,0,Math.PI*2);
+   ganeshContext.fill();
+  }else{
+   ganeshContext.fillRect(x-size/2,y-size/2,size,size);
+  }
+ }
+ ganeshContext.globalAlpha=1;
+}
 function tick(now){
  if(!document.hidden&&ready){
   const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-inkStarts[active]);window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
-  if(active===1)drawVortex(now);
+  if(active===0)drawGanesh((now-sceneEntered)/1000);
+  if(active===vortexScene)drawVortex(now);
  }
  raf=requestAnimationFrame(tick);
 }
 // Shut the loading gate only when the backdrop and first board have loaded,
 // or allow navigation after a bounded slow-network wait. Broken images never flash.
 async function boot(){
- const critical=[...document.querySelectorAll('.board-art,.corner-flowers img')].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
- const bg=new Image();bg.src='assets/watercolor.webp';critical.push(bg.decode?.().catch(()=>{})||Promise.resolve());
+ const critical=[...document.querySelectorAll('.board-art,.ganesh-symbol')].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
+ const bg=new Image();bg.src='assets/cutouts/watercolor.jpg';critical.push(bg.decode?.().catch(()=>{})||Promise.resolve());
+ if(document.fonts)critical.push(document.fonts.load('600 28px "Noto Serif Devanagari"',ganeshCaption.textContent).catch(()=>{}));
+ if(coverSound.src&&coverSound.readyState<3&&!coverSound.error){
+  critical.push(new Promise(resolve=>{
+   coverSound.addEventListener('canplay',resolve,{once:true});
+   coverSound.addEventListener('error',resolve,{once:true});
+   setTimeout(resolve,1200);
+  }));
+ }
  await Promise.race([Promise.all(critical),new Promise(r=>setTimeout(r,6500))]);
  scenes[0].classList.remove('active');void scenes[0].offsetWidth;sceneEntered=performance.now();scenes[0].classList.add('active');
- refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);
+ startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);
 }
 boot();
 })();
