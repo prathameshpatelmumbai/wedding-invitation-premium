@@ -61,15 +61,20 @@
   // Render each fully shaped line against its own glyph bounds.
   function metallicFill(ctx,top,bottom){
     const g=ctx.createLinearGradient(0,top,0,Math.max(top+1,bottom));
-    [[0,'#77420f'],[.08,'#c8902b'],[.24,'#e4b856'],[.40,'#b77c24'],[.47,'#fff1b4'],[.53,'#ecc365'],[.64,'#a4671a'],[.82,'#d5a143'],[1,'#7b4713']].forEach(([p,c])=>g.addColorStop(p,c));
+    [[0,'#77420f'],[.08,'#ab7626'],[.24,'#bd8732'],[.40,'#9f681e'],[.47,'#dfae4a'],[.53,'#c18c32'],[.64,'#8d591b'],[.82,'#b98129'],[1,'#7b4713']].forEach(([p,c])=>g.addColorStop(p,c));
     return g;
   }
-  function prepareGoldSheen(el,canvas){
-    const shine=el.querySelector('.ceremony-gold-sheen');
-    if(!shine)return;
-    const mask='url("'+canvas.toDataURL('image/png')+'")';
-    shine.style.maskImage=mask;shine.style.webkitMaskImage=mask;
-    shine.dataset.maskReady='true';
+  function prepareGoldSheen(el,canvas){ /* gold is painted safely in the glyph canvas */ }
+  function shine(state,now){
+    if(!state?.ready||state.progress<1||state.el.dataset.goldPlating!=='true'||now-(state.shineLast||0)<85)return;
+    state.shineLast=now;
+    const cv=state.canvas,c=state.ctx,W=cv.width,H=cv.height;
+    if(!state.shineBase||state.shineBase.width!==W||state.shineBase.height!==H){
+      const base=document.createElement('canvas');base.width=W;base.height=H;base.getContext('2d').putImageData(state.original,0,0);state.shineBase=base;
+    }
+    c.save();c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.drawImage(state.shineBase,0,0);
+    c.globalCompositeOperation='source-atop';const x=((now/6800)%1)*W*1.6-W*.3,g=c.createLinearGradient(x-W*.15,H,x+W*.15,0);
+    g.addColorStop(0,'rgba(255,246,195,0)');g.addColorStop(.5,'rgba(255,244,177,.16)');g.addColorStop(1,'rgba(255,246,195,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
   }
 
   function prepare(state) {
@@ -78,13 +83,14 @@
     const width=Math.max(60,Math.round(el.clientWidth));
     if(state.width===width&&state.ready)return;
     const oldProgress=state.progress||0;
-    state.width=width;
+    state.width=width;state.shineBase=null;
     const css=getComputedStyle(el);
     const boardLine=el.dataset.boardLine==="true",oneLine=boardLine||el.dataset.portraitLine==="true";
-    const density=boardLine?Math.min(2,Math.max(1,720/width)):2, W=Math.round(width*density), pad=4;
+    const density=matchMedia("(max-width:820px) and (max-aspect-ratio:1/1), (hover:none) and (pointer:coarse) and (max-height:480px)").matches?1.25:Math.min(1.5,1100/width), W=Math.round(width*density), pad=4;
     const source=state.source;
     const direction=css.direction==='rtl'?'rtl':'ltr';
     const cv=state.canvas, ctx=cv.getContext('2d',{willReadFrequently:true});
+    if(!ctx){el.classList.add('ink-fallback');return;}
     const family=css.fontFamily;
     const baseSize=parseFloat(css.fontSize)*density;
     let size=baseSize;
@@ -247,6 +253,7 @@
   function paint(state,progress){
     if(!state?.ready)return;
     progress=clamp(progress);
+    if(progress>0&&progress<1)progress=Math.floor(progress*60)/60;
     state.progress=progress;
     if(progress===state.last)return;
     state.last=progress;
@@ -290,13 +297,13 @@
     const prepareCurrent=()=>artwork?prepareArtwork(state):prepare(state);
     if(artwork){
       const img=new Image();state.image=img;
-      img.onload=()=>{if(el.isConnected)prepareCurrent();};
+      img.onload=()=>{if(el.isConnected){try{prepareCurrent()}catch{el.classList.add('ink-fallback')}}};
       img.onerror=()=>{state.image=null;delete el.dataset.artwork;prepare(state);};
       img.src=artwork;
     }else{
       const css=getComputedStyle(el);
       Promise.resolve(document.fonts?.load(`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`,state.source))
-        .catch(()=>{}).then(()=>{if(el.isConnected)prepareCurrent();});
+        .catch(()=>{}).then(()=>{if(el.isConnected){try{prepareCurrent()}catch{el.classList.add('ink-fallback')}}});
     }
     if(typeof ResizeObserver!=='undefined'){
       state.observer=new ResizeObserver(()=>{if(state.ready&&el.isConnected&&Math.round(el.clientWidth)!==state.width)state.image?prepareArtwork(state):prepare(state);});
@@ -323,5 +330,5 @@
     if(state.start===null)state.start=now;
     paint(state,(now-state.start)/state.duration);
   }
-  window.Template3Ink={mount,advance,advanceFamily,metallicFill,prepareGoldSheen,setProgress:paint,dispose:state=>state?.observer?.disconnect()};
+  window.Template3Ink={mount,advance,advanceFamily,metallicFill,prepareGoldSheen,shine,setProgress:paint,dispose:state=>state?.observer?.disconnect()};
 })();
