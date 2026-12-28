@@ -1,0 +1,47 @@
+/* Approved, self-hosted, exact tested weights. Paths relative to this file. */
+@font-face {font-family:"MR-tirodevanagarimarathi";src:url("./fonts/tirodevanagarimarathi/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="tirodevanagarimarathi"] {font-family:"MR-tirodevanagarimarathi","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-rozhaone";src:url("./fonts/rozhaone/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="rozhaone"] {font-family:"MR-rozhaone","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-tillana";src:url("./fonts/tillana/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="tillana"] {font-family:"MR-tillana","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-jaini";src:url("./fonts/jaini/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="jaini"] {font-family:"MR-jaini","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-kalam";src:url("./fonts/kalam/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="kalam"] {font-family:"MR-kalam","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-halant";src:url("./fonts/halant/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="halant"] {font-family:"MR-halant","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-gotu";src:url("./fonts/gotu/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="gotu"] {font-family:"MR-gotu","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-anekdevanagari";src:url("./fonts/anekdevanagari/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="anekdevanagari"] {font-family:"MR-anekdevanagari","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-mukta";src:url("./fonts/mukta/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="mukta"] {font-family:"MR-mukta","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-baloo2";src:url("./fonts/baloo2/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="baloo2"] {font-family:"MR-baloo2","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-notoserifdevanagari";src:url("./fonts/notoserifdevanagari/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="notoserifdevanagari"] {font-family:"MR-notoserifdevanagari","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-darpan";src:url("./fonts/darpan/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="darpan"] {font-family:"MR-darpan","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-ranga";src:url("./fonts/ranga/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="ranga"] {font-family:"MR-ranga","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-laila";src:url("./fonts/laila/font.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap;}
+[data-marathi-font="laila"] {font-family:"MR-laila","MR-notoserifdevanagari",serif;font-weight:600;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-inknutantiqua";src:url("./fonts/inknutantiqua/font.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap;}
+[data-marathi-font="inknutantiqua"] {font-family:"MR-inknutantiqua","MR-notoserifdevanagari",serif;font-weight:600;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-glegoo";src:url("./fonts/glegoo/font.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap;}
+[data-marathi-font="glegoo"] {font-family:"MR-glegoo","MR-notoserifdevanagari",serif;font-weight:700;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-playpensansdeva";src:url("./fonts/playpensansdeva/font.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap;}
+[data-marathi-font="playpensansdeva"] {font-family:"MR-playpensansdeva","MR-notoserifdevanagari",serif;font-weight:500;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-annapurna-latest";src:url("./fonts/annapurna-latest/font.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap;}
+[data-marathi-font="annapurna-latest"] {font-family:"MR-annapurna-latest","MR-notoserifdevanagari",serif;font-weight:500;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-kripa";src:url("./fonts/kripa/font.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap;}
+[data-marathi-font="kripa"] {font-family:"MR-kripa","MR-notoserifdevanagari",serif;font-weight:500;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-madhuban";src:url("./fonts/madhuban/font.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap;}
+[data-marathi-font="madhuban"] {font-family:"MR-madhuban","MR-notoserifdevanagari",serif;font-weight:500;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-matangi";src:url("./fonts/matangi/font.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap;}
+[data-marathi-font="matangi"] {font-family:"MR-matangi","MR-notoserifdevanagari",serif;font-weight:600;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-akshar";src:url("./fonts/akshar/font.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap;}
+[data-marathi-font="akshar"] {font-family:"MR-akshar","MR-notoserifdevanagari",serif;font-weight:500;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-sarpanch";src:url("./fonts/sarpanch/font.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap;}
+[data-marathi-font="sarpanch"] {font-family:"MR-sarpanch","MR-notoserifdevanagari",serif;font-weight:600;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
