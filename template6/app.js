@@ -245,28 +245,58 @@ function drawVortex(now){
  }
 }
 // Sample the original artwork and the shaped Marathi text at their final positions.
-// Enable the cover cue when the WAV is available by setting data-sound on the cover.
-const coverSound=new Audio();
-if(scenes[0].dataset.sound)coverSound.src=scenes[0].dataset.sound;
-coverSound.preload='auto';
-coverSound.volume=.46;
-let soundAttempt=0;
+// Reuse Template 4's royal reveal and painting chime on the Ganesh timeline.
+let coverAudio,coverOutput,coverOrigin;
 function stopCoverSound(){
- soundAttempt++;
- coverSound.pause();
- coverSound.currentTime=0;
+ if(coverOutput){
+  const output=coverOutput;
+  coverOutput=null;
+  output.gain.setTargetAtTime(0,coverAudio.currentTime,.012);
+  setTimeout(()=>output.disconnect(),100);
+ }
  replay.lastChild.textContent=' Replay';
  replay.setAttribute('aria-label','Replay current animation');
 }
 function playCoverSound(){
  stopCoverSound();
- if(!coverSound.src||coverSound.error||document.hidden)return;
- const attempt=soundAttempt;
- coverSound.play().catch(error=>{
-  if(attempt!==soundAttempt||error.name!=='NotAllowedError')return;
-  replay.lastChild.textContent=' Replay with sound';
-  replay.setAttribute('aria-label','Replay the Ganesh reveal with sound');
+ if(document.hidden)return;
+ const AudioEngine=window.AudioContext||window.webkitAudioContext;
+ if(!AudioEngine)return;
+ coverAudio??=new AudioEngine();
+ if(coverAudio.state!=='running'){
+  if(ready===false&&!navigator.userActivation?.isActive){
+   replay.lastChild.textContent=' Replay with sound';
+   replay.setAttribute('aria-label','Replay the Ganesh reveal with sound');
+   return;
+  }
+  coverAudio.resume().catch(()=>{});
+ }
+ coverOutput=coverAudio.createGain();
+ coverOutput.gain.value=.65;
+ coverOutput.connect(coverAudio.destination);
+ coverOrigin=coverAudio.currentTime;
+ function tone(offset,frequency,level,attack,decay,type='sine'){
+  const start=coverOrigin+offset;
+  const note=coverAudio.createOscillator();
+  const envelope=coverAudio.createGain();
+  note.type=type;
+  note.frequency.value=frequency;
+  envelope.gain.setValueAtTime(.0001,start);
+  envelope.gain.exponentialRampToValueAtTime(level,start+attack);
+  envelope.gain.exponentialRampToValueAtTime(.0001,start+decay);
+  note.connect(envelope);
+  envelope.connect(coverOutput);
+  note.start(start);
+  note.stop(start+decay+.01);
+ }
+ // One resonant strike at the start of the particle spiral.
+ [392,493.88,587.33,783.99,987.77].forEach((pitch,i)=>{
+  tone(i*.008,pitch,.045/(1+i*.35),.06,2.2,i%2?'triangle':'sine');
  });
+ const finish=reduced.matches ? .45 : GANESH_REVEAL_END;
+ tone(finish,1175,.032,.009,.50);
+ tone(finish+.07,1760,.023,.009,.42);
+ tone(finish+.14,2349,.016,.009,.35);
 }
 const ganeshCanvas=stage.querySelector('.ganesh-particles');
 const ganeshContext=ganeshCanvas.getContext('2d');
@@ -376,7 +406,6 @@ function prepareGaneshParticles(){
  return ganeshDust.length>0;
 }
 function startGanesh(){
- playCoverSound();
  scenes[0].classList.remove('ganesh-static');
  fitGaneshCaption();
  try{
@@ -385,6 +414,7 @@ function startGanesh(){
   ganeshIntro.style.transform='scale(.70)';
   drawGanesh(0);
  }catch(e){scenes[0].classList.add('ganesh-static');settleGanesh()}
+ finally{sceneEntered=performance.now();playCoverSound()}
 }
 function refreshGaneshLayout(){
  fitGaneshCaption();
@@ -556,7 +586,11 @@ function drawRenderedSign(now,force=false){
 function tick(now){
  if(!document.hidden&&ready){
   const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-(active===boardScene&&boardSway.classList.contains('growth-fallback')?1600:inkStarts[active]));window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
-  if(active===0)drawGanesh((now-sceneEntered)/1000);
+  if(active===0){
+   const elapsed=(now-sceneEntered)/1000;
+   const audioTime=coverOutput&&coverAudio.state==='running'?coverAudio.currentTime-coverOrigin:elapsed;
+   drawGanesh(audioTime);
+  }
   if(active===vortexScene){drawVortex(now);if(renderedSign.active)drawRenderedSign(now);else if(sign3d?.status()==='failed'&&renderedSign.ready)startRenderedSign(sceneEntered);else sign3d?.frame(now);}
   if(active===boardScene&&boardAnimating)paintBoardGrowth(now-sceneEntered);
  }
@@ -568,13 +602,6 @@ async function boot(){
  const critical=[...document.querySelectorAll('.board-art,.ganesh-symbol'),boardAtlas].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
  const bg=new Image();bg.src='assets/cutouts/watercolor.jpg';critical.push(bg.decode?.().catch(()=>{})||Promise.resolve());
  if(document.fonts)critical.push(document.fonts.load('400 28px "MR-darpan"',ganeshCaption.textContent).catch(()=>{}));
- if(coverSound.src&&coverSound.readyState<3&&!coverSound.error){
-  critical.push(new Promise(resolve=>{
-   coverSound.addEventListener('canplay',resolve,{once:true});
-   coverSound.addEventListener('error',resolve,{once:true});
-   setTimeout(resolve,1200);
-  }));
- }
  await Promise.race([Promise.all(critical),new Promise(r=>setTimeout(r,6500))]);
  scenes[0].classList.remove('active');void scenes[0].offsetWidth;sceneEntered=performance.now();scenes[0].classList.add('active');
  startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);setTimeout(()=>{prepareRenderedSign();prepareSign3D()},7000);
