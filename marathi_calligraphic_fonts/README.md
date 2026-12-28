@@ -29,3 +29,35 @@ Each WOFF2 binary was copied unchanged from the approved Studio version and rech
 Each family has its own OFL.txt and preserved font copyright records. The seven derivatives have independent internal family names; original font credits and licensing remain with them. Retain these files when moving or redistributing the collection. The source URLs and byte hashes appear in the manifest.
 
 No invitation template was altered by adding this shared font collection.
+
+## Permanent font numbers
+
+Use these numbers or the family name when choosing fonts. Numbers are stable identifiers; do not renumber existing faces.
+
+| No. | Font | CSS identifier | Weight |
+| --- | --- | --- | --- |
+| 01 | Tiro Devanagari Marathi | `tirodevanagarimarathi` | 400 |
+| 02 | Rozha One | `rozhaone` | 400 |
+| 03 | Tillana | `tillana` | 400 |
+| 04 | Jaini | `jaini` | 400 |
+| 05 | Kalam | `kalam` | 400 |
+| 06 | Halant (corrected) | `halant` | 400 |
+| 07 | Gotu (corrected) | `gotu` | 400 |
+| 08 | Anek Devanagari | `anekdevanagari` | 400 |
+| 09 | Mukta | `mukta` | 400 |
+| 10 | Baloo 2 (corrected) | `baloo2` | 400 |
+| 11 | Noto Serif Devanagari | `notoserifdevanagari` | 400 |
+| 12 | Darpan | `darpan` | 400 |
+| 13 | Ranga | `ranga` | 400 |
+| 14 | Laila | `laila` | 600 |
+| 15 | Inknut Antiqua (corrected) | `inknutantiqua` | 600 |
+| 16 | Glegoo | `glegoo` | 700 |
+| 17 | Playpen Sans Deva | `playpensansdeva` | 500 |
+| 18 | Annapurna SIL 3.100 | `annapurna-latest` | 500 |
+| 19 | Kripa (corrected) | `kripa` | 500 |
+| 20 | Madhuban (corrected) | `madhuban` | 500 |
+| 21 | Matangi (corrected) | `matangi` | 600 |
+| 22 | Akshar | `akshar` | 500 |
+| 23 | Sarpanch | `sarpanch` | 600 |
+
+Visual reference: [01–06](references/Fonts-01-06.png) · [07–12](references/Fonts-07-12.png) · [13–18](references/Fonts-13-18.png) · [19–23](references/Fonts-19-23.png)
