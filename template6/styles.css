@@ -730,3 +730,620 @@
  .portrait-scene .profile-copy{gap:1px}
 }
 .portrait-scene.active .portrait-layered>img{opacity:0!important;visibility:hidden!important;animation:none!important;transform:none!important}
+
+/* Frame 6: a living sunflower corner, two strokes of the supplied gold
+   border, and independently drawn line-art behind the cream paper inset. */
+.scene-five .geometric.event-v36{
+ width:min(87vw,150dvh,1320px);height:min(70dvh,57vw);aspect-ratio:auto;left:50%;top:43%;
+ overflow:visible;isolation:isolate;
+}
+.event-v36 .event-wash,.event-v36 .event-ornaments,.event-v36 .event-floral-corner,.event-v36 .event-gold{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.event-v36 .event-wash{inset:-13% -10%;width:120%;height:126%;z-index:0;opacity:0;transform:scale(.85)}
+.event-v36 .event-wash img{width:100%;height:100%;object-fit:fill}
+.scene-five.active .event-wash{animation:event-wash-open 2.1s .35s ease-out both,event-wash-breathe 10s 2.45s ease-in-out infinite}
+@keyframes event-wash-open{from{opacity:0;transform:scale(.72)}to{opacity:.78;transform:scale(1)}}
+@keyframes event-wash-breathe{0%,100%{opacity:.78;transform:scale(1)}50%{opacity:.60;transform:scale(1.028)}}
+.event-v36 .event-ornaments{z-index:1;overflow:visible}
+.event-v36 .event-ornament{position:absolute;display:block;object-fit:fill;opacity:1}
+.event-v36 .event-ornament.left{left:-2.6%;top:1.5%;width:46%;height:88%}
+.event-v36 .event-ornament.right{right:-2.7%;bottom:0;width:47%;height:89%}
+.event-v36 .event-paper{position:absolute;left:5.8%;right:5.7%;top:16.9%;bottom:18.4%;z-index:2;opacity:0;background:radial-gradient(ellipse at 38% 35%,#fffdf2,#fff9e9 75%,#f7eed8);box-shadow:0 2px 8px #a87a3412}
+.scene-five.active .event-paper{animation:event-paper-in .9s 1.04s both}
+@keyframes event-paper-in{from{opacity:0}to{opacity:1}}
+.event-v36 .event-gold{z-index:3;overflow:visible}
+.event-v36 .event-floral-corner{z-index:6}
+.event-v36 .event-plant{position:absolute;left:var(--px);top:var(--py);width:var(--pw);aspect-ratio:auto;translate:-50% -50%;transform:rotate(var(--rot));transform-origin:var(--root);opacity:1}
+.event-v36 .event-plant img{display:block;width:100%;height:auto;max-width:none;transform-origin:var(--root);opacity:0;transform:scale(.04)}
+.scene-five.active .event-plant img{animation:event-bloom var(--bloom) var(--delay) cubic-bezier(.18,.75,.27,1) both,event-wind var(--period) calc(var(--delay) + var(--bloom)) ease-in-out infinite}
+@keyframes event-bloom{0%{opacity:0;transform:scale(.04) rotate(-15deg)}22%{opacity:1}75%{transform:scale(1.035) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0deg)}}
+@keyframes event-wind{0%,100%{transform:scale(1) rotate(0deg)}35%{transform:scale(1) rotate(var(--wind))}72%{transform:scale(1) rotate(calc(-1 * var(--wind)))}}
+.event-v36 .event-meeting-sprig{position:absolute;left:94.9%;top:83%;translate:-92% -82%;width:11.4%;z-index:7;transform-origin:90% 90%;opacity:0;transform:scale(.1)}
+.event-v36 .event-meeting-sprig img{display:block;width:100%;height:auto;transform-origin:90% 90%}
+.scene-five.active .event-meeting-sprig{animation:event-meeting 1s 2.72s cubic-bezier(.2,.72,.3,1) both}
+.scene-five.active .event-meeting-sprig img{animation:event-wind 6s 3.72s ease-in-out infinite;--wind:2.1deg}
+@keyframes event-meeting{0%{opacity:0;transform:translate(-55%,0) scale(.1) rotate(14deg)}30%{opacity:1}100%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}}
+.scene-five .event-v36 .geo-copy{z-index:5;inset:19% 12% 20% 19%;gap:clamp(1px,.48dvh,6px);justify-content:center}
+.scene-five.active .event-v36 .geo-copy{animation:fit-arrive .75s 3.2s both}
+.scene-five.active .event-v36 .event-row>div{animation-delay:4.1s}
+.scene-five.active .event-v36 .event-row>div:nth-child(2){animation-delay:4.35s}
+.scene-five.active .event-v36 .event-row>div:nth-child(3){animation-delay:4.6s}
+.scene-five .event-v36 .geo-copy h2{font-size:clamp(21px,4.8vmin,50px)}
+.scene-five .event-v36 .event-row{width:min(96%,520px)}
+@media(max-aspect-ratio:11/10){
+ .scene-five .geometric.event-v36{width:min(92vw,520px);height:min(61dvh,515px);top:44%}
+ .event-v36 .event-ornament.left{left:-1.5%;width:51%;height:66%;top:6%}
+ .event-v36 .event-ornament.right{right:-1.5%;width:51%;height:67%;bottom:4%}
+ .event-v36 .event-plant{width:calc(var(--pw)*1.08);top:calc(17% + (var(--py) - 17%)*.57)}
+ .event-v36 .event-meeting-sprig{width:15%}
+ .scene-five .event-v36 .geo-copy{inset:24% 12% 22% 13%;gap:clamp(3px,.55dvh,6px)}
+ .scene-five .event-v36 .geo-copy h2{font-size:clamp(21px,6vw,33px)}
+ .scene-five .event-v36 .geo-copy .eyebrow,.scene-five .event-v36 .geo-copy .address{font-size:clamp(11px,3.2vw,15px)}
+ .scene-five .event-v36 .geo-copy .venue{font-size:clamp(12px,3.3vw,17px)}
+ .scene-five .event-v36 .geo-copy .event-row>div{font-size:clamp(10px,2.85vw,14px)}
+ .scene-five .event-v36 .geo-copy .venue-label{font-size:11px}
+}
+@media(max-height:420px) and (min-aspect-ratio:11/10){
+ .scene-five .geometric.event-v36{height:73dvh;width:min(80vw,166dvh)}
+ .scene-five .event-v36 .geo-copy{inset:18% 12% 19% 19%;gap:1px}
+ .scene-five .event-v36 .geo-copy h2{font-size:clamp(17px,5.8dvh,28px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene-five.active .event-v36 .event-plant img,.scene-five.active .event-v36 .event-meeting-sprig{opacity:1!important;transform:none!important}
+ .scene-five.active .event-v36 .event-paper{opacity:1!important}
+ .scene-five.active .event-v36 .event-wash{opacity:.7!important;transform:none!important}
+}
+/* Keep the added portrait layout clear of decorations, with warm gold
+   line art and readable, balanced existing ceremony details. */
+.scene-five .event-v36 .geo-copy h2{font-size:clamp(25px,6vmin,55px)}
+.scene-five .event-v36 .geo-copy .venue{font-size:clamp(14px,2.9vmin,27px)}
+.scene-five .event-v36 .geo-copy .eyebrow,.scene-five .event-v36 .geo-copy .address{font-size:clamp(12px,2.2vmin,20px)}
+.scene-five .event-v36 .geo-copy .venue-label{font-size:clamp(11px,1.8vmin,17px)}
+.scene-five .event-v36 .geo-copy .event-row>div{font-size:clamp(12px,2.2vmin,19px)}
+.scene-five .event-v36 .geo-copy .event-row b{font-size:1em}
+.scene-five .event-v36 .geo-copy .event-row small{font-size:.82em}
+.scene-five.active .event-paper{animation-duration:1.35s;animation-delay:.95s}
+@media(max-aspect-ratio:11/10){
+ .scene-five .geometric.event-v36{width:min(89vw,520px)}
+ .event-v36 .event-plant{left:calc(2.7% + var(--px)*.97)}
+ .scene-five .event-v36 .geo-copy{inset:24% 11.5% 21% 13%}
+ .scene-five .event-v36 .geo-copy h2{font-size:clamp(23px,6.6vw,35px)}
+ .scene-five .event-v36 .geo-copy .event-row>div{font-size:clamp(11px,3.1vw,15px)}
+ .scene-five .event-v36 .geo-copy .venue{font-size:clamp(13px,3.55vw,18px)}
+ .scene-five .event-v36 .geo-copy .eyebrow,.scene-five .event-v36 .geo-copy .address{font-size:clamp(11px,3.3vw,15px)}
+}
+@media(max-height:420px) and (min-aspect-ratio:11/10){
+ .scene-five .event-v36 .geo-copy h2{font-size:clamp(17px,5.8dvh,28px)}
+ .scene-five .event-v36 .geo-copy .eyebrow,.scene-five .event-v36 .geo-copy .address,.scene-five .event-v36 .geo-copy .venue-label{font-size:clamp(8px,3.1dvh,12px)}
+ .scene-five .event-v36 .geo-copy .venue,.scene-five .event-v36 .geo-copy .event-row>div{font-size:clamp(9px,3.6dvh,14px)}
+}
+#stage:has(.scene-five.active) .air{
+ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='white'/%3E%3Crect x='5' y='9' width='90' height='64' rx='6' fill='black' filter='url(%23b)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+ mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='white'/%3E%3Crect x='5' y='9' width='90' height='64' rx='6' fill='black' filter='url(%23b)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+ -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+@media(min-aspect-ratio:11/10) and (min-height:421px){
+ .scene-five .event-v36 .geo-copy{inset:23% 12% 18% 19%;gap:clamp(1px,.37dvh,5px)}
+}
+
+/* One continuous, rooted watercolor bouquet with intact keyed sprites.
+   All foliage is arranged in a shared coordinate space, anchored at each
+   actual stem joint. Only its upper limbs sway, never the attachment. */
+.event-v36 .event-floral-corner.event-floral-v37{
+ top:-1%;left:-.8%;right:auto;bottom:auto;width:58%;height:101%;z-index:4;overflow:visible;
+}
+.event-floral-v37 .floral-bouquet{display:block;width:100%;height:100%;overflow:visible}
+.event-floral-v37 .floral-bloom,.event-floral-v37 .floral-wind{transform-origin:0 0;transform-box:view-box}
+.event-floral-v37 .floral-bloom{opacity:0;transform:scale(.035)}
+.event-floral-v37 .floral-stalks path{stroke-dasharray:1;stroke-dashoffset:1}
+.scene-five.active .event-floral-v37 .floral-stalks path{animation:connected-stalk 2.3s .38s cubic-bezier(.3,.05,.35,1) both}
+@keyframes connected-stalk{to{stroke-dashoffset:0}}
+.scene-five.active .event-floral-v37 .floral-bloom{animation:rooted-bloom var(--bloom) var(--delay) cubic-bezier(.20,.72,.25,1) both}
+.scene-five.active .event-floral-v37 .floral-wind{animation:rooted-breeze var(--period) calc(var(--delay) + var(--bloom)) ease-in-out infinite}
+@keyframes rooted-bloom{from{opacity:0;transform:scale(.035) rotate(-8deg)}25%{opacity:1}77%{transform:scale(1.02)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes rooted-breeze{0%,100%{transform:rotate(0deg)}36%{transform:rotate(var(--wind))}72%{transform:rotate(calc(-1 * var(--wind)))}}
+.scene-five.active .event-v36 .event-meeting-sprig{animation-delay:5.08s;animation-duration:1.45s}
+.scene-five.active .event-v36 .event-meeting-sprig img{animation-delay:6.53s}
+.scene-five.active .event-v36 .geo-copy{animation-delay:5.5s;animation-duration:1.1s}
+.scene-five.active .event-v36 .event-row>div{animation-delay:6.55s;animation-duration:.85s}
+.scene-five.active .event-v36 .event-row>div:nth-child(2){animation-delay:6.85s}
+.scene-five.active .event-v36 .event-row>div:nth-child(3){animation-delay:7.15s}
+.scene-five.active .event-paper{animation-duration:2.5s;animation-delay:1.25s}
+.scene-five.active .event-wash{animation-duration:3s,10s;animation-delay:.45s,3.45s}
+@media(max-aspect-ratio:11/10){
+ .event-v36 .event-floral-corner.event-floral-v37{top:5.8%;left:-.9%;width:74%;height:76%}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene-five.active .event-floral-v37 .floral-bloom{opacity:1!important;transform:none!important}
+ .scene-five.active .event-floral-v37 .floral-stalks path{stroke-dashoffset:0!important}
+}
+@media(min-aspect-ratio:11/10){.event-v36 .event-floral-corner.event-floral-v37{left:-4.2%;width:58%}}
+
+/* Frame 6 final alignment. All moving sprig pixels are restricted to the
+   true rectangular aperture, not the outer metallic double border. */
+.event-v36 .event-inner-ornaments{
+ position:absolute;inset:17.25% 6.05% 18.6% 6.05%;z-index:4;
+ overflow:hidden;pointer-events:none;
+}
+.event-v36 .event-inner-ornaments .event-meeting-sprig{
+ top:auto;left:auto;right:2.2%;bottom:3.4%;translate:none;width:12.1%;
+ transform-origin:90% 90%;max-height:34%;
+}
+.event-v36 .event-inner-ornaments .event-meeting-sprig img{
+ max-height:100%;object-fit:contain;object-position:bottom right;
+}
+.event-v36 .event-paper{overflow:hidden;background:radial-gradient(ellipse at 42% 42%,#fffdf3,#fff9e9 73%,#f7eed8)}
+.event-v36 .event-paper .event-inner-wash{
+ position:absolute;inset:-3%;width:106%;height:106%;max-width:none;
+ object-fit:fill;opacity:0;transform:scale(.65);pointer-events:none;
+}
+.scene-five.active .event-paper .event-inner-wash{
+ animation:event-inner-wash-open 3s 1.55s ease-in-out both,event-inner-wash-breathe 11s 4.55s ease-in-out infinite;
+}
+@keyframes event-inner-wash-open{from{opacity:0;transform:scale(.62)}to{opacity:.93;transform:scale(1)}}
+@keyframes event-inner-wash-breathe{0%,100%{opacity:.93;transform:scale(1)}50%{opacity:.76;transform:scale(1.035)}}
+.event-v36 .event-ornament.left{left:-5.8%;top:-1.8%}
+.event-v36 .event-ornament.right{right:-5.8%;bottom:-3.6%}
+@media(max-aspect-ratio:11/10){
+ .event-v36 .event-ornament.left{left:-4.6%;top:4%}
+ .event-v36 .event-ornament.right{right:-4.6%;bottom:.7%}
+ .event-v36 .event-inner-ornaments .event-meeting-sprig{width:16.2%;right:2.3%;bottom:2.7%}
+ .event-v36 .event-paper .event-inner-wash{inset:2% -10%;width:120%;height:96%;object-fit:fill;}
+}
+@media(max-height:420px) and (min-aspect-ratio:11/10){
+ .event-v36 .event-inner-ornaments .event-meeting-sprig{width:10.5%;bottom:3.5%}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene-five.active .event-paper .event-inner-wash{opacity:.85!important;transform:none!important}
+}
+
+/* Portrait phones: rotate the actual 1721x914 metallic rectangle, without
+   stretching it into a square. Its long side is scaled to the safe screen
+   height; the aperture, ornament layer and flower anchors all follow the
+   rotated geometry while the Marathi details remain upright. */
+@media(max-aspect-ratio:11/10){
+ .scene-five .geometric.event-v36{
+  --frame-long:min(78dvh,calc(95vw * 1.882932));
+  --frame-short:calc(var(--frame-long) * .53108658);
+  width:var(--frame-short);height:var(--frame-long);top:44%;left:50%;aspect-ratio:914/1721;
+ }
+ .event-v36 .event-gold,.event-v36 .event-ornaments{
+  inset:auto;left:50%;top:50%;width:var(--frame-long);height:var(--frame-short);
+  transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;
+ }
+ .event-v36 .event-ornament.left{left:-2.8%;top:-4.2%;width:46%;height:88%}
+ .event-v36 .event-ornament.right{right:-2.8%;bottom:-4.2%;width:47%;height:89%}
+ .event-v36 .event-paper{inset:5.95% 17.0% 5.85% 18.5%;}
+ .event-v36 .event-inner-ornaments{inset:6.1% 17.25% 6.1% 18.6%;}
+ .event-v36 .event-inner-ornaments .event-meeting-sprig{
+  right:auto;left:3%;bottom:2.4%;width:25%;max-height:18%;transform-origin:10% 90%;
+ }
+ .event-v36 .event-inner-ornaments .event-meeting-sprig img{scale:-1 1;transform-origin:10% 90%}
+ .event-v36 .event-floral-corner.event-floral-v37{
+  left:auto;right:2.5%;top:3.5%;width:66%;height:68%;transform:scaleX(-1);transform-origin:center;
+ }
+ .event-v36 .event-wash{inset:1% -18%;width:136%;height:98%}
+ .event-v36 .event-paper .event-inner-wash{inset:2% -22%;width:144%;height:96%;object-fit:fill}
+ .scene-five .event-v36 .geo-copy{
+  inset:14.5% 20.5% 13.5% 21%;gap:clamp(3px,.65dvh,7px);justify-content:center;text-align:center;
+ }
+ .scene-five .event-v36 .geo-copy h2{font-size:clamp(19px,5.8vw,30px);line-height:1.22}
+ .scene-five .event-v36 .geo-copy .eyebrow,.scene-five .event-v36 .geo-copy .address{font-size:clamp(10.5px,3.08vw,14px);line-height:1.45}
+ .scene-five .event-v36 .geo-copy .venue{font-size:clamp(12px,3.5vw,17px);line-height:1.35}
+ .scene-five .event-v36 .geo-copy .venue-label{font-size:clamp(10px,2.9vw,13px)}
+ .scene-five .event-v36 .geo-copy .event-row{
+  width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(3px,.55dvh,6px);
+ }
+ .scene-five .event-v36 .geo-copy .event-row>div{
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;
+  column-gap:5px;row-gap:1px;text-align:left;justify-content:stretch;
+  padding:.29em .56em;min-height:2.15em;font-size:clamp(11px,3.1vw,14px);
+ }
+ .scene-five .event-v36 .geo-copy .event-row>div small{text-align:left}
+ .scene-five .event-v36 .geo-copy .event-row>div b{text-align:right;line-height:1.25;overflow-wrap:normal}
+ .scene-five .event-v36 .geo-copy .event-row>div span{grid-column:2;text-align:right}
+ .scene-five .event-v36 .geo-copy .rule{height:6px}
+}
+.event-v36 .event-sprig-mirror{display:block;width:100%;height:auto;transform-origin:center}
+@media(max-aspect-ratio:11/10){
+ .event-v36 .event-inner-ornaments .event-meeting-sprig .event-sprig-mirror{transform:scaleX(-1)}
+ .event-v36 .event-inner-ornaments .event-meeting-sprig img{scale:1;transform-origin:90% 90%}
+ .event-v36 .event-inner-ornaments .event-meeting-sprig{left:4%;bottom:3%;width:25%}
+ .scene-five .event-v36 .geo-copy{gap:clamp(5px,1dvh,9px)}
+ .scene-five .event-v36 .geo-copy h2{font-size:clamp(20px,6.8vw,32px)}
+ .scene-five .event-v36 .geo-copy .eyebrow,.scene-five .event-v36 .geo-copy .address{font-size:clamp(11px,3.35vw,15px)}
+ .scene-five .event-v36 .geo-copy .event-row>div{font-size:clamp(11.5px,3.4vw,15px);padding:.34em .57em}
+ #stage:has(.scene-five.active) .air{
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='white'/%3E%3Crect x='12' y='5' width='76' height='78' rx='4' fill='black' filter='url(%23b)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='white'/%3E%3Crect x='12' y='5' width='76' height='78' rx='4' fill='black' filter='url(%23b)'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+ }
+}
+
+/* The sprig grows right into the rectangular corner. Its stem is
+   occluded by the gold above it, with only the inside foliage showing. */
+.event-v36 .event-inner-ornaments{
+ z-index:2;inset:15.75% 4.8% 16.9% 4.8%;overflow:hidden;
+}
+.event-v36 .event-inner-ornaments .event-meeting-sprig{
+ right:-1%;bottom:-2%;width:12.1%;transform-origin:90% 90%;
+}
+.event-v36 .event-paper .event-inner-wash{
+ inset:0;width:100%;height:100%;object-fit:fill;
+}
+.scene-five.active .event-paper .event-inner-wash{
+ animation:event-diffuse-open 3.25s 1.45s ease-in-out both,event-diffuse-breathe 12s 4.7s ease-in-out infinite;
+}
+@keyframes event-diffuse-open{
+ from{opacity:0;transform:scale(.88)}
+ to{opacity:1;transform:scale(1)}
+}
+@keyframes event-diffuse-breathe{
+ 0%,100%{opacity:1;transform:scale(1)}
+ 50%{opacity:.89;transform:scale(1.012)}
+}
+@media(max-aspect-ratio:11/10){
+ .event-v36 .event-inner-ornaments{inset:4.8% 15.75% 4.8% 16.9%}
+ .event-v36 .event-inner-ornaments .event-meeting-sprig{
+  left:-1.25%;right:auto;bottom:-.9%;width:25%;transform-origin:10% 90%;
+ }
+ .event-v36 .event-paper .event-inner-wash{inset:0;width:100%;height:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene-five.active .event-paper .event-inner-wash{opacity:1!important;transform:none!important}
+}
+
+/* Frame 6 • engagement stationery. The original floral animation, gold
+   border, burst and wash remain untouched; only the copy and left lineart
+   placement change. Use the shared, tested Marathi fonts. */
+@font-face{font-family:"MR-anekdevanagari";src:url("../marathi_calligraphic_fonts/fonts/anekdevanagari/font.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MR-laila";src:url("../marathi_calligraphic_fonts/fonts/laila/font.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@media(min-aspect-ratio:11/10){.event-v36 .event-ornament.left{top:5.5%}}
+.scene-five .event-v36 .engagement-copy{
+ inset:19.4% 11.4% 19.65% 19%;gap:clamp(2px,.36dvh,5px);
+ color:#68482b;justify-content:center;
+}
+.engagement-copy>*{flex-shrink:0}
+.scene-five .event-v36 .engagement-copy .engagement-rings{width:auto;height:clamp(22px,6.3dvh,64px);max-width:22%;object-fit:contain;}
+.scene-five .event-v36 .engagement-copy .eyebrow{
+ font-family:"MR-anekdevanagari",sans-serif;font-weight:400;font-size:clamp(11px,2.45dvh,22px);line-height:1.25;color:#916c3e;
+}
+.engagement-heading{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,12px);width:100%;min-width:0}
+.scene-five .event-v36 .engagement-copy .engagement-heading h2{
+ min-width:0;flex:1;width:auto;font-family:"MR-gotu",serif;font-weight:700;font-synthesis:weight;font-size:clamp(22px,5.9dvh,61px);line-height:1.26;color:#9b6928;
+}
+.engagement-heading .engagement-flourish{width:17%;max-width:104px;height:auto;object-fit:contain;flex:none}
+.scene-five .event-v36 .engagement-copy .event-row{
+ width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:clamp(2px,.65dvh,8px) 0;
+}
+.scene-five .event-v36 .engagement-copy .event-row>div{
+ border:0;border-radius:0;background:none;position:relative;
+ flex-direction:column;display:flex;align-items:center;justify-content:flex-start;
+ padding:.1em .65em;gap:.08em;font-size:clamp(11px,2.7dvh,23px);min-height:0;
+}
+.engagement-copy .event-row>div:nth-child(2)::before,.engagement-copy .event-row>div:nth-child(2)::after{
+ content:"";position:absolute;width:clamp(9px,2.25dvh,24px);height:110%;top:-5%;background:center/contain no-repeat;pointer-events:none;
+}
+.engagement-copy .event-row>div:nth-child(2)::before{left:-5px;background-image:url("assets/event-v41/divider-left.webp")}
+.engagement-copy .event-row>div:nth-child(2)::after{right:-5px;background-image:url("assets/event-v41/divider-right.webp")}
+.scene-five .event-v36 .engagement-copy .event-row small,.scene-five .event-v36 .engagement-copy .venue-label{
+ font-family:"MR-anekdevanagari",sans-serif;font-weight:400;font-size:.86em;line-height:1.25;color:#916c3e
+}
+.scene-five .event-v36 .engagement-copy .event-row b,.scene-five .event-v36 .engagement-copy .event-row span{
+ font-family:"MR-laila",serif;font-weight:600;line-height:1.3;color:#68482b;font-size:1em;white-space:normal;
+}
+.scene-five .event-v36 .engagement-copy .event-row span{font-size:.8em}
+.engagement-venue{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;font-size:clamp(11px,2.7dvh,24px)}
+.scene-five .event-v36 .engagement-copy .venue,.scene-five .event-v36 .engagement-copy .address{
+ font-family:"MR-laila",serif;font-weight:600;color:#68482b;line-height:1.25;font-size:1em;
+}
+.scene-five .event-v36 .engagement-copy .address{font-size:.82em;color:#916c3e}
+@media(max-aspect-ratio:11/10){
+ .event-v36 .event-ornament.left{left:1%;top:-4.2%}
+ .scene-five .event-v36 .engagement-copy{
+  inset:17% 20% 12% 21%;gap:clamp(3px,.68dvh,7px);
+ }
+ .scene-five .event-v36 .engagement-copy .engagement-rings{height:clamp(25px,6dvh,46px);max-width:40%}
+ .scene-five .event-v36 .engagement-copy .eyebrow{font-size:clamp(11px,3.3vw,15px);line-height:1.3}
+ .scene-five .event-v36 .engagement-copy .engagement-heading h2{font-size:clamp(20px,6.7vw,31px);line-height:1.3}
+ .engagement-heading{gap:2px}
+ .engagement-heading .engagement-flourish{width:10%;align-self:center}
+ .scene-five .event-v36 .engagement-copy .event-row{grid-template-columns:minmax(0,1fr);gap:clamp(4px,.85dvh,10px);margin:clamp(2px,.6dvh,7px) 0}
+ .scene-five .event-v36 .engagement-copy .event-row>div{
+  display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);
+  padding:0 .15em;align-items:center;gap:1px 5px;text-align:left;font-size:clamp(12px,3.65vw,16px);
+ }
+ .scene-five .event-v36 .engagement-copy .event-row>div:nth-child(2)::before,.scene-five .event-v36 .engagement-copy .event-row>div:nth-child(2)::after{display:none}
+ .scene-five .event-v36 .engagement-copy .event-row>div b,.scene-five .event-v36 .engagement-copy .event-row>div span{text-align:right;line-height:1.25}
+ .engagement-venue{font-size:clamp(12px,3.7vw,17px)}
+}
+@media(max-aspect-ratio:11/10){
+ .scene-five .event-v36 .engagement-copy{gap:clamp(5px,1.02dvh,10px)}
+ .scene-five .event-v36 .engagement-copy .engagement-heading h2{font-size:clamp(22px,7.5vw,33px)}
+ .engagement-heading .engagement-flourish{width:13%}
+ .scene-five .event-v36 .engagement-copy .event-row{gap:clamp(7px,1.6dvh,15px);margin:clamp(4px,.9dvh,9px) 0}
+ .scene-five .event-v36 .engagement-copy .event-row>div{font-size:clamp(12px,4vw,17px)}
+ .engagement-venue{font-size:clamp(12px,4vw,18px);gap:2px}
+}
+
+/* Frame 6: increase every Marathi text size while protecting the
+   section rhythm. Keep the venue label inline with its venue name. */
+.scene-five .event-v36 .engagement-copy{
+ inset:18.6% 10.8% 19.15% 18%;gap:clamp(3px,.5dvh,7px);
+}
+.scene-five .event-v36 .engagement-copy .engagement-rings{height:clamp(22px,5.6dvh,62px)}
+.scene-five .event-v36 .engagement-copy .eyebrow{font-size:clamp(13px,2.95dvh,28px);line-height:1.22}
+.scene-five .event-v36 .engagement-copy .engagement-heading h2{font-size:clamp(24px,7.35dvh,76px)}
+.scene-five .event-v36 .engagement-copy .event-row{margin:clamp(5px,1.05dvh,13px) 0}
+.scene-five .event-v36 .engagement-copy .event-row>div{font-size:clamp(13px,3.35dvh,32px);padding:.08em .5em;gap:.12em}
+.scene-five .event-v36 .engagement-copy .event-row small{font-size:.91em;color:#89632f}
+.scene-five .event-v36 .engagement-copy .event-row b{line-height:1.23}
+.scene-five .event-v36 .engagement-copy .event-row span{font-size:.86em;line-height:1.16}
+.scene-five .event-v36 .engagement-copy .engagement-venue{font-size:clamp(13px,3.38dvh,33px);gap:clamp(2px,.48dvh,6px)}
+.scene-five .event-v36 .engagement-copy .venue-line{font-size:1em;line-height:1.34;max-width:100%;text-align:center}
+.scene-five .event-v36 .engagement-copy .venue-line .venue-label{font-size:.97em;white-space:nowrap;color:#89632f;margin-right:.13em}
+.scene-five .event-v36 .engagement-copy .venue-line .venue{font-size:1em;line-height:1.34}
+.scene-five .event-v36 .engagement-copy .address{font-size:.91em;line-height:1.25}
+@media(max-aspect-ratio:11/10){
+ .scene-five .event-v36 .engagement-copy{inset:16.8% 19.5% 12.3% 20.5%;gap:clamp(5px,1.12dvh,10px)}
+ .scene-five .event-v36 .engagement-copy .engagement-rings{height:clamp(26px,6dvh,49px)}
+ .scene-five .event-v36 .engagement-copy .eyebrow{font-size:clamp(12.5px,3.95vw,17px);line-height:1.29}
+ .scene-five .event-v36 .engagement-copy .engagement-heading h2{font-size:clamp(24px,8.4vw,36px)}
+ .engagement-heading .engagement-flourish{width:10%}
+ .scene-five .event-v36 .engagement-copy .event-row{gap:clamp(7px,1.45dvh,15px);margin:clamp(4px,.9dvh,9px) 0}
+ .scene-five .event-v36 .engagement-copy .event-row>div{padding:0 .1em;font-size:clamp(13px,4.5vw,19px);grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);column-gap:4px}
+ .scene-five .event-v36 .engagement-copy .engagement-venue{font-size:clamp(13px,4.48vw,19px);gap:4px}
+ .scene-five .event-v36 .engagement-copy .venue-line{line-height:1.4}
+}
+/* A little breathing room above the rings and below the address. The fit
+   calculation counts the date row's margins as part of the content. */
+@media(min-aspect-ratio:11/10){
+ .scene-five .event-v36 .engagement-copy{inset:20.1% 10.8% 21.15% 18%}
+ .scene-five .event-v36 .engagement-copy .engagement-rings{height:clamp(21px,4.8dvh,54px)}
+ .scene-five .event-v36 .engagement-copy .engagement-heading h2{font-size:clamp(23px,7.1dvh,73px)}
+ .scene-five .event-v36 .engagement-copy .event-row{margin:clamp(4px,.9dvh,11px) 0}
+}
+
+/* Venue line: the address is part of the one editable venue string.
+   A deliberate break above distinguishes this final section. */
+.scene-five .event-v36 .engagement-copy .engagement-venue{margin-top:clamp(5px,.95dvh,12px)}
+.scene-five .event-v36 .engagement-copy .venue-line{line-height:1.4}
+@media(min-aspect-ratio:11/10){
+ .scene-five .event-v36 .engagement-copy .venue-line{white-space:nowrap}
+ .scene-five .event-v36 .engagement-copy .engagement-venue{font-size:clamp(12px,3.28dvh,32px)}
+}
+@media(max-aspect-ratio:11/10){
+ .scene-five .event-v36 .engagement-copy .venue-line{white-space:normal}
+}
+
+/* Frame 7 • open watercolor sunflower field; no box or circular wreath.
+   The title's fine gold particles converge on the same shaped title raster;
+   the zoom continues through the reveal, then details arrive section-wise. */
+.scene-haldi{overflow:hidden}
+.haldi-content{
+ --haldi-zoom:1;
+ position:absolute;left:50%;top:43%;width:min(83vw,98dvh,1260px);transform:translate(-50%,-50%) scale(var(--haldi-zoom));transform-origin:center;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ gap:clamp(6px,1.25dvh,17px);color:#614321;
+}
+.haldi-content p{margin:0}
+.haldi-tagline{font:400 clamp(15px,3.1dvh,31px)/1.3 "MR-anekdevanagari",sans-serif;color:#8f6933;opacity:0}
+.haldi-title-row{display:flex;align-items:center;justify-content:center;width:100%;gap:clamp(4px,1vw,15px)}
+.haldi-title-row .haldi-flourish{width:16%;max-width:150px;object-fit:contain;height:auto;opacity:0}
+.haldi-title{
+ position:relative;flex:1;min-width:0;font:700 clamp(38px,9.4dvh,98px)/1.35 "MR-gotu",serif;color:#96611e;font-synthesis:weight;
+}
+.haldi-title-source{display:block}
+.haldi-title-art{display:none;width:100%;height:1.43em}
+.scene-haldi.haldi-canvas-ready .haldi-title-art{display:block}
+.scene-haldi.haldi-canvas-ready .haldi-title-source{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap}
+.haldi-spiral{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.haldi-dates{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:clamp(5px,1.4dvh,17px) 0;
+ align-items:stretch;
+}
+.haldi-detail{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 .35em;gap:clamp(2px,.4dvh,6px);opacity:0;font-size:clamp(16px,3.75dvh,37px)}
+.haldi-detail small,.haldi-venue-label{font-family:"MR-anekdevanagari",sans-serif;font-weight:400;color:#916a33;font-size:.9em;line-height:1.23}
+.haldi-detail b,.haldi-venue-name{font-family:"MR-laila",serif;font-weight:600;line-height:1.32;color:#5e4021}
+.haldi-detail:nth-child(2)::before,.haldi-detail:nth-child(2)::after{
+ content:"";position:absolute;top:-4%;height:108%;width:clamp(10px,2.2dvh,27px);background:center/contain no-repeat;
+}
+.haldi-detail:nth-child(2)::before{left:-5px;background-image:url("assets/event-v41/divider-left.webp")}
+.haldi-detail:nth-child(2)::after{right:-5px;background-image:url("assets/event-v41/divider-right.webp")}
+.haldi-venue{width:100%;margin-top:clamp(6px,1.4dvh,19px);opacity:0;font-size:clamp(16px,3.55dvh,35px);line-height:1.4}
+.haldi-venue-label{white-space:nowrap;font-size:1em}
+.scene-haldi.active .haldi-tagline,.scene-haldi.active .haldi-flourish{animation:haldi-fade-up 1.1s 4.45s both}
+.scene-haldi.active .haldi-detail{animation:haldi-fade-up 1s 5.55s both}
+.scene-haldi.active .haldi-detail:nth-child(2){animation-delay:5.85s}
+.scene-haldi.active .haldi-detail:nth-child(3){animation-delay:6.15s}
+.scene-haldi.active .haldi-venue{animation:haldi-fade-up 1.25s 7.25s both}
+@keyframes haldi-fade-up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(min-aspect-ratio:11/10) and (max-height:480px){
+ .haldi-content{width:min(92vw,145dvh);gap:4px;top:43%}
+ .haldi-title{font-size:clamp(25px,10dvh,53px)}
+ .haldi-detail,.haldi-venue{font-size:clamp(11px,3.8dvh,21px)}
+ .haldi-tagline{font-size:clamp(10px,3.1dvh,18px)}
+ .haldi-dates{margin:3px 0}.haldi-venue{margin-top:3px}
+}
+@media(max-aspect-ratio:11/10){
+ .haldi-content{width:88vw;top:43%;gap:clamp(12px,2.15dvh,23px)}
+ .haldi-title-row{gap:3px}
+ .haldi-title{font-size:clamp(31px,11vw,60px)}
+ .haldi-title-row .haldi-flourish{width:12%;max-width:44px}
+ .haldi-tagline{font-size:clamp(14px,4.2vw,19px)}
+ .haldi-dates{grid-template-columns:minmax(0,1fr);gap:clamp(9px,1.8dvh,17px);width:84%;margin:5px 0}
+ .haldi-detail{display:grid;grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr);gap:6px;font-size:clamp(16px,4.6vw,22px);text-align:left;align-items:center}
+ .haldi-detail b{text-align:right}
+ .haldi-detail:nth-child(2)::before,.haldi-detail:nth-child(2)::after{display:none}
+ .haldi-venue{font-size:clamp(15px,4.7vw,23px);margin-top:clamp(7px,1.6dvh,16px);width:100%}
+}
+@media(prefers-reduced-motion:reduce){.scene-haldi.active .haldi-tagline,.scene-haldi.active .haldi-flourish,.scene-haldi.active .haldi-detail,.scene-haldi.active .haldi-venue{opacity:1!important;transform:none!important;animation:none!important}.haldi-spiral{display:none}}
+.event-locality{white-space:nowrap}
+/* Preserve the moving petals outside the reading area. Soft elliptical
+   falloff lets ambient petals move through the open field without covering text. */
+#stage:has(.scene-haldi.active) .air{
+ -webkit-mask-image:radial-gradient(ellipse 39% 34% at 50% 41%,transparent 74%,#000 100%);
+ mask-image:radial-gradient(ellipse 39% 34% at 50% 41%,transparent 74%,#000 100%);
+}
+@media(max-aspect-ratio:11/10){
+ #stage:has(.scene-haldi.active) .air{
+  -webkit-mask-image:radial-gradient(ellipse 58% 30% at 50% 42%,transparent 80%,#000 100%);
+  mask-image:radial-gradient(ellipse 58% 30% at 50% 42%,transparent 80%,#000 100%);
+ }
+}
+
+/* Ceramic-gold ink becomes polished metal: the static gold bevel is drawn
+   inside the fully shaped glyph raster. A masked diagonal specular band
+   glides continuously across the exact same letters after they form. */
+.ceremony-gold{position:relative}
+.ceremony-gold canvas{filter:drop-shadow(0 1px .55px #75461654)}
+.ceremony-gold .ceremony-gold-sheen{
+ position:absolute;inset:0;display:block;pointer-events:none;opacity:0;
+ -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+ -webkit-mask-position:center;mask-position:center;
+ -webkit-mask-size:100% 100%;mask-size:100% 100%;
+ background-image:linear-gradient(108deg,transparent 24%,#fff4cb00 38%,#fff4cb70 47%,#fffdf0e8 50%,#fff4cb70 53%,#fff4cb00 62%,transparent 76%);
+ background-size:280% 100%;background-position:150% 0;
+ mix-blend-mode:screen;transition:opacity .55s ease-out;
+}
+.scene.active .ceremony-gold[data-ink-progress="1.000"] .ceremony-gold-sheen[data-mask-ready="true"],
+.scene-haldi.active[data-spiral-progress="1.000"] .ceremony-gold-sheen[data-mask-ready="true"]{
+ opacity:.9;animation:ceremony-plating 6.8s linear infinite;
+}
+@keyframes ceremony-plating{
+ 0%{background-position:150% 0}
+ 100%{background-position:-120% 0}
+}
+@media(prefers-reduced-motion:reduce){
+ .ceremony-gold .ceremony-gold-sheen{animation:none!important;opacity:0!important}
+}
+
+/* Frame 7 keeps its final title as a single native shaped text run.
+   A moving shine colors the entire intact glyph, with no white stripe that
+   makes letters or vowel marks look broken. The hidden raster is only used
+   to sample particle destinations. */
+.scene-haldi .haldi-title{white-space:nowrap;overflow:visible;letter-spacing:normal;word-break:keep-all}
+.scene-haldi.haldi-canvas-ready .haldi-title-art{opacity:0!important}
+.scene-haldi .haldi-title-source{
+ display:block;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
+ font-size:var(--haldi-title-size,1em);line-height:var(--haldi-title-line,1.43);
+ font-family:"MR-gotu",serif;font-weight:700;color:#9b6a25;
+ text-align:center;
+}
+.scene-haldi.haldi-canvas-ready .haldi-title-source{
+ position:absolute;inset:0;width:100%;height:100%;clip-path:none;overflow:visible;
+}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ .scene-haldi .haldi-title-source{
+  background-image:linear-gradient(108deg,transparent 32%,#ffe9a500 39%,#ffe9a577 49%,#ffe9a500 59%,transparent 67%),linear-gradient(180deg,#75440f 5%,#a97026 23%,#d2a64a 38%,#a26a21 48%,#d3a248 59%,#a36c23 73%,#75440f 92%);
+  background-size:280% 100%,100% 100%;background-repeat:no-repeat;background-position:150% 0,0 0;
+  background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px .45px #83501e47);
+ }
+ .scene-haldi.active[data-spiral-progress="1.000"] .haldi-title-source{animation:haldi-native-plating 6.8s linear infinite}
+}
+@keyframes haldi-native-plating{0%{background-position:150% 0,0 0}100%{background-position:-120% 0,0 0}}
+.scene-haldi .ceremony-gold-sheen{display:none!important}
+@media(max-aspect-ratio:11/10){.haldi-title-row .haldi-flourish{width:9%;max-width:37px}}
+@media(prefers-reduced-motion:reduce){.scene-haldi .haldi-title-source{animation:none!important}}
+
+/* Haldi: expansive, soft-edged wet pigment, not an isolated spot. */
+.haldi-water-wash{position:absolute;left:50%;top:44%;width:min(118vw,158dvh);height:88dvh;max-width:none!important;object-fit:fill!important;transform:translate(-50%,-50%) scale(.86);opacity:0;pointer-events:none}
+.scene-haldi.active .haldi-water-wash{animation:haldi-wash-spread 3.8s .1s ease-in-out both,haldi-wash-breathe 10s 3.9s ease-in-out infinite}
+@keyframes haldi-wash-spread{from{opacity:0;transform:translate(-50%,-50%) scale(.72)}to{opacity:.91;transform:translate(-50%,-50%) scale(1)}}
+@keyframes haldi-wash-breathe{0%,100%{opacity:.91;transform:translate(-50%,-50%) scale(1)}50%{opacity:.78;transform:translate(-50%,-50%) scale(1.027)}}
+.scene-haldi.haldi-exiting .haldi-content{opacity:0;transition:opacity .85s ease-out}
+.scene-haldi.haldi-exiting .haldi-title-source{opacity:0!important}
+.scene-haldi.haldi-exiting .haldi-water-wash{opacity:0!important;transition:opacity 1.3s ease-out;animation:none!important}
+.ceremony-extra-petal{display:none!important}
+#stage:has(.scene-haldi.active,.scene-mangal.active) .ceremony-extra-petal{display:block!important}
+
+/* Mangalashtak: the two original watercolor stems begin close together;
+   we grow them from the lower roots and move them outward as a pair. */
+.scene-mangal{overflow:hidden}
+.mangal-garden{position:absolute;inset:0;pointer-events:none}
+.mangal-branch{position:absolute;top:50%;height:min(74dvh,69vw);width:auto;aspect-ratio:468/840;transform-origin:90% 96%}
+.mangal-branch-right{aspect-ratio:418/840;transform-origin:10% 96%}
+.mangal-branch-left{left:clamp(2vw,6vw,14vw);transform:translate(0,-56%)}
+.mangal-branch-right{right:clamp(2vw,6vw,14vw);transform:translate(0,-56%)}
+.mangal-branch canvas,.mangal-branch img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mangal-branch canvas{display:none}
+.mangal-branch.branch-ready canvas{display:block}
+.mangal-branch.branch-ready img{visibility:hidden}
+.scene-mangal.active .mangal-branch-left{animation:mangal-open-left 5.4s cubic-bezier(.24,.61,.26,1) both}
+.scene-mangal.active .mangal-branch-right{animation:mangal-open-right 5.4s cubic-bezier(.24,.61,.26,1) both}
+@keyframes mangal-open-left{0%{transform:translate(68%,-56%) rotate(7deg) scale(.90)}36%{transform:translate(64%,-56%) rotate(5deg) scale(1)}100%{transform:translate(0,-56%) rotate(0) scale(1)}}
+@keyframes mangal-open-right{0%{transform:translate(-68%,-56%) rotate(-7deg) scale(.90)}36%{transform:translate(-64%,-56%) rotate(-5deg) scale(1)}100%{transform:translate(0,-56%) rotate(0) scale(1)}}
+.mangal-content{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(52vw,88dvh,850px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(5px,1.2dvh,15px);color:#68472b;z-index:2}
+.mangal-title-block{width:100%;opacity:0;transform-origin:center}
+.mangal-tagline{font:400 clamp(13px,2.9dvh,27px)/1.4 "MR-anekdevanagari",sans-serif;color:#8f6735}
+.mangal-title{font:700 clamp(36px,8.5dvh,90px)/1.35 "MR-gotu",serif;white-space:nowrap;color:#a36e25;font-synthesis:weight}
+.ceremony-native-gold{
+ background:linear-gradient(108deg,transparent 32%,#fff0b770 49%,transparent 65%),linear-gradient(180deg,#74450f 5%,#c18a2e 24%,#e0b65e 41%,#a66c22 49%,#d6a040 62%,#87511b 88%);
+ background-size:280% 100%,100% 100%;background-position:150% 0,0 0;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 1px .45px #83501e47)
+}
+.scene-mangal.active .mangal-title{animation:haldi-native-plating 6.8s 3s linear infinite}
+.scene-mangal.active .mangal-title-block{animation:mangal-title-rise 5.15s .7s cubic-bezier(.21,.65,.28,1) both}
+@keyframes mangal-title-rise{0%{opacity:0;transform:translateY(10dvh) scale(.6)}34%{opacity:1;transform:translateY(10dvh) scale(1.09)}62%{transform:translateY(8dvh) scale(1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.mangal-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin-top:clamp(7px,1.3dvh,15px);gap:6px}
+.mangal-dates>div{display:flex;flex-direction:column;align-items:center;position:relative;gap:3px;opacity:0;font-size:clamp(15px,3.2dvh,31px)}
+.mangal-dates small,.mangal-venue p>span{font-family:"MR-anekdevanagari",sans-serif;font-weight:400;color:#8f6735;font-size:.91em;line-height:1.3}
+.mangal-dates b,.mangal-venue b{font-family:"MR-laila",serif;font-weight:600;line-height:1.38;color:#624523}
+.mangal-dates>div:nth-child(2)::before,.mangal-dates>div:nth-child(2)::after{content:"";position:absolute;height:99%;width:clamp(9px,2dvh,20px);top:1%;background:center/contain no-repeat}
+.mangal-dates>div:nth-child(2)::before{left:-8px;background-image:url("assets/event-v41/divider-left.webp")}
+.mangal-dates>div:nth-child(2)::after{right:-8px;background-image:url("assets/event-v41/divider-right.webp")}
+.mangal-venue{width:100%;font-size:clamp(15px,3.28dvh,30px);margin-top:clamp(5px,1.15dvh,12px);opacity:0;line-height:1.4}
+.mangal-venue p>span{white-space:nowrap;font-size:1em}
+.scene-mangal.active .mangal-dates>div{animation:haldi-fade-up .95s 5.55s both}
+.scene-mangal.active .mangal-dates>div:nth-child(2){animation-delay:5.85s}
+.scene-mangal.active .mangal-dates>div:nth-child(3){animation-delay:6.15s}
+.scene-mangal.active .mangal-venue{animation:haldi-fade-up 1.1s 7.15s both}
+.scene-mangal .event-actions{opacity:0;margin-top:clamp(3px,.9dvh,9px)}
+.scene-mangal.active .event-actions{animation:haldi-fade-up .8s 8.2s both}
+@media(max-aspect-ratio:11/10){
+ .haldi-water-wash{width:150vw;height:80dvh}
+ .mangal-branch{top:34%;height:min(52dvh,66vw)}
+ .mangal-branch-left{left:-3.25%;transform:translate(0,-56%)}
+ .mangal-branch-right{right:-3.25%;transform:translate(0,-56%)}
+ .mangal-content{top:43%;width:88vw;gap:clamp(8px,1.5dvh,15px)}
+ .mangal-title-block{width:66%;margin-bottom:clamp(4px,1dvh,10px)}
+ .mangal-tagline{font-size:clamp(12px,3.6vw,17px)}
+ .mangal-title{font-size:clamp(27px,8.4vw,44px)}
+ .mangal-dates{grid-template-columns:minmax(0,1fr);width:62%;gap:clamp(7px,1.3dvh,13px);margin-top:3px}
+ .mangal-dates>div{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);font-size:clamp(13px,3.85vw,17px);text-align:left;align-items:center;gap:4px}
+ .mangal-dates b{text-align:right}
+ .mangal-dates>div:nth-child(2)::before,.mangal-dates>div:nth-child(2)::after{display:none}
+ .mangal-venue{font-size:clamp(14px,4.2vw,18px);width:88%;margin-top:clamp(6px,1.2dvh,13px)}
+ .scene-mangal .event-actions a{font-size:clamp(11px,3.3vw,15px);padding:.45em .65em}
+}
+@media(max-height:420px) and (min-aspect-ratio:11/10){
+ .mangal-content{width:57vw;gap:4px}
+ .mangal-title{font-size:clamp(24px,8.5dvh,40px)}
+ .mangal-dates>div,.mangal-venue{font-size:clamp(11px,3.6dvh,17px);gap:0}
+ .mangal-tagline{font-size:clamp(10px,3dvh,14px)}
+ .mangal-dates,.mangal-venue,.scene-mangal .event-actions{margin-top:3px}
+}
+#stage:has(.scene-mangal.active) .air{
+ -webkit-mask-image:radial-gradient(ellipse 36% 34% at 50% 43%,transparent 77%,#000 100%);
+ mask-image:radial-gradient(ellipse 36% 34% at 50% 43%,transparent 77%,#000 100%);
+}
+@media(max-aspect-ratio:11/10){#stage:has(.scene-mangal.active) .air{-webkit-mask-image:radial-gradient(ellipse 59% 34% at 50% 43%,transparent 80%,#000 100%);mask-image:radial-gradient(ellipse 59% 34% at 50% 43%,transparent 80%,#000 100%)}}
+@media(prefers-reduced-motion:reduce){
+ .scene-haldi.active .haldi-water-wash{opacity:.9;animation:none!important}
+ .scene-mangal.active .mangal-branch{animation:none!important}
+ .scene-mangal.active .mangal-title-block,.scene-mangal.active .mangal-dates>div,.scene-mangal.active .mangal-venue,.scene-mangal.active .event-actions{opacity:1!important;transform:none!important;animation:none!important}
+}
+/* On narrow portrait screens keep the stem art beside the title and the
+   central date column clear, with the venue below the botanical tips. */
+@media(max-aspect-ratio:11/10){
+ .mangal-branch{top:31%;height:min(48dvh,54vw)}
+ .mangal-branch-left{left:-5.5%}
+ .mangal-branch-right{right:-5.5%}
+ .mangal-dates{width:60%}
+}
+.haldi-water-wash{-webkit-mask-image:radial-gradient(ellipse at center,#000 18%,#000b 62%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 18%,#000b 62%,transparent 100%)}
+@media(max-aspect-ratio:11/10){
+ .mangal-branch{top:27%;height:min(46dvh,47vw)}
+ .mangal-branch-left{left:.6%}
+ .mangal-branch-right{right:.6%}
+ .mangal-dates{width:56%}
+}

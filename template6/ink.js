@@ -57,6 +57,21 @@
     return ctx.createPattern(boardWoodTile,'repeat')||fallback;
   }
 
+  // Brushed gold with dark bevel bands and a narrow polished highlight.
+  // Render each fully shaped line against its own glyph bounds.
+  function metallicFill(ctx,top,bottom){
+    const g=ctx.createLinearGradient(0,top,0,Math.max(top+1,bottom));
+    [[0,'#77420f'],[.08,'#c8902b'],[.24,'#e4b856'],[.40,'#b77c24'],[.47,'#fff1b4'],[.53,'#ecc365'],[.64,'#a4671a'],[.82,'#d5a143'],[1,'#7b4713']].forEach(([p,c])=>g.addColorStop(p,c));
+    return g;
+  }
+  function prepareGoldSheen(el,canvas){
+    const shine=el.querySelector('.ceremony-gold-sheen');
+    if(!shine)return;
+    const mask='url("'+canvas.toDataURL('image/png')+'")';
+    shine.style.maskImage=mask;shine.style.webkitMaskImage=mask;
+    shine.dataset.maskReady='true';
+  }
+
   function prepare(state) {
     const el=state.el;
     if(!el.isConnected)return;
@@ -74,9 +89,11 @@
     const baseSize=parseFloat(css.fontSize)*density;
     let size=baseSize;
     const text=source.trim().replace(/\s+/g,' ') || '';
+    const mobileRows=el.dataset.mobileTwoLines==='true' && matchMedia('(max-aspect-ratio:11/10)').matches && text.split(' ').length===2;
     function setFont(n){ctx.font=`${css.fontStyle} ${css.fontWeight} ${n}px ${family}`;ctx.direction=direction;ctx.textAlign='center';ctx.textBaseline='alphabetic';if(oneLine&&'lang' in ctx)ctx.lang='mr';}
     function wrap() {
       const max=W-2*pad, words=text.split(' '), rows=[];
+      if(mobileRows)return words;
       let row='';
       for(const word of words) {
         const next=row?row+' '+word:word;
@@ -95,7 +112,7 @@
     // Prefer one line for ordinary auspicious captions. This keeps
     // punctuation such as the closing double danda attached to the phrase.
     const measured=ctx.measureText(text).width;
-    if(!oneLine&&measured>W-2*pad && graphemes(text).length<=35 && measured<(W-2*pad)*1.65){
+    if(!oneLine&&!mobileRows&&measured>W-2*pad && graphemes(text).length<=35 && measured<(W-2*pad)*1.65){
       size=Math.max(17,size*(W-2*pad)/measured*.985);
       setFont(size);
     }
@@ -125,6 +142,7 @@
     lines.forEach((line,j)=>{
       const metrics=ctx.measureText(line), tw=metrics.width,
         baseline=boardLine?pad+j*lineH+(lineH-(metrics.actualBoundingBoxAscent||size)-(metrics.actualBoundingBoxDescent||0))/2+(metrics.actualBoundingBoxAscent||size):pad+j*lineH+size*1.02;
+      if(el.dataset.goldPlating==='true')ctx.fillStyle=metallicFill(ctx,baseline-(metrics.actualBoundingBoxAscent||size),baseline+(metrics.actualBoundingBoxDescent||size*.15));
       ctx.fillText(line,W/2,baseline);
       const units=graphemes(line), bounds=[0];let prefix='';
       for(const u of units){prefix+=u;bounds.push(ctx.measureText(prefix).width);}
@@ -132,6 +150,7 @@
       rowInfo.push({x0:(W-tw)/2,tw,bounds,rowStart,num:Math.max(1,units.length)});
     });
     const original=ctx.getImageData(0,0,W,H);
+    if(el.dataset.goldPlating==='true')prepareGoldSheen(el,cv);
     function groupAt(p){
       const x=p%W,y=Math.floor(p/W),r=rowInfo[clamp(Math.floor((y-pad)/lineH),0,rowInfo.length-1)];
       const local=direction==='rtl'?r.tw-(x-r.x0):x-r.x0;
@@ -302,5 +321,5 @@
     if(state.start===null)state.start=now;
     paint(state,(now-state.start)/state.duration);
   }
-  window.Template3Ink={mount,advance,advanceFamily,setProgress:paint,dispose:state=>state?.observer?.disconnect()};
+  window.Template3Ink={mount,advance,advanceFamily,metallicFill,prepareGoldSheen,setProgress:paint,dispose:state=>state?.observer?.disconnect()};
 })();

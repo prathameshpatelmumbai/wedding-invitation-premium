@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" preserveAspectRatio="none">
+ <defs>
+  <!-- Broad pigment pools; zero alpha at the far edges, with no isolated
+       outlined blob. Slightly different radii blend the wet colours. -->
+  <radialGradient id="gold" cx=".50" cy=".49" r=".74" gradientUnits="objectBoundingBox">
+   <stop offset="0" stop-color="#efd18a" stop-opacity=".69"/>
+   <stop offset=".29" stop-color="#f2d992" stop-opacity=".58"/>
+   <stop offset=".56" stop-color="#efdfad" stop-opacity=".36"/>
+   <stop offset=".83" stop-color="#eee4ba" stop-opacity=".13"/>
+   <stop offset="1" stop-color="#f7edce" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="sage" cx=".24" cy=".48" r=".64" gradientUnits="objectBoundingBox">
+   <stop offset="0" stop-color="#b2c190" stop-opacity=".43"/>
+   <stop offset=".41" stop-color="#bccca1" stop-opacity=".30"/>
+   <stop offset=".75" stop-color="#cdd4b5" stop-opacity=".13"/>
+   <stop offset="1" stop-color="#d8dfc5" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="sage2" cx=".78" cy=".53" r=".59" gradientUnits="objectBoundingBox">
+   <stop offset="0" stop-color="#becb94" stop-opacity=".36"/>
+   <stop offset=".42" stop-color="#c5d0a4" stop-opacity=".24"/>
+   <stop offset=".78" stop-color="#d4dcb6" stop-opacity=".095"/>
+   <stop offset="1" stop-color="#e4e9d2" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="edge" cx=".5" cy=".5" r=".76">
+   <stop offset="0" stop-color="white"/>
+   <stop offset=".40" stop-color="white"/>
+   <stop offset=".70" stop-color="white" stop-opacity=".70"/>
+   <stop offset=".92" stop-color="white" stop-opacity=".19"/>
+   <stop offset="1" stop-color="white" stop-opacity="0"/>
+  </radialGradient>
+  <mask id="soft-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="650"><rect width="1000" height="650" fill="url(#edge)"/></mask>
+  <filter id="wet" x="-12%" y="-20%" width="124%" height="140%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".010 .019" numOctaves="3" seed="23" result="noise"/>
+   <feDisplacementMap in="SourceGraphic" in2="noise" scale="36" xChannelSelector="R" yChannelSelector="G"/>
+   <feGaussianBlur stdDeviation="1.8"/>
+  </filter>
+ </defs>
+ <g mask="url(#soft-edge)">
+  <g filter="url(#wet)">
+   <rect x="-70" y="-65" width="1140" height="780" fill="url(#gold)"/>
+   <rect x="-90" y="-70" width="1180" height="790" fill="url(#sage)"/>
+   <rect x="-90" y="-70" width="1180" height="790" fill="url(#sage2)"/>
+  </g>
+ </g>
+</svg>

@@ -16,7 +16,10 @@ let boardPan=null, signExit=null, portraitTransfer=null, portraitRevealState=nul
 const portraitInks=new Map();
 const PAN_MS=2400, WORLD_GAP=1.18, PAN_SETTLED_AGE=5700;
 let fieldPosition=0,fieldBuilt=false;
-const inkStarts=[0,5850,0,900,950,1500,1650,0];
+const inkStarts=[0,5850,0,900,950,5850,0,1650,0];
+const haldiIndex=scenes.findIndex(scene=>scene.classList.contains("scene-haldi"));
+const mangalIndex=scenes.findIndex(scene=>scene.classList.contains("scene-mangal"));
+let haldiExit=null;
 const boardScene=scenes.findIndex(scene=>scene.classList.contains("scene-one"));
 const vortexScene=scenes.findIndex(scene=>scene.contains(document.getElementById("vortex")));
 const rng=(seed)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return(seed>>>0)/4294967296};
@@ -179,6 +182,12 @@ function makeAir(){
  }
 }
 makeGarden();makeAir();
+ for(let i=0;i<(mobile.matches?7:12);i++){
+  const im=makeImg('assets/cutouts/petal-'+(1+i%18)+'.png','leaf-fly ceremony-extra-petal'),dur=10+i*.7;
+  const props={top:(i%2===0?7+i*1.4:69+i*1.3)+'%',size:(mobile.matches?22+i%4*5:32+i%5*8)+'px',time:dur+'s',lag:-dur*(i+.3)/(mobile.matches?7:12)+'s',alpha:.62,r:(i*73)+'deg',turn:(i%2?1:-1)*230+'deg',lift:'5dvh',drift:'6dvh'};
+  for(const [k,v] of Object.entries(props))im.style.setProperty('--'+k,v);
+  (i%3===0?airFront:airBack).append(im);
+ }
  // A handful of additional background petals along the open edges of Frame 3.
  for(let i=0;i<(mobile.matches?4:6);i++){
   const im=makeImg('assets/cutouts/petal-'+(2+i*2)+'.png','leaf-fly sign-extra-petal');
@@ -188,7 +197,7 @@ makeGarden();makeAir();
   for(const [k,v] of Object.entries(props))im.style.setProperty('--'+k,v);
   airBack.append(im);
  }
-let resizeId;window.addEventListener('resize',()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{makeGarden();fitCopy();resizeVortex();refreshGaneshLayout();projectField(fieldPosition,!!boardPan);if(portraitRevealState&&!portraitRevealState.complete)portraitRevealState=null},100)});
+let resizeId;window.addEventListener('resize',()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{makeGarden();fitCopy();resizeVortex();refreshGaneshLayout();refreshHaldi();projectField(fieldPosition,!!boardPan);if(portraitRevealState&&!portraitRevealState.complete)portraitRevealState=null},100)});
 document.querySelectorAll('img').forEach(im=>{im.addEventListener('error',()=>im.classList.add('missing'));if(im.complete&&!im.naturalWidth)im.classList.add('missing')});
 scenes.forEach((scene,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',scene.dataset.title);b.addEventListener('click',()=>go(i));dots.append(b)});
 function mountInks(){
@@ -209,7 +218,8 @@ function fitCopy(){
   // A measured inner wrap avoids applying an independent scale to the border.
   const maxH=el.clientHeight,maxW=el.clientWidth;
   const children=[...el.children];
-  const sum=children.reduce((n,c)=>n+c.offsetHeight,0)+Math.max(0,children.length-1)*parseFloat(getComputedStyle(el).rowGap||0);
+  const engagement=el.classList.contains('engagement-copy');
+  const sum=children.reduce((n,c)=>{const css=engagement?getComputedStyle(c):null;return n+c.offsetHeight+(css?(parseFloat(css.marginTop)||0)+(parseFloat(css.marginBottom)||0):0)},0)+Math.max(0,children.length-1)*parseFloat(getComputedStyle(el).rowGap||0);
   const wide=Math.max(...children.map(c=>Math.max(c.scrollWidth,c.offsetWidth)),1);
   const scale=Math.min(1,maxH/Math.max(sum,1),maxW/wide);
   el.style.setProperty('--content-fit',Math.max(.45,scale).toFixed(3));
@@ -226,8 +236,8 @@ function refresh(){
  [...dots.children].forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
 function startTimer(){
- clearTimeout(timer);if(!playing||document.hidden||boardPan||signExit||portraitTransfer)return;
- timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},8000);
+ clearTimeout(timer);if(!playing||document.hidden||boardPan||signExit||portraitTransfer||groomBurst||haldiExit)return;
+ timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},active===eventIndex||active===haldiIndex||active===mangalIndex?11000:8000);
 }
 function setPlay(value){playing=value;auto.setAttribute('aria-pressed',String(value));auto.innerHTML=value?'<span>Ⅱ</span> Pause':'<span>▶</span> Autoplay';startTimer()}
 // The board and the sign stand at two fixed locations in one world plane.
@@ -283,7 +293,9 @@ function updateTravel(now){
  if(t>=1)finishTravel();
 }
 function go(i,force=false,skipExit=false){
- if(!ready||boardPan||signExit||portraitTransfer)return;i=Math.max(0,Math.min(scenes.length-1,i));
+ if(!ready||boardPan||signExit||portraitTransfer||groomBurst||haldiExit)return;i=Math.max(0,Math.min(scenes.length-1,i));
+ if(!force&&!skipExit&&active===haldiIndex&&i===mangalIndex&&!reduced.matches&&startHaldiExit(i))return;
+ if(!force&&!skipExit&&active===groomIndex&&i===eventIndex&&!reduced.matches&&startGroomBurst(i))return;
  if(!force&&!skipExit&&i!==active&&portraitInks.has(active)&&portraitInks.has(i)&&!reduced.matches&&startPortraitTransfer(i))return;
  if(!force&&!skipExit&&active===vortexScene&&i>vortexScene&&!reduced.matches){if(portraitInks.has(i)&&startPortraitTransfer(i,true))return;if(startSignExit(i))return;}
  if(!force&&active===boardScene&&i===vortexScene&&!reduced.matches){travelBetweenBoardAndSign(false);return}
@@ -293,10 +305,14 @@ function go(i,force=false,skipExit=false){
  scenes[active].classList.remove('active','pan-landing','pan-approach','world-settled','portrait-transferred');
  if(portraitInks.has(active))portraitRevealState=null;
  if(active===0)clearGanesh();
- scenes[i].classList.remove('pan-cleared','sign-dissolved','portrait-dissolved','portrait-revealed','portrait-transferred');
+ if(active===haldiIndex)clearHaldi();
+ scenes[i].classList.remove('haldi-exiting','pan-cleared','sign-dissolved','portrait-dissolved','portrait-revealed','portrait-transferred');
  if(force){void scenes[i].offsetWidth}
  active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
  if(portraitInks.has(active))startPortrait(active);
+ if(active===eventIndex)resetEventReveal();
+ if(active===haldiIndex)startHaldi();
+ if(active===mangalIndex)resetMangal();
  if(active===boardScene){prepareTravelField();projectField(0)}else if(active===0)projectField(0);else if(active===vortexScene){prepareTravelField();projectField(1);}
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
  if(active===0)startGanesh();else stopCoverSound();
@@ -947,12 +963,331 @@ function drawPortraitTransfer(now){
   pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';signPixels.dataset.portraitTransfer='1.000';signPixels.dataset.bloom='1.000';
  }
 }
+// Frame 5 -> 6: snapshot the actual moving portrait; every released tile
+// leaves at once, outward, while the next scene grows in the same timeline.
+let groomBurst=null,eventDone=false;
+const eventIndex=scenes.findIndex(s=>s.classList.contains('scene-five'));
+const groomIndex=scenes.findIndex(s=>s.querySelector('.groom-layout'));
+const eventScene=scenes[eventIndex];
+const eventTrace=[...eventScene.querySelectorAll('.event-trace')];
+const eventMaskFinal=eventScene.querySelector('.event-mask-final');
+const eventOrnaments=[...eventScene.querySelectorAll('.event-ornament')].map(canvas=>{
+ const side=canvas.dataset.ornament,src=new Image(),map=new Image();
+ src.src='assets/event-v36/ornament-'+side+'.webp';map.src='assets/event-v36/ornament-'+side+'-time.png';
+ return {canvas,src,map,data:null,last:-1,bins:null,drawn:0};
+});
+function prepareEventOrnament(o){
+ if(o.data)return true;
+ if(!o.src.complete||!o.src.naturalWidth||!o.map.complete||!o.map.naturalWidth)return false;
+ const c=o.canvas.getContext('2d'),w=o.canvas.width,h=o.canvas.height,buf=document.createElement('canvas');buf.width=w;buf.height=h;
+ const b=buf.getContext('2d',{willReadFrequently:true});
+ b.drawImage(o.src,0,0,w,h);o.data=b.getImageData(0,0,w,h);b.clearRect(0,0,w,h);b.drawImage(o.map,0,0,w,h);
+ const time=b.getImageData(0,0,w,h).data;
+ o.bins=Array.from({length:256},()=>[]);
+ for(let i=0;i<o.data.data.length;i+=4)if(o.data.data[i+3])o.bins[time[i]].push(i);
+ o.visible=c.createImageData(w,h);o.last=-1;o.drawn=0;return true;
+}
+function resetEventReveal(){
+ eventDone=false;
+ for(const o of eventOrnaments){o.canvas.getContext('2d').clearRect(0,0,o.canvas.width,o.canvas.height);o.last=-1;o.drawn=0;if(o.visible)o.visible.data.fill(0);}
+ for(const el of eventTrace)el.setAttribute('stroke-dashoffset','1');
+ eventMaskFinal.setAttribute('opacity','0');
+ eventScene.dataset.borderProgress='0';eventScene.dataset.ornamentProgress='0';
+}
+function updateEventReveal(now){
+ if(active!==eventIndex||eventDone)return;
+ const t=reduced.matches?100:Math.max(0,(now-sceneEntered)/1000);
+ const main=smooth01((t-1.15)/4.45);
+ const extra=smooth01((t-3.20)/2.40);
+ // Both strokes begin at the blooming flower and meet at the adjacent corner.
+ for(const el of eventTrace){const p=el.dataset.trace.includes('extra')?extra:main;el.setAttribute('stroke-dashoffset',(1-p).toFixed(4));}
+ if(main>=1&&extra>=1)eventMaskFinal.setAttribute('opacity','1');
+ eventScene.dataset.borderProgress=main.toFixed(3);
+ const f=smooth01((t-1.60)/4.85);
+ eventScene.dataset.ornamentProgress=f.toFixed(3);
+ for(const o of eventOrnaments){
+  if(!prepareEventOrnament(o))continue;
+  const n=Math.floor(f*255);if(n<=o.last)continue;
+  // Each ink pixel is revealed according to its arrival along the actual
+  // connected line, not a fade or a rectangular wipe.
+  for(let j=o.last+1;j<=n;j++)for(const i of o.bins[j]){o.visible.data[i]=o.data.data[i];o.visible.data[i+1]=o.data.data[i+1];o.visible.data[i+2]=o.data.data[i+2];o.visible.data[i+3]=o.data.data[i+3];o.drawn++;}
+  o.last=n;
+  const c=o.canvas.getContext('2d');if(n===255){c.clearRect(0,0,o.canvas.width,o.canvas.height);c.drawImage(o.src,0,0,o.canvas.width,o.canvas.height);}else c.putImageData(o.visible,0,0);
+  o.canvas.dataset.revealed=o.drawn;
+ }
+ if(main>=1&&extra>=1&&eventOrnaments.every(o=>o.last===255))eventDone=true;
+}
+function startGroomBurst(target){
+ if(!pixelCtx||active!==groomIndex||target!==eventIndex)return false;
+ const source=scenes[active],snap=capturePortrait(source);if(!snap)return false;
+ const {image,ic,rect}=snap,W=stage.clientWidth,H=stage.clientHeight,stageRect=stage.getBoundingClientRect(),x0=rect.left-stageRect.left,y0=rect.top-stageRect.top;
+ if(!image.width||!image.height)return false;
+ const raw=ic.getImageData(0,0,image.width,image.height).data,r=rng(729231),sx=rect.width/image.width,sy=rect.height/image.height;
+ const step=Math.max(1,Math.round(Math.sqrt(image.width*image.height/(mobile.matches?40000:68000)))),queue=[],groups=new Map();
+ for(let y=0;y<image.height;y+=step)for(let x=0;x<image.width;x+=step){
+  let a=0,rr=0,gg=0,bb=0;const bw=Math.min(step,image.width-x),bh=Math.min(step,image.height-y);
+  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const k=((y+j)*image.width+x+i)*4,v=raw[k+3];a+=v;rr+=raw[k]*v;gg+=raw[k+1]*v;bb+=raw[k+2]*v}
+  if(!a)continue;
+  const px=x0+(x+bw*.5)*sx,py=y0+(y+bh*.5)*sy;
+  // A firecracker releases all its fragments almost at once in genuinely
+  // independent directions. Mix radial trajectories with random azimuths
+  // and full-viewport destinations so that the former right-side portrait
+  // cannot bias the effect toward the right edge.
+  const tx=r()*W,ty=r()*H,theta=r()<.52?Math.atan2(ty-py,tx-px)+(r()-.5)*.95:r()*Math.PI*2,
+    speed=Math.max(W,H)*(.67+1.15*r()),color=r()<.22?['#ba8b40','#986632','#d7ac51'][Math.floor(r()*3)]:'rgb('+[rr/a,gg/a,bb/a].map(v=>Math.min(255,Math.round(v/24)*24)).join(',')+')';
+  const p={ox:x,oy:y,bw,bh,x:px,y:py,release:.002+.092*r(),life:.72+.84*r(),
+   vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,curve:(r()-.5)*85,alpha:Math.min(1,a/(255*bw*bh)),
+   size:.55+.48*r(),color};
+  if(!groups.has(color))groups.set(color,[]);p.group=groups.get(color);queue.push(p);
+ }
+ if(!queue.length)return false;
+ queue.sort((a,b)=>a.release-b.release);
+ clearTimeout(timer);source.classList.add('portrait-dissolved');
+ // Enter once, immediately. Frame 6 stays active from initial seed through
+ // the completed border, so there is no second reset or flicker.
+ go(target,false,true);clearTimeout(timer);
+ const ratio=Math.min(Math.max(1.3,devicePixelRatio||1),mobile.matches?1.5:1.75);
+ signPixels.width=Math.round(W*ratio);signPixels.height=Math.round(H*ratio);pixelCtx.setTransform(ratio,0,0,ratio,0,0);
+ groomBurst={started:sceneEntered,source:source,queue,groups,next:0,image,ic,x0,y0,width:rect.width,height:rect.height,W,H,last:-Infinity};
+ signPixels.style.visibility='visible';signPixels.dataset.burstFragments=queue.length;signPixels.dataset.burstPixelRange='0.55–1.03 CSS px';signPixels.dataset.burstReleased='0';signPixels.dataset.burstProgress='0';
+ renderGroomBurst(performance.now());return true;
+}
+function renderGroomBurst(now){
+ const e=groomBurst;if(!e)return;const t=Math.max(0,(now-e.started)/1000);
+ if(now-e.last<(mobile.matches?25:12)&&t<1.68)return;e.last=now;
+ while(e.next<e.queue.length&&e.queue[e.next].release<=t){const p=e.queue[e.next++];e.ic.clearRect(p.ox,p.oy,p.bw,p.bh);p.group.push(p);}
+ pixelCtx.clearRect(0,0,e.W,e.H);pixelCtx.globalAlpha=1;if(e.next<e.queue.length)pixelCtx.drawImage(e.image,e.x0,e.y0,e.width,e.height);
+ let live=0;
+ for(const [color,group] of e.groups){pixelCtx.fillStyle=color;let k=0;
+  for(const p of group){const age=t-p.release,u=age/p.life;if(u>=1)continue;group[k++]=p;live++;
+   // Strong immediate expansion, air drag and slight downward drift.
+   // Tiny sparks fade independently instead of marching into another shape.
+   const travel=(1-Math.exp(-2.05*age))/2.05;
+   const x=p.x+p.vx*travel+p.curve*u*u,y=p.y+p.vy*travel+46*age*age;
+   pixelCtx.globalAlpha=Math.min(1,p.alpha*.96+.10)*Math.pow(1-u,.83);const size=p.size*(1-.21*u);
+   pixelCtx.fillRect(x,y,size,size);
+  }group.length=k;
+ }
+ pixelCtx.globalAlpha=1;signPixels.dataset.burstProgress=Math.min(1,t/1.68).toFixed(3);signPixels.dataset.burstInFlight=live;signPixels.dataset.burstReleased=e.next.toString();
+ if(t>=1.68||e.next===e.queue.length&&!live){groomBurst=null;pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';signPixels.dataset.burstProgress='1.000';signPixels.dataset.burstInFlight='0';lastWheel=performance.now();startTimer();}
+}
+
+// Haldi: sample the actual fully shaped Marathi gold title into a fine
+// particle mask. Both the dust and final raster share a single zoom pivot.
+const haldiScene=scenes[haldiIndex],haldiContent=haldiScene.querySelector('.haldi-content'),
+ haldiTitle=haldiScene.querySelector('.haldi-title'),haldiArt=haldiScene.querySelector('.haldi-title-art'),
+ haldiCanvas=haldiScene.querySelector('.haldi-spiral'),haldiCtx=haldiCanvas.getContext('2d'),haldiNative=haldiTitle.querySelector('.haldi-title-source');
+let haldiDust=null;
+const HALDI_FORM_END=5.35,HALDI_ZOOM_END=6.55;
+function clearHaldi(){
+ if(haldiDust&&haldiCtx)haldiCtx.clearRect(0,0,haldiDust.W,haldiDust.H);
+ haldiDust=null;
+}
+function buildHaldiTitle(){
+ if(!haldiCtx)return false;
+ haldiContent.style.setProperty('--haldi-zoom','1');
+ haldiScene.classList.add('haldi-canvas-ready');
+ const r=haldiArt.getBoundingClientRect(),bounds=haldiCanvas.getBoundingClientRect(),pivot=haldiContent.getBoundingClientRect(),W=bounds.width,H=bounds.height;
+ if(r.width<2||r.height<2||W<2||H<2)return false;
+ const dpr=Math.min(2.5,Math.max(2,window.devicePixelRatio||1)),cw=r.width,ch=r.height;
+ haldiArt.width=Math.round(cw*dpr);haldiArt.height=Math.round(ch*dpr);
+ const a=haldiArt.getContext('2d');if(!a)return false;
+ a.setTransform(dpr,0,0,dpr,0,0);a.clearRect(0,0,cw,ch);
+ let fs=parseFloat(getComputedStyle(haldiTitle).fontSize)||50;
+ const phrase=haldiTitle.querySelector('.haldi-title-source').textContent.trim(),font=' "MR-gotu",serif';
+ a.font='700 '+fs+'px'+font;if('lang' in a)a.lang='mr';
+ const tw=a.measureText(phrase).width;
+ fs=Math.min(fs,fs*(cw-8)/Math.max(1,tw));a.font='700 '+fs+'px'+font;
+ a.textAlign='center';a.textBaseline='alphabetic';
+ // The target is sampled as one shaped run. The finished title is
+ // the actual native web text, never a collection of separate glyphs.
+ // Match its line-height and font-size to the particle target.
+ const m=a.measureText(phrase),ascent=m.actualBoundingBoxAscent||fs*.95,desc=m.actualBoundingBoxDescent||fs*.18,
+  fontAscent=m.fontBoundingBoxAscent||ascent,fontDesc=m.fontBoundingBoxDescent||desc,
+  base=(ch-fontAscent-fontDesc)*.5+fontAscent;
+ haldiNative.style.setProperty('--haldi-title-size',fs.toFixed(3)+'px');
+ haldiNative.style.setProperty('--haldi-title-line',ch.toFixed(3)+'px');
+ a.fillStyle=window.Template3Ink?.metallicFill(a,base-ascent,base+desc)||'#a97629';
+ a.fillText(phrase,cw/2,base);
+ haldiArt.style.opacity='0';
+ const quota=mobile.matches?4200:8500,pitch=Math.max(.8,Math.sqrt(cw*ch*.32/quota)),sw=Math.ceil(cw/pitch),sh=Math.ceil(ch/pitch);
+ const sm=document.createElement('canvas');sm.width=sw;sm.height=sh;
+ const sx=sm.getContext('2d',{willReadFrequently:true});sx.drawImage(haldiArt,0,0,sw,sh);
+ const pix=sx.getImageData(0,0,sw,sh).data,prng=rng(784312);
+ const groups=Array.from({length:6},()=>[]),palette=['#75471a','#98611c','#b77b25','#ca9234','#dcab4e','#d6a34a'];
+ const px=pivot.left-bounds.left+pivot.width*.5,py=pivot.top-bounds.top+pivot.height*.5;
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+  const i=(y*sw+x)*4;if(pix[i+3]<75)continue;
+  const val=Math.max(0,Math.min(5,Math.round((pix[i]-100)/30)));
+  groups[val].push({x:r.left-bounds.left+(x+.5)*cw/sw-px,y:r.top-bounds.top+(y+.5)*ch/sh-py,wave:Math.floor(prng()*18),rad:.78+prng()*.32,lane:(prng()-.5)*.85,size:Math.min(1.25,Math.max(.86,pitch*.82))*(.88+prng()*.22)});
+ }
+ const density=Math.min(window.devicePixelRatio||1,mobile.matches?1.35:1.6);
+ haldiCanvas.width=Math.round(W*density);haldiCanvas.height=Math.round(H*density);haldiCtx.setTransform(density,0,0,density,0,0);
+ haldiDust={W,H,px,py,groups,palette,last:-Infinity};
+ haldiCanvas.dataset.particleCount=String(groups.reduce((z,g)=>z+g.length,0));
+ haldiCanvas.dataset.motion='left-spiral-in';haldiCanvas.dataset.pixelPitch=pitch.toFixed(2);
+ return true;
+}
+function startHaldi(){
+ clearHaldi();haldiArt.style.opacity='0';haldiNative.style.opacity='0';haldiScene.dataset.spiralProgress='0.000';haldiScene.classList.remove('haldi-static');
+ try{if(!buildHaldiTitle())throw Error('Title canvas unavailable');drawHaldi(sceneEntered)}
+ catch(e){haldiScene.classList.remove('haldi-canvas-ready');haldiScene.classList.add('haldi-static');haldiContent.style.setProperty('--haldi-zoom','1');haldiArt.style.opacity='0';haldiNative.style.opacity='1';clearHaldi();}
+}
+function refreshHaldi(){
+ if(!ready||active!==haldiIndex)return;
+ try{if(buildHaldiTitle())drawHaldi(performance.now())}catch(e){haldiScene.classList.remove('haldi-canvas-ready');haldiContent.style.setProperty('--haldi-zoom','1');haldiNative.style.opacity='1';clearHaldi()}
+}
+function drawHaldi(now){
+ if(haldiScene.classList.contains('haldi-static'))return;
+ if(!haldiDust&&haldiScene.dataset.spiralProgress==='1.000'&&haldiContent.style.getPropertyValue('--haldi-zoom')==='1.0000')return;
+ const t=Math.max(0,(now-sceneEntered)/1000),e=haldiDust,zoom=reduced.matches?1:.72+.28*smooth01(t/HALDI_ZOOM_END);
+ haldiContent.style.setProperty('--haldi-zoom',zoom.toFixed(4));
+ const opacity=reduced.matches?1:smooth01((t-4.12)/1.23);haldiNative.style.opacity=opacity.toFixed(4);
+ haldiScene.dataset.spiralProgress=(reduced.matches?1:Math.min(1,t/HALDI_FORM_END)).toFixed(3);
+ if(!e)return;
+ if(reduced.matches||t>=HALDI_FORM_END){clearHaldi();return}
+ // Each wave rotates and contracts independently. Batched path draws keep
+ // thousands of sub-pixel dots inexpensive on portrait phones.
+ if(now-e.last<(mobile.matches?16:10))return;e.last=now;
+ haldiCtx.clearRect(0,0,e.W,e.H);
+ // The centre of the spiral itself travels from beyond the LEFT edge
+ // to the title. Its radius grows gently, then contracts to zero, so
+ // the trail never appears to enter from the right.
+ const rx=e.px+24,ry=Math.min(e.H*.36,rx*.94),waves=[];
+ for(let i=0;i<18;i++){
+  const f=ganeshClamp01((t-i*.055)/4.25),p=f*Math.PI*4.4,
+   orbit=Math.pow(Math.sin(Math.PI*f),.8)*Math.pow(1-f,.65);
+  waves.push({visible:f>0,center:-24+rx*(1-Math.pow(1-f,1.25)),co:Math.cos(p)*orbit,si:Math.sin(p)*orbit,rad:1-f,land:smooth01((f-.20)/.80)});
+ }
+ haldiCtx.globalAlpha=(1-opacity)*smooth01(t/.25);
+ for(let i=0;i<e.groups.length;i++){
+  haldiCtx.fillStyle=e.palette[i];haldiCtx.beginPath();
+  for(const q of e.groups[i]){
+   const w=waves[q.wave];if(!w.visible)continue;
+   const x=w.center+rx*.55*q.rad*w.si+rx*.22*q.lane*w.co+q.x*w.land*zoom,
+         y=e.py+ry*.82*q.rad*w.co+ry*q.lane*(.52*w.rad+.50*w.si)+q.y*w.land*zoom,s=q.size*(.84+.18*w.land);
+   if(x<0||x>e.W||y<0||y>e.H)continue;
+   haldiCtx.rect(x-s*.5,y-s*.5,s,s);
+  }
+  haldiCtx.fill();
+ }
+ haldiCtx.globalAlpha=1;
+}
+if(document.fonts)document.fonts.load('700 45px "MR-gotu"','हळदी समारंभ').then(()=>{if(ready&&active===haldiIndex)refreshHaldi()}).catch(()=>{});
+
+// Paired branches: the time map follows the connected stem network;
+// pixels progressively bloom along that network, then a continuous
+// bend field gently moves all branches and flowers without seams.
+const mangalScene=scenes[mangalIndex],mangalBranches=[...mangalScene.querySelectorAll('.mangal-branch')].map(el=>{
+ const side=el.dataset.side,src=el.querySelector('img'),map=new Image();map.src='assets/mangal-v46/'+side+'-time.png';
+ return {side,el,src,map,canvas:el.querySelector('canvas'),buf:null,last:-32,done:false,lastFrame:-Infinity};
+});
+function prepareMangalBranch(b){
+ if(b.buf)return true;
+ if(!b.src.complete||!b.src.naturalWidth||!b.map.complete||!b.map.naturalWidth)return false;
+ const w=b.src.naturalWidth,h=b.src.naturalHeight,buf=document.createElement('canvas');buf.width=w;buf.height=h;
+ const ctx=buf.getContext('2d',{willReadFrequently:true});ctx.drawImage(b.src,0,0);
+ const source=ctx.getImageData(0,0,w,h);ctx.clearRect(0,0,w,h);ctx.drawImage(b.map,0,0,w,h);
+ const time=ctx.getImageData(0,0,w,h).data,bins=Array.from({length:256},()=>[]);
+ for(let i=0;i<source.data.length;i+=4)if(source.data[i+3])bins[time[i]].push(i);
+ const visible=ctx.createImageData(w,h);visible.data.set(source.data);for(let i=3;i<visible.data.length;i+=4)visible.data[i]=0;
+ ctx.clearRect(0,0,w,h);
+ Object.assign(b,{buf,ctx,source,visible,bins,w,h,last:-32,done:false});
+ b.canvas.width=w+28;b.canvas.height=h;
+ return true;
+}
+function resetMangal(){
+ mangalScene.dataset.bloomProgress='0.000';
+ for(const b of mangalBranches){b.last=-32;b.done=false;b.lastFrame=-Infinity;
+  b.canvas.getContext('2d').clearRect(0,0,b.canvas.width,b.canvas.height);
+  if(b.visible){for(let i=3;i<b.visible.data.length;i+=4)b.visible.data[i]=0;b.ctx.clearRect(0,0,b.w,b.h)}
+  if(!reduced.matches)b.el.classList.add('branch-ready');else b.el.classList.remove('branch-ready');
+ }
+}
+function drawMangal(now){
+ if(reduced.matches){mangalScene.dataset.bloomProgress='1.000';return}
+ const t=Math.max(0,(now-sceneEntered)/1000),p=smooth01((t-.12)/4.7),front=Math.min(270,Math.floor(p*270));
+ mangalScene.dataset.bloomProgress=p.toFixed(3);
+ for(const b of mangalBranches){
+  if(!prepareMangalBranch(b))continue;
+  if(now-b.lastFrame<(mobile.matches?40:27))continue;b.lastFrame=now;
+  if(!b.done&&front!==b.last){
+   // Reveal each new pigment pixel in the true branch-distance order.
+   // Feather the frontier so buds unfold continuously, without hard cuts.
+   for(let j=Math.max(0,b.last-24);j<=Math.min(255,front);j++){
+    const f=smooth01((front-j)/24);
+    for(const i of b.bins[j])b.visible.data[i+3]=Math.round(b.source.data[i+3]*f);
+   }
+   b.ctx.putImageData(b.visible,0,0);b.last=front;
+   if(front===270){b.ctx.clearRect(0,0,b.w,b.h);b.ctx.drawImage(b.src,0,0);b.done=true;}
+  }
+  const c=b.canvas.getContext('2d'),art=b.done?b.src:b.buf; c.clearRect(0,0,b.canvas.width,b.h);
+  // Increasing flexibility toward each stem's tip; the root remains
+  // planted, and the entire artwork bends with no disjoint sprites.
+  const phase=t*.88+(b.side==='left'?.18:2.1),dir=b.side==='left'?1:-1;
+  const step=6;
+  for(let y=0;y<b.h;y+=step){
+   const height=Math.min(step+1,b.h-y),n=1-y/b.h,
+    bend=dir*(Math.sin(phase+n*1.85)*8+Math.sin(phase*.68+n*4.5)*3.2)*n*n;
+   c.drawImage(art,0,y,b.w,height,14+bend,y,b.w,height);
+  }
+ }
+}
+// Snapshot the already-shaped Haldi title into immediately released tiny
+// chips. The other sections fade; the next scene starts only after the
+// last gold flecks have dispersed.
+function startHaldiExit(target){
+ if(!pixelCtx||!haldiArt.width||!haldiArt.height||parseFloat(haldiNative.style.opacity||'0')<.1)return false;
+ const W=stage.clientWidth,H=stage.clientHeight,sr=stage.getBoundingClientRect(),r=haldiArt.getBoundingClientRect(),x0=r.left-sr.left,y0=r.top-sr.top;
+ if(r.width<2||r.height<2)return false;
+ const image=document.createElement('canvas');image.width=haldiArt.width;image.height=haldiArt.height;const ic=image.getContext('2d',{willReadFrequently:true});ic.drawImage(haldiArt,0,0);
+ const raw=ic.getImageData(0,0,image.width,image.height).data,sx=r.width/image.width,sy=r.height/image.height;
+ const step=Math.max(1,Math.round(Math.sqrt(image.width*image.height/(mobile.matches?42000:71000)))),random=rng(54219),queue=[];
+ for(let y=0;y<image.height;y+=step)for(let x=0;x<image.width;x+=step){
+  let a=0,rr=0,gg=0,bb=0;const bw=Math.min(step,image.width-x),bh=Math.min(step,image.height-y);
+  for(let j=0;j<bh;j++)for(let k=0;k<bw;k++){const i=((y+j)*image.width+x+k)*4,v=raw[i+3];a+=v;rr+=raw[i]*v;gg+=raw[i+1]*v;bb+=raw[i+2]*v}
+  if(!a)continue;
+  const px=x0+(x+bw*.5)*sx,py=y0+(y+bh*.5)*sy,angle=random()*Math.PI*2,speed=Math.max(W,H)*(.32+.9*random());
+  queue.push({x,y,bw,bh,px,py,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,curve:(random()-.5)*95,delay:random()*.21,life:.75+random()*.78,size:.58+random()*.52,color:'rgb('+[rr/a,gg/a,bb/a].map(v=>Math.round(v/18)*18).join(',')+')',alpha:Math.min(1,a/(255*bw*bh))});
+ }
+ if(!queue.length)return false;
+ queue.sort((a,b)=>a.delay-b.delay);
+ clearTimeout(timer);clearHaldi();
+ haldiScene.classList.add('haldi-exiting');
+ const ratio=Math.min(Math.max(1.2,devicePixelRatio||1),mobile.matches?1.5:1.75);
+ signPixels.width=Math.round(W*ratio);signPixels.height=Math.round(H*ratio);pixelCtx.setTransform(ratio,0,0,ratio,0,0);
+ signPixels.style.visibility='visible';signPixels.dataset.haldiExitCount=String(queue.length);signPixels.dataset.haldiExitProgress='0.000';
+ haldiExit={target,started:performance.now(),queue,next:0,live:[],image,ic,W,H,x0,y0,w:r.width,h:r.height,last:-Infinity};
+ return true;
+}
+function drawHaldiExit(now){
+ const e=haldiExit;if(!e)return;const t=Math.max(0,(now-e.started)/1000);
+ if(now-e.last<(mobile.matches?23:12)&&t<1.82)return;e.last=now;
+ while(e.next<e.queue.length&&e.queue[e.next].delay<=t){const p=e.queue[e.next++];e.ic.clearRect(p.x,p.y,p.bw,p.bh);e.live.push(p)}
+ pixelCtx.clearRect(0,0,e.W,e.H);pixelCtx.globalAlpha=1;
+ if(e.next<e.queue.length)pixelCtx.drawImage(e.image,e.x0,e.y0,e.w,e.h);
+ let k=0;
+ for(const p of e.live){const age=t-p.delay,u=age/p.life;if(u>=1)continue;e.live[k++]=p;
+  const travel=(1-Math.exp(-1.95*age))/1.95,x=p.px+p.vx*travel+p.curve*u*u,y=p.py+p.vy*travel+32*age*age;
+  pixelCtx.fillStyle=p.color;pixelCtx.globalAlpha=p.alpha*Math.pow(1-u,.82);pixelCtx.fillRect(x,y,p.size,p.size);
+ }e.live.length=k;pixelCtx.globalAlpha=1;
+ signPixels.dataset.haldiExitProgress=Math.min(1,t/1.82).toFixed(3);
+ if(t>=1.82||e.next===e.queue.length&&!e.live.length){
+  const target=e.target;haldiExit=null;pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';signPixels.dataset.haldiExitProgress='1.000';
+  go(target,false,true);
+ }
+}
+
 function tick(now){
  if(!document.hidden&&ready){
   if(boardPan)updateTravel(now);
   if(signExit)renderSignExit(now);
   if(portraitTransfer)drawPortraitTransfer(now);
   if(!portraitTransfer)tickPortrait(now);
+  if(groomBurst)renderGroomBurst(now);
+  if(active===eventIndex)updateEventReveal(now);
+  if(haldiExit)drawHaldiExit(now);else if(active===haldiIndex)drawHaldi(now);
+  if(active===mangalIndex)drawMangal(now);
   const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-inkStarts[active]);window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
   if(active===0){
    const elapsed=(now-sceneEntered)/1000;
