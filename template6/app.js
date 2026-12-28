@@ -73,6 +73,30 @@ function makeGarden(){
   ['bloom-1',47,38],['bloom-4',66,42],['mini-bloom',77,28]
  ];
  for(const plant of plants)garden.append(makePlant(...plant));
+ // More sunflowers only along the shared bottom garden. Keep the existing
+ // breeze, independently pivoting leaves and heads, and maximum garden height.
+ // The mid-height plants go behind the old foreground blooms; short ones fill
+ // the visible ground gaps. Use fewer on a narrow portrait screen.
+ const gapPlants=[
+  ['stem-3',35.2,66,true,true],
+  ['stem-2',54.4,59,true,true],
+  ['stem-1',70.5,71,true,true],
+  ['stem-3',90.1,65,true,false],
+  ['mini-bloom',14.1,24,false,true],
+  ['bloom-1',33.8,33,false,false],
+  ['mini-bloom',55.5,26,false,false],
+  ['bloom-4',71.8,31,false,false],
+  ['mini-bloom',83.1,25,false,true],
+  ['bloom-1',90.9,34,false,false],
+  ['mini-bloom',99.0,24,false,true]
+ ];
+ for(const [name,x,height,behind,narrow] of gapPlants){
+  const plant=makePlant(name,x,height);
+  plant.classList.add('garden-fill');
+  if(!narrow)plant.classList.add('garden-fill-wide');
+  if(behind)plant.style.zIndex='-1';
+  garden.append(plant);
+ }
 }
 function makeAir(){
  const count=mobile.matches?16:24;

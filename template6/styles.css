@@ -414,3 +414,6 @@
  }
  .scene-five .geo-copy{inset:23% 10% 9% 22%;gap:2px}
 }
+
+/* Extra bottom flowers remain subordinate on narrow portrait devices. */
+@media(max-aspect-ratio:1/1){.garden-tile.garden-fill-wide{display:none}}
