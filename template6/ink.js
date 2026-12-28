@@ -122,7 +122,9 @@
       size*=.90;setFont(size);lines=oneLine?[text]:wrap();
     }
     const mm=ctx.measureText(text);
-    const lineH=Math.ceil(boardLine?Math.max(size*1.22,(mm.actualBoundingBoxAscent||size)+(mm.actualBoundingBoxDescent||0)+6):size*1.38), H=Math.max(12,Math.ceil(lines.length*lineH+pad*2));
+    const goldHeading=el.dataset.goldPlating==='true';
+    const markExtent=Math.max(...lines.map(line=>{const m=ctx.measureText(line);return (m.actualBoundingBoxAscent||size)+(m.actualBoundingBoxDescent||0)}));
+    const lineH=Math.ceil(boardLine?Math.max(size*1.22,(mm.actualBoundingBoxAscent||size)+(mm.actualBoundingBoxDescent||0)+6):goldHeading?Math.max(size*1.48,markExtent+size*.16):size*1.38), H=Math.max(12,Math.ceil(lines.length*lineH+pad*2));
     cv.width=W;cv.height=H;cv.style.width='100%';cv.style.height='auto';
     setFont(size);ctx.clearRect(0,0,W,H);
     if(boardLine){ctx.fillStyle=woodInk(ctx,css.color);}
@@ -141,7 +143,7 @@
     let count=0;
     lines.forEach((line,j)=>{
       const metrics=ctx.measureText(line), tw=metrics.width,
-        baseline=boardLine?pad+j*lineH+(lineH-(metrics.actualBoundingBoxAscent||size)-(metrics.actualBoundingBoxDescent||0))/2+(metrics.actualBoundingBoxAscent||size):pad+j*lineH+size*1.02;
+        baseline=(boardLine||goldHeading)?pad+j*lineH+(lineH-(metrics.actualBoundingBoxAscent||size)-(metrics.actualBoundingBoxDescent||0))/2+(metrics.actualBoundingBoxAscent||size):pad+j*lineH+size*1.02;
       if(el.dataset.goldPlating==='true')ctx.fillStyle=metallicFill(ctx,baseline-(metrics.actualBoundingBoxAscent||size),baseline+(metrics.actualBoundingBoxDescent||size*.15));
       ctx.fillText(line,W/2,baseline);
       const units=graphemes(line), bounds=[0];let prefix='';

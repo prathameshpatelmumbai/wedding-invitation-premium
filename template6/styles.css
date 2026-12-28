@@ -1347,3 +1347,33 @@
  .mangal-branch-right{right:.6%}
  .mangal-dates{width:56%}
 }
+
+/* Shared seamless wash: outer radius is mathematically transparent,
+   independently of viewport aspect and breathing animation. */
+.scene-haldi .haldi-water-wash,.scene-mangal .mangal-water-wash{
+ position:absolute;left:50%;top:43%;width:min(138vw,188dvh);height:94dvh;max-width:none!important;
+ object-fit:fill!important;pointer-events:none;opacity:0;
+ transform:translate(-50%,-50%) scale(.83);
+ -webkit-mask-image:radial-gradient(ellipse closest-side at center,#000 0%,#000 40%,#000d 60%,#0007 80%,transparent 100%);
+ mask-image:radial-gradient(ellipse closest-side at center,#000 0%,#000 40%,#000d 60%,#0007 80%,transparent 100%);
+}
+.scene-haldi.active .haldi-water-wash,.scene-mangal.active .mangal-water-wash{
+ animation:seamless-wash-spread 3.9s .14s ease-in-out both,seamless-wash-breathe 11s 4.04s ease-in-out infinite;
+}
+@keyframes seamless-wash-spread{from{opacity:0;transform:translate(-50%,-50%) scale(.71)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes seamless-wash-breathe{0%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}50%{opacity:.85;transform:translate(-50%,-50%) scale(1.025)}}
+.scene-haldi.haldi-exiting .haldi-water-wash{animation:none!important;opacity:0!important;transition:opacity 1.3s ease-out}
+@media(max-aspect-ratio:11/10){
+ .scene-haldi .haldi-water-wash,.scene-mangal .mangal-water-wash{width:170vw;height:83dvh;top:43%}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene-haldi.active .haldi-water-wash,.scene-mangal.active .mangal-water-wash{opacity:1!important;animation:none!important;transform:translate(-50%,-50%)!important}
+}
+
+/* Marathi headline marks can extend past the usual ascent. Reserve an
+   explicit paint gutter so the anusvara, matras and joined strokes remain
+   completely inside the metallic color layer on every browser. */
+.scene-mangal .mangal-title{
+ display:block;line-height:1.60;padding:.16em .06em .06em;overflow:visible;
+}
+.scene-haldi .haldi-title-art{height:1.67em}

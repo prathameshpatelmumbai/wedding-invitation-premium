@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" preserveAspectRatio="none">
+ <defs>
+  <radialGradient id="sun" cx=".55" cy=".48" r=".62">
+   <stop offset="0" stop-color="#f0d47d" stop-opacity=".66"/>
+   <stop offset=".25" stop-color="#eed594" stop-opacity=".58"/>
+   <stop offset=".52" stop-color="#eadba3" stop-opacity=".37"/>
+   <stop offset=".8" stop-color="#f2e5b9" stop-opacity=".10"/>
+   <stop offset="1" stop-color="#f9edce" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="sage" cx=".29" cy=".53" r=".60">
+   <stop offset="0" stop-color="#aebf8a" stop-opacity=".54"/>
+   <stop offset=".27" stop-color="#b7c99b" stop-opacity=".44"/>
+   <stop offset=".55" stop-color="#c9d3a7" stop-opacity=".26"/>
+   <stop offset=".83" stop-color="#d9dfbd" stop-opacity=".08"/>
+   <stop offset="1" stop-color="#e8ead2" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="olive" cx=".76" cy=".51" r=".55">
+   <stop offset="0" stop-color="#becb92" stop-opacity=".42"/>
+   <stop offset=".36" stop-color="#cad2a0" stop-opacity=".3"/>
+   <stop offset=".72" stop-color="#e0e3bc" stop-opacity=".11"/>
+   <stop offset="1" stop-color="#e9e9cc" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="feather" cx=".5" cy=".5" r=".49">
+   <stop offset="0" stop-color="white"/>
+   <stop offset=".23" stop-color="white" stop-opacity=".99"/>
+   <stop offset=".50" stop-color="white" stop-opacity=".88"/>
+   <stop offset=".70" stop-color="white" stop-opacity=".54"/>
+   <stop offset=".83" stop-color="white" stop-opacity=".24"/>
+   <stop offset=".95" stop-color="white" stop-opacity=".025"/>
+   <stop offset="1" stop-color="white" stop-opacity="0"/>
+  </radialGradient>
+  <!-- The fully transparent outer rim is applied after distortion. All four
+       edges and corners are zero alpha, so scaling can never expose a seam. -->
+  <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="650">
+   <rect width="1000" height="650" fill="url(#feather)"/>
+  </mask>
+  <filter id="wet" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".013 .021" numOctaves="3" seed="34" result="paper"/>
+   <feDisplacementMap in="SourceGraphic" in2="paper" scale="43" xChannelSelector="R" yChannelSelector="G"/>
+   <feGaussianBlur stdDeviation="3.4"/>
+  </filter>
+ </defs>
+ <g mask="url(#fade)">
+  <g filter="url(#wet)">
+   <rect x="-25" y="-25" width="1050" height="700" fill="url(#sun)"/>
+   <rect x="-25" y="-25" width="1050" height="700" fill="url(#sage)"/>
+   <rect x="-25" y="-25" width="1050" height="700" fill="url(#olive)"/>
+  </g>
+ </g>
+</svg>
