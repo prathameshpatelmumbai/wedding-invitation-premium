@@ -8,12 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Yatra+One&display=swap" rel="stylesheet">
 <link rel="preload" href="assets/cutouts/watercolor.jpg" as="image">
-<link rel="preload" href="assets/ganesh-fast.png" as="image">
+<link rel="preload" href="assets/ganesh-watercolor-v24.webp" as="image">
+<link rel="preload" href="../marathi_calligraphic_fonts/fonts/darpan/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/cutouts/hanging-board.png" as="image">
 <link rel="preload" href="assets/board-growth-v2.webp" as="image">
 <link rel="preload" href="assets/sign3d/front.webp" as="image">
 <style>html,body{margin:0;background:#f9f1df}.loading #stage,.loading .controls,.loading .dots{visibility:hidden}.loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#795026;background:radial-gradient(#fffaf0,#f3e6b7);z-index:99}.loader strong{font-size:2rem}</style>
-<link rel="stylesheet" href="styles.css?v=23">
+<link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
 <div class="loader" id="loader"><strong>✺</strong><p>सस्नेह स्वागत</p><div class="loading-line"></div></div>
@@ -21,10 +22,10 @@
  <div class="paper"></div><div class="sunlight" aria-hidden="true"></div>
  <div class="air air-back" aria-hidden="true"></div>
  <div class="scenes">
-  <button type="button" class="scene scene-cover active" aria-label="॥ श्री गणेशाय नमः ॥ निमंत्रण उघडा" data-title="श्री गणेश वंदना">
+  <button type="button" class="scene scene-cover active" aria-label="श्री गणेश वंदना — निमंत्रण उघडा" data-title="श्री गणेश वंदना">
    <span class="ganesh-intro">
-    <img class="ganesh-symbol" src="assets/ganesh-fast.png" alt="श्री गणेश">
-    <span class="ganesh-caption">॥ श्री गणेशाय नमः ॥</span>
+    <img class="ganesh-symbol" src="assets/ganesh-watercolor-v24.webp" width="738" height="1004" alt="श्री गणेश" decoding="async" fetchpriority="high">
+    <span class="ganesh-caption" lang="mr"><span class="ganesh-line">वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ ।</span><span class="ganesh-line">निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा ॥</span></span>
    </span>
    <canvas class="ganesh-particles" aria-hidden="true"></canvas>
   </button>
@@ -65,5 +66,5 @@
 </main>
 <header class="controls"><button id="replay" aria-label="Replay current animation"><span>↻</span> Replay</button><button id="autoplay" aria-pressed="false"><span>▶</span> Autoplay</button></header>
 <nav class="dots" id="dots" aria-label="Invitation chapters"></nav>
-<script src="ink.js"></script><script src="app.js?v=23"></script>
+<script src="ink.js"></script><script src="app.js?v=25"></script>
 </body></html>

@@ -215,55 +215,67 @@
     top:calc(61dvh - min(34.8vw,46.8dvh,537px));
   }
 }
+/* Cover only — exact supplied watercolor and approved font #12 Darpan.
+   Stable target layout is measured before the reveal; the camera advances
+   continuously from incoming pixels through the fully revealed artwork. */
+@font-face {
+  font-family:"MR-darpan";
+  src:url("../marathi_calligraphic_fonts/fonts/darpan/font.woff2") format("woff2");
+  font-style:normal;font-weight:400;font-display:swap;
+}
 .ganesh-intro {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:clamp(16px,3vmin,32px);
-  transform:translateY(-7dvh);
-  pointer-events:none;
+  position:absolute;top:max(41px,6dvh);bottom:calc(min(30dvh,32vw) + 8px);left:3.5%;right:3.5%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(8px,1.85vmin,18px);pointer-events:none;transform-origin:50% 45%;
+  transform:scale(.70);will-change:transform;
 }
 .ganesh-symbol {
-  height:clamp(112px,27vmin,240px);
-  width:auto;
-  filter:drop-shadow(0 4px 5px #9c1b3b26);
+  display:block;width:auto;height:min(51dvh,95vw,435px);max-height:76%;flex:0 1 auto;min-height:0;
+  aspect-ratio:738/1004;object-fit:contain;filter:drop-shadow(0 5px 7px #98633318);
+  opacity:0;
 }
 .ganesh-caption {
-  font:600 clamp(23px,4.5vmin,42px)/1.35 "Noto Serif Devanagari","Noto Sans Devanagari",serif;
-  color:#65167e;
-  white-space:nowrap;
+  width:100%;flex:0 0 auto;text-align:center;margin:0;
+  font-family:"MR-darpan","Noto Serif Devanagari",serif;font-weight:400;font-style:normal;
+  font-size:var(--ganesh-caption-size,clamp(16px,5.15vmin,42px));line-height:1.34;
+  font-synthesis:none;letter-spacing:normal;color:#8b5518;
+  opacity:0;padding:.07em .05em .12em;
 }
-.ganesh-particles {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  pointer-events:none;
+.ganesh-line {display:block;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+@supports ((-webkit-background-clip:text) or (background-clip:text)) {
+  .ganesh-caption {
+    background:linear-gradient(115deg,#714311 0%,#a57224 18%,#b88932 34%,#774615 44%,#ba8b3c 50%,#e4bc67 52%,#bd8c39 54%,#805019 64%,#a67124 83%,#714311 100%);
+    background-size:320% 100%;background-position:100% center;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    color:transparent;-webkit-text-stroke:.20px #79501b40;
+  }
 }
-.scene-cover.active .ganesh-symbol { animation:ganesh-arrival 2.45s ease-out both; }
-.scene-cover.active .ganesh-caption { animation:ganesh-arrival 2.3s 1s ease-out both; }
-@keyframes ganesh-arrival {
-  0%,68% { opacity:0; transform:scale(.92); }
-  100% { opacity:1; transform:scale(1); }
-}
-@media(prefers-reduced-motion:reduce) {
-  .ganesh-particles { display:none; }
-}
+.ganesh-particles {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* The camera, both masks, and particle landing share the same clock. */
+.scene-cover.active .ganesh-caption {animation:ganesh-gold-sheen 10.5s ease-in-out 4.5s infinite}
+@keyframes ganesh-gold-sheen {0%,8%{background-position:100% center}55%{background-position:0% center}100%{background-position:100% center}}
 .ganesh-intro::before {
-  content:"";
-  position:absolute;
-  width:clamp(190px,48vmin,430px);
-  aspect-ratio:1;
-  top:40%;
-  transform:translateY(-50%);
-  background:radial-gradient(ellipse,#ffd56642,transparent 68%);
-  z-index:-1;
+  content:"";position:absolute;left:50%;top:44%;width:clamp(170px,52vmin,460px);aspect-ratio:1;
+  transform:translate(-50%,-50%);background:radial-gradient(ellipse,#ffd56632,transparent 70%);z-index:-1;opacity:.55
 }
-.scene-cover.active .ganesh-intro::before { animation:ganesh-light 3.4s ease-out both; }
-@keyframes ganesh-light {
-  0% { opacity:0; scale:.55; }
-  55% { opacity:1; scale:1; }
-  100% { opacity:.56; scale:1.15; }
+.scene-cover.active .ganesh-intro::before{animation:ganesh-light 5.65s ease-out both}
+@keyframes ganesh-light {0%{opacity:0}55%{opacity:1}100%{opacity:.55}}
+.scene-cover.active.ganesh-static .ganesh-symbol,.scene-cover.active.ganesh-static .ganesh-caption{opacity:1;animation:none;clip-path:none}
+.scene-cover.active.ganesh-static .ganesh-intro{animation:none;transform:scale(1)}
+@media(max-aspect-ratio:1/1){
+  .ganesh-intro{top:max(50px,8dvh);bottom:calc(min(34dvh,32vw) + 12px);left:4%;right:4%;gap:clamp(10px,2.6vmin,16px)}
+  .ganesh-symbol{height:min(48dvh,91vw,400px);max-height:70%}
+  .ganesh-caption{line-height:1.4}
+}
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+  .ganesh-intro{top:39px;bottom:calc(min(34dvh,32vw) + 6px);gap:4px}
+  .ganesh-symbol{max-height:66%}
+  .ganesh-caption{line-height:1.23}
+}
+@media(prefers-reduced-motion:reduce){
+  .ganesh-particles{display:none}
+  .scene-cover.active .ganesh-intro,.scene-cover.active .ganesh-symbol,.scene-cover.active .ganesh-caption,.scene-cover.active .ganesh-intro::before{animation:none;opacity:1;clip-path:none}
+  .scene-cover.active .ganesh-intro{transform:scale(1)}
 }
 
 /* Frame 1 only: bloom atlas and the original final board share one registration.
@@ -417,3 +429,16 @@
 
 /* Extra bottom flowers remain subordinate on narrow portrait devices. */
 @media(max-aspect-ratio:1/1){.garden-tile.garden-fill-wide{display:none}}
+
+/* Keep the cover's artwork and mantra clear of near-camera foliage; the same
+   leaf paths remain continuous around the outside and on every other page. */
+#stage.cover-active .air-front{
+  -webkit-mask-image:radial-gradient(ellipse 35% 37% at 50% 37%,transparent 64%,#000 100%);
+  mask-image:radial-gradient(ellipse 35% 37% at 50% 37%,transparent 64%,#000 100%);
+}
+@media(max-aspect-ratio:1/1){
+ #stage.cover-active .air-front{
+  -webkit-mask-image:radial-gradient(ellipse 53% 38% at 50% 43%,transparent 70%,#000 100%);
+  mask-image:radial-gradient(ellipse 53% 38% at 50% 43%,transparent 70%,#000 100%);
+ }
+}

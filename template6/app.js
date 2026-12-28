@@ -122,7 +122,7 @@ function makeAir(){
  }
 }
 makeGarden();makeAir();
-let resizeId;window.addEventListener('resize',()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{makeGarden();fitCopy();resizeVortex()},100)});
+let resizeId;window.addEventListener('resize',()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{makeGarden();fitCopy();resizeVortex();refreshGaneshLayout()},100)});
 document.querySelectorAll('img').forEach(im=>{im.addEventListener('error',()=>im.classList.add('missing'));if(im.complete&&!im.naturalWidth)im.classList.add('missing')});
 scenes.forEach((scene,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',scene.dataset.title);b.addEventListener('click',()=>go(i));dots.append(b)});
 function mountInks(){
@@ -150,11 +150,12 @@ const fitObserver=new ResizeObserver(()=>fitCopy());
 document.querySelectorAll('.geo-copy,.wreath-copy,.board-copy,.ink').forEach(el=>fitObserver.observe(el));
 document.fonts?.ready.then(fitCopy);
 function refresh(){
+ stage.classList.toggle('cover-active',active===0);
  [...dots.children].forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
 function startTimer(){
  clearTimeout(timer);if(!playing||document.hidden||boardPan)return;
- timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},active===0?4500:8000);
+ timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},8000);
 }
 function setPlay(value){playing=value;auto.setAttribute('aria-pressed',String(value));auto.innerHTML=value?'<span>Ⅱ</span> Pause':'<span>▶</span> Autoplay';startTimer()}
 // A continuous lateral camera track, matching the reference clip. Keep the
@@ -199,6 +200,7 @@ function go(i,force=false){
  if(active===i&&!force){startTimer();return}
  // Remove and restart only the entered scene; ambient flowers never restart.
  scenes[active].classList.remove('active','pan-landing');
+ if(active===0)clearGanesh();
  scenes[i].classList.remove('pan-cleared');
  if(force){void scenes[i].offsetWidth}
  active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
@@ -270,82 +272,170 @@ const ganeshCanvas=stage.querySelector('.ganesh-particles');
 const ganeshContext=ganeshCanvas.getContext('2d');
 const ganeshSymbol=stage.querySelector('.ganesh-symbol');
 const ganeshCaption=stage.querySelector('.ganesh-caption');
-let ganeshDust=[];
-function startGanesh(){
- playCoverSound();
+const ganeshIntro=stage.querySelector('.ganesh-intro');
+let ganeshDust=[],ganeshW=0,ganeshH=0,ganeshPivotX=0,ganeshPivotY=0;
+const GANESH_REVEAL_END=5.65,GANESH_ZOOM_END=6.85;
+const ganeshClamp01=t=>Math.max(0,Math.min(1,t));
+const smooth01=t=>{t=ganeshClamp01(t);return t*t*(3-2*t)};
+const cameraScale=t=>.70+.30*smooth01(t/GANESH_ZOOM_END);
+function clearGanesh(){
  ganeshDust=[];
- if(reduced.matches||!ganeshContext||!ganeshSymbol.naturalWidth)return;
- const bounds=ganeshCanvas.getBoundingClientRect();
+ if(ganeshContext)ganeshContext.clearRect(0,0,ganeshW,ganeshH);
+}
+function settleGanesh(){
+ clearGanesh();ganeshIntro.style.transform='scale(1)';
+ ganeshSymbol.style.opacity='1';ganeshCaption.style.opacity='1';
+}
+function fitGaneshCaption(){
+ // Measure the fully shaped two lines with the approved local Darpan typeface.
+ // Never split a Marathi syllable or individually animate character spans.
+ ganeshCaption.style.removeProperty('--ganesh-caption-size');
+ const available=Math.max(40,ganeshCaption.clientWidth-4);
+ const computed=getComputedStyle(ganeshCaption);
+ const defaultSize=parseFloat(computed.fontSize)||18;
+ const sampler=document.createElement('canvas').getContext('2d');
+ if(!sampler)return;
+ sampler.font='400 '+defaultSize+'px "MR-darpan","Noto Serif Devanagari",serif';
+ if('lang' in sampler)sampler.lang='mr';
+ const widest=Math.max(...[...ganeshCaption.querySelectorAll('.ganesh-line')].map(line=>sampler.measureText(line.textContent).width));
+ const next=Math.min(defaultSize,defaultSize*(available/Math.max(1,widest))*.98);
+ ganeshCaption.style.setProperty('--ganesh-caption-size',Math.max(9,next).toFixed(2)+'px');
+ // CSS has final authority, including browsers whose canvas language differs.
+ const overflow=Math.max(...[...ganeshCaption.querySelectorAll('.ganesh-line')].map(line=>line.scrollWidth));
+ if(overflow>available+1)ganeshCaption.style.setProperty('--ganesh-caption-size',Math.max(8,next*available/overflow*.975).toFixed(2)+'px');
+}
+// Shared, time-based vortex. Orbit coefficients are calculated once per wave
+// per frame, rather than thousands of trigonometric operations per frame.
+// The native watercolor and the fully shaped Darpan verse take over at landing.
+function prepareGaneshParticles(){
+ clearGanesh();
+ if(reduced.matches||!ganeshContext||!ganeshSymbol.naturalWidth)return false;
+ ganeshIntro.style.transform='scale(1)';
+ const bounds=ganeshCanvas.getBoundingClientRect(),box=ganeshSymbol.getBoundingClientRect(),intro=ganeshIntro.getBoundingClientRect();
  const width=bounds.width,height=bounds.height;
- const density=Math.min(devicePixelRatio,2);
- ganeshCanvas.width=Math.round(width*density);
- ganeshCanvas.height=Math.round(height*density);
+ if(width<2||height<2||box.width<2||box.height<2)return false;
+ ganeshW=width;ganeshH=height;
+ ganeshPivotX=intro.left-bounds.left+intro.width*.5;
+ ganeshPivotY=intro.top-bounds.top+intro.height*.45;
+ const density=Math.min(window.devicePixelRatio||1,mobile.matches?1:1.25);
+ ganeshCanvas.width=Math.round(width*density);ganeshCanvas.height=Math.round(height*density);
  ganeshContext.setTransform(density,0,0,density,0,0);
- const sample=document.createElement('canvas');
- sample.width=Math.ceil(width);
- sample.height=Math.ceil(height);
- const source=sample.getContext('2d');
- const spread=Math.min(width,height);
- const step=Math.max(2,Math.round(spread/235));
- for(const element of [ganeshSymbol,ganeshCaption]){
-  const label=element===ganeshCaption;
-  const box=element.getBoundingClientRect();
-  const left=box.left-bounds.left,top=box.top-bounds.top;
-  source.clearRect(0,0,width,height);
-  if(label){
-   const style=getComputedStyle(element);
-   source.font=style.font;
-   source.fillStyle=style.color;
-   source.textAlign='center';
-   source.textBaseline='middle';
-   source.fillText(element.textContent,left+box.width/2,top+box.height/2);
-  }else{
-   source.drawImage(element,left,top,box.width,box.height);
-  }
-  const pixels=source.getImageData(0,0,sample.width,sample.height).data;
-  for(let y=0;y<sample.height;y+=step){
-   for(let x=0;x<sample.width;x+=step){
-    const index=(y*sample.width+x)*4;
-    if(pixels[index+3]<90)continue;
-    const angle=rand()*Math.PI*2;
-    const radius=spread*(.12+rand()*.52);
-    ganeshDust.push({
-     x,y,angle,radius,depth:rand()*1.3-.4,finish:label?3.3:2.45,
-     start:(label?1:0)+rand()*.65+(x-left)/box.width*.18,
-     size:step*(.7+rand()*.6),
-     color:'rgb('+pixels[index]+','+pixels[index+1]+','+pixels[index+2]+')',
-     gold:rand()<.32
-    });
+ const spread=Math.min(width,height),oldPitch=Math.max(2,Math.round(spread/235)),finePixel=oldPitch/2;
+ const budget=mobile.matches?2500:4200,groups=new Map(),r=rng(25012);
+ const palette=['#bf8d42','#a7753f','#d8ab70','#b47859','#e2c5a0','#8d583a','#dda46f','#f0d49c','#b78a49','#9a641e'];
+ const paletteRGB=[[191,141,66],[167,117,63],[216,171,112],[180,120,89],[226,197,160],[141,88,58],[221,164,111],[240,212,156],[183,138,73],[154,100,30]];
+ const sample=document.createElement('canvas'),ctx=sample.getContext('2d',{willReadFrequently:true});
+ if(!ctx)return false;
+ function addMask(rect,quota,paint,isText){
+  const pitch=Math.max(finePixel,Math.sqrt(rect.width*rect.height*(isText?.20:.70)/quota));
+  const sw=Math.max(2,Math.ceil(rect.width/pitch)),sh=Math.max(2,Math.ceil(rect.height/pitch));
+  sample.width=sw;sample.height=sh;
+  ctx.setTransform(sw/rect.width,0,0,sh/rect.height,0,0);
+  paint(ctx,rect.width,rect.height);
+  const pixels=ctx.getImageData(0,0,sw,sh).data,sx=rect.width/sw,sy=rect.height/sh;
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+   const i=(y*sw+x)*4;if(pixels[i+3]<65)continue;
+   let color=isText?(r()<.22?7:9):0;
+   if(!isText){
+    if(r()<.20)color=0;else{
+     let best=Infinity;
+     for(let j=0;j<8;j++){const c=paletteRGB[j],d=(pixels[i]-c[0])**2+(pixels[i+1]-c[1])**2+(pixels[i+2]-c[2])**2;if(d<best){best=d;color=j}}
+    }
    }
+   const key=(isText?10:0)+color;
+   let group=groups.get(key);if(!group){group={color:palette[color],isText,points:[]};groups.set(key,group)}
+   // Wave delays stagger the incoming stream without teleportation. The
+   // spread and phase offsets create individual wind-driven spiral lanes.
+   const wave=Math.min(15,Math.floor(r()*16));
+   group.points.push({x:rect.left-bounds.left+(x+.5)*sx-ganeshPivotX,
+    y:rect.top-bounds.top+(y+.5)*sy-ganeshPivotY,wave,
+    lane:(r()-.5)*.80,rad:.77+r()*.26,size:finePixel*(.90+r()*.50)});
   }
  }
+ addMask(box,budget*.73,(c,w,h)=>c.drawImage(ganeshSymbol,0,0,w,h),false);
+ const lines=[...ganeshCaption.querySelectorAll('.ganesh-line')];
+ const style=getComputedStyle(ganeshCaption),size=parseFloat(style.fontSize)||18;
+ for(const line of lines){
+  const rect=line.getBoundingClientRect();
+  addMask(rect,budget*.135,(c,w,h)=>{
+   c.font='400 '+size+'px "MR-darpan","Noto Serif Devanagari",serif';
+   if('lang' in c)c.lang='mr';
+   c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle='#a16d24';
+   const m=c.measureText(line.textContent);
+   const ascent=m.fontBoundingBoxAscent??m.actualBoundingBoxAscent,descent=m.fontBoundingBoxDescent??m.actualBoundingBoxDescent;
+   const baseline=(h-ascent-descent)/2+ascent;
+   c.fillText(line.textContent,w*.5,baseline);
+  },true);
+ }
+ ganeshDust=[...groups.values()];
+ ganeshCanvas.dataset.pixelSize=finePixel.toFixed(2);
+ ganeshCanvas.dataset.pixelAreaRatio=String((finePixel/oldPitch)**2);
+ ganeshCanvas.dataset.particleCount=String(ganeshDust.reduce((n,g)=>n+g.points.length,0));
+ ganeshCanvas.dataset.textParticleCount=String(ganeshDust.filter(g=>g.isText).reduce((n,g)=>n+g.points.length,0));
+ ganeshCanvas.dataset.motion='right-spiral-in';
+ return ganeshDust.length>0;
+}
+function startGanesh(){
+ playCoverSound();
+ scenes[0].classList.remove('ganesh-static');
+ fitGaneshCaption();
+ try{
+  if(!prepareGaneshParticles()){scenes[0].classList.add('ganesh-static');settleGanesh();return}
+  ganeshSymbol.style.opacity='0';ganeshCaption.style.opacity='0';
+  ganeshIntro.style.transform='scale(.70)';
+  drawGanesh(0);
+ }catch(e){scenes[0].classList.add('ganesh-static');settleGanesh()}
+}
+function refreshGaneshLayout(){
+ fitGaneshCaption();
+ if(!ready||active!==0)return;
+ const age=(performance.now()-sceneEntered)/1000;
+ if(age<GANESH_REVEAL_END&&!reduced.matches&&!scenes[0].classList.contains('ganesh-static')){
+  try{if(!prepareGaneshParticles())settleGanesh();else drawGanesh(age)}catch(e){scenes[0].classList.add('ganesh-static');settleGanesh()}
+ }else if(age>=GANESH_ZOOM_END||reduced.matches)settleGanesh();
 }
 function drawGanesh(elapsed){
+ if(scenes[0].classList.contains('ganesh-static')||reduced.matches){if(ganeshDust.length)settleGanesh();return}
+ if(elapsed>=GANESH_ZOOM_END){
+  if(ganeshIntro.style.transform!=='scale(1)')settleGanesh();
+  return;
+ }
+ const scale=cameraScale(elapsed);
+ ganeshIntro.style.transform='scale('+scale.toFixed(4)+')';
+ const imageOpacity=smooth01((elapsed-4.24)/1.10),textOpacity=smooth01((elapsed-4.45)/1.20);
+ ganeshSymbol.style.opacity=imageOpacity.toFixed(4);ganeshCaption.style.opacity=textOpacity.toFixed(4);
  if(!ganeshDust.length)return;
- const width=ganeshCanvas.clientWidth,height=ganeshCanvas.clientHeight;
- ganeshContext.clearRect(0,0,width,height);
- if(elapsed>=3.35||reduced.matches){ganeshDust=[];return}
- for(const p of ganeshDust){
-  const t=Math.max(0,Math.min(1,(elapsed-p.start)/1.45));
-  if(t===0||elapsed>=p.finish)continue;
-  const remaining=(1-t)**3;
-  const perspective=1/(1-p.depth*remaining);
-  const angle=p.angle+remaining*2.3;
-  const x=p.x+Math.cos(angle)*p.radius*remaining*perspective;
-  const y=p.y+Math.sin(angle)*p.radius*remaining*perspective;
-  const size=p.size*perspective;
-  ganeshContext.globalAlpha=Math.min(1,t*6)*Math.min(1,(p.finish-elapsed)*1.9);
-  ganeshContext.fillStyle=p.gold&&t<.68?'#e2a32d':p.color;
-  if(p.gold&&t<.68){
-   ganeshContext.beginPath();
-   ganeshContext.arc(x,y,size*.65,0,Math.PI*2);
-   ganeshContext.fill();
-  }else{
-   ganeshContext.fillRect(x-size/2,y-size/2,size,size);
+ if(elapsed>=GANESH_REVEAL_END){clearGanesh();return}
+ ganeshContext.clearRect(0,0,ganeshW,ganeshH);
+ // The initial radius begins just outside the right edge. As the wind
+ // circles inward, the ellipse contracts and each speck finds its target.
+ const cx=ganeshPivotX,cy=ganeshPivotY,rx=ganeshW-cx+12,ry=Math.min(ganeshH*.38,rx*.82);
+ const waves=[];
+ for(let i=0;i<16;i++){
+  const t=ganeshClamp01((elapsed-i*.071)/4.35);
+  const phase=t*Math.PI*2.30;
+  const radial=(1-t)**1.28;
+  const landing=smooth01((t-.24)/.76);
+  waves.push({co:Math.cos(phase)*radial,si:Math.sin(phase)*radial,radial,landing,visible:t>0});
+ }
+ for(const group of ganeshDust){
+  const alpha=1-(group.isText?textOpacity:imageOpacity);
+  if(alpha<.005)continue;
+  ganeshContext.globalAlpha=alpha*smooth01(elapsed/.34);
+  ganeshContext.beginPath();ganeshContext.fillStyle=group.color;
+  for(const p of group.points){
+   const w=waves[p.wave];if(!w.visible)continue;
+   const x=cx+rx*p.rad*w.co + rx*p.lane*w.si*.42 + p.x*scale*w.landing;
+   const y=cy+ry*p.rad*w.si + ry*p.lane*w.co + p.y*scale*w.landing;
+   const size=p.size*(.68+.38*w.landing);
+   if(x<-3||x>ganeshW+3||y<-3||y>ganeshH+3)continue;
+   ganeshContext.rect(x-size*.5,y-size*.5,size,size);
   }
+  ganeshContext.fill();
  }
  ganeshContext.globalAlpha=1;
 }
+document.fonts?.ready.then(()=>{if(active===0)refreshGaneshLayout()});
 // Board growth is a four-second, registered botanical composition, after
 // the 1.85-second gravity catch. Texture, ropes and all final art stay intact.
 const boardCanvas=document.getElementById('board-growth'),boardCtx=boardCanvas.getContext('2d');
@@ -477,7 +567,7 @@ function tick(now){
 async function boot(){
  const critical=[...document.querySelectorAll('.board-art,.ganesh-symbol'),boardAtlas].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
  const bg=new Image();bg.src='assets/cutouts/watercolor.jpg';critical.push(bg.decode?.().catch(()=>{})||Promise.resolve());
- if(document.fonts)critical.push(document.fonts.load('600 28px "Noto Serif Devanagari"',ganeshCaption.textContent).catch(()=>{}));
+ if(document.fonts)critical.push(document.fonts.load('400 28px "MR-darpan"',ganeshCaption.textContent).catch(()=>{}));
  if(coverSound.src&&coverSound.readyState<3&&!coverSound.error){
   critical.push(new Promise(resolve=>{
    coverSound.addEventListener('canplay',resolve,{once:true});
@@ -487,7 +577,7 @@ async function boot(){
  }
  await Promise.race([Promise.all(critical),new Promise(r=>setTimeout(r,6500))]);
  scenes[0].classList.remove('active');void scenes[0].offsetWidth;sceneEntered=performance.now();scenes[0].classList.add('active');
- startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);prepareRenderedSign();setTimeout(prepareSign3D,500);
+ startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);setTimeout(()=>{prepareRenderedSign();prepareSign3D()},7000);
 }
 boot();
 })();
