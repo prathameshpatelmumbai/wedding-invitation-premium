@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650">
+ <defs>
+  <filter id="wet" x="-22%" y="-28%" width="144%" height="156%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".011 .018" numOctaves="4" seed="19" result="noise"/>
+   <feDisplacementMap in="SourceGraphic" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G"/>
+   <feGaussianBlur stdDeviation="1.6"/>
+  </filter>
+  <radialGradient id="gold"><stop offset="0" stop-color="#f9da75" stop-opacity=".62"/><stop offset=".57" stop-color="#edcf63" stop-opacity=".50"/><stop offset=".87" stop-color="#efdc94" stop-opacity=".50"/><stop offset="1" stop-color="#ead485" stop-opacity=".07"/></radialGradient>
+  <radialGradient id="sage"><stop offset="0" stop-color="#a5b980" stop-opacity=".52"/><stop offset=".65" stop-color="#b4c494" stop-opacity=".39"/><stop offset="1" stop-color="#b9c29a" stop-opacity=".06"/></radialGradient>
+ </defs>
+ <g filter="url(#wet)">
+  <path fill="url(#gold)" d="M130 224C75 158 163 90 253 99c51-61 116-29 172-57 120-37 197 45 268 35 93-2 205 57 197 147 65 47 28 135-13 179 5 79-89 114-185 107-87 56-188 32-233 69-106-51-176 8-260-53-72-5-127-49-121-112-29-62 27-94 52-190z"/>
+  <path fill="url(#sage)" d="M91 304C31 230 74 133 156 114c70-66 161-17 191 63 51 68-42 128-16 184-58 34-45 105-120 127-81 36-163-6-170-60-33-60 42-55 50-124z"/>
+  <path fill="url(#sage)" d="M729 105c44-33 132 5 150 68 71 52 73 136 15 190 13 56-17 138-81 147-86 35-143-11-165-70-36-52 16-120 63-155-35-56-39-143 18-180z"/>
+  <path fill="#e9c75b" opacity=".15" d="M126 336c18-108 148-151 204-99 67-36 90 69 61 107-26 57-63 82-134 72-63 40-167-12-131-80zM612 235c42-95 149-108 200-44 84 50 36 133-7 170-71 16-190-41-193-126z"/>
+  <g fill="#a5b97e" opacity=".17"><circle cx="80" cy="230" r="7"/><circle cx="105" cy="516" r="10"/><circle cx="906" cy="128" r="11"/><circle cx="927" cy="425" r="6"/><circle cx="855" cy="565" r="12"/></g>
+ </g>
+</svg>

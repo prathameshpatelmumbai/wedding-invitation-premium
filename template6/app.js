@@ -8,12 +8,14 @@ function prepareSign3D(){
  if(!sign3dPromise){
  const canvas=document.querySelector(".sign3d-canvas");
  try{if(!canvas.getContext("webgl2",{alpha:true,antialias:!mobile.matches,powerPreference:"low-power",premultipliedAlpha:true})){canvas.dataset.model="fallback";sign3dPromise=Promise.resolve(null);return sign3dPromise;}}catch{canvas.dataset.model="fallback";sign3dPromise=Promise.resolve(null);return sign3dPromise;}
- sign3dPromise=import("./assets/sign3d/sign-renderer.mjs?v=20").then(m=>{sign3d=m;if(active===vortexScene&&!renderedSign.active&&m.status()==='ready'&&performance.now()-sceneEntered<750)m.enter(sceneEntered);return m;}).catch(()=>null)}
+ sign3dPromise=import("./assets/sign3d/sign-renderer.mjs?v=30").then(m=>{sign3d=m;if(active===vortexScene&&!renderedSign.active&&m.status()==='ready'&&performance.now()-sceneEntered<750)m.enter(sceneEntered);return m;}).catch(()=>null)}
  return sign3dPromise;
 }
-let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[];
-let boardPan=null;
-const PAN_MS=1500, PAN_SETTLED_AGE=5700;
+let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[],boardInkStates=[];
+let boardPan=null, signExit=null, portraitTransfer=null, portraitRevealState=null, portraitHandoff=-1, portraitHandoffAngle=0, portraitHandoffArt=null;
+const portraitInks=new Map();
+const PAN_MS=2400, WORLD_GAP=1.18, PAN_SETTLED_AGE=5700;
+let fieldPosition=0,fieldBuilt=false;
 const inkStarts=[0,5850,0,900,950,1500,1650,0];
 const boardScene=scenes.findIndex(scene=>scene.classList.contains("scene-one"));
 const vortexScene=scenes.findIndex(scene=>scene.contains(document.getElementById("vortex")));
@@ -98,6 +100,61 @@ function makeGarden(){
   garden.append(plant);
  }
 }
+// A single continuous garden extends into the next location. Existing
+// plants retain their original position, wind seed and height. New plants
+// use the same sprites but are arranged asymmetrically beyond the old view.
+function prepareTravelField(){
+ if(fieldBuilt)return;fieldBuilt=true;
+ const original=[...garden.querySelectorAll('.garden-tile')];
+ original.forEach((el,i)=>{
+  el.classList.add('garden-origin');
+  if(i<9||(i>=16&&i<=20))el.classList.add('garden-depth-far');
+ });
+ const extension=[
+  ['bud-2',103,67,1],['bud-1',112,83,1],['bud-2',120,57,1],['bud-1',135,72,1],
+  ['bud-2',145,67,1],['bud-1',157,88,1],['bud-2',168,65,1],['bud-1',181,76,1],
+  ['bud-2',193,64,1],['bud-1',205,71,1],['bud-2',217,83,1],
+  ['leaf',107,38,1],['leaf',126,45,1],['leaf',151,36,1],['leaf',174,41,1],
+  ['leaf',197,42,1],['leaf',219,39,1],
+  ['stem-1',101,84,0],['stem-3',109,63,0],['stem-2',121,91,0],['stem-1',132,66,0],
+  ['stem-3',142,78,0],['stem-2',154,91,0],['stem-1',166,64,0],['stem-3',178,85,0],
+  ['stem-2',190,68,0],['stem-1',201,95,0],['stem-3',213,72,0],['stem-2',224,91,0],
+  ['stem-1',236,81,0],['stem-3',246,66,0],
+  ['bloom-4',105,31,0],['mini-bloom',117,26,0],['bloom-1',128,39,0],['mini-bloom',138,22,0],
+  ['bloom-4',149,36,0],['mini-bloom',160,26,0],['bloom-1',174,37,0],['mini-bloom',184,24,0],
+  ['bloom-4',195,40,0],['mini-bloom',208,24,0],['bloom-1',220,33,0],['mini-bloom',232,25,0],
+  ['bloom-4',240,31,0],['mini-bloom',250,24,0],
+  ['stem-3',147,61,0],['stem-2',162,66,0],['stem-1',184,70,0],
+  ['stem-2',196,72,0],['stem-3',216,67,0],['stem-2',230,65,0],
+  ['bloom-1',155,27,0],['mini-bloom',169,24,0],['bloom-4',182,30,0],
+  ['mini-bloom',190,33,0],['bloom-1',199,38,0],['mini-bloom',215,26,0],
+  ['bloom-4',227,31,0],['bloom-1',244,31,0]
+ ];
+ for(const [name,x,h,far] of extension){
+  const el=makePlant(name,x,h);el.classList.add('garden-extension');
+  if(far)el.classList.add('garden-depth-far');
+  garden.append(el);
+ }
+}
+// Camera coordinates, shared between the anchored world and parallax
+// planes. Near blooms move faster than distant buds; the backdrop drifts
+// much less. No layer wraps or teleports while the camera is travelling.
+const worldLayer=stage.querySelector('.scenes');
+function projectField(p,inMotion=false){
+ p=Math.max(0,Math.min(1,p));fieldPosition=p;
+ const w=stage.clientWidth;
+ stage.style.setProperty('--garden-camera-x',(-1.40*w*p).toFixed(2)+'px');
+ stage.style.setProperty('--garden-depth-comp',(.32*w*p).toFixed(2)+'px');
+ stage.style.setProperty('--paper-camera-x',(-.055*w*p).toFixed(2)+'px');
+ stage.style.setProperty('--paper-camera-scale',(1+.14*p).toFixed(4));
+ if(inMotion){
+  const bob=-2.6*Math.sin(Math.PI*p);
+  worldLayer.style.transform='translate3d('+(-WORLD_GAP*w*p).toFixed(2)+'px,'+bob.toFixed(2)+'px,0)';
+  stage.dataset.cameraProgress=p.toFixed(3);
+ }
+ stage.classList.toggle('travel-field',p>0||inMotion);
+ stage.classList.toggle('field-landed',p>=.999&&!inMotion);
+}
 function makeAir(){
  const count=mobile.matches?16:24;
  const foregroundHeights=[7,66,23,77,11,58];
@@ -122,18 +179,30 @@ function makeAir(){
  }
 }
 makeGarden();makeAir();
-let resizeId;window.addEventListener('resize',()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{makeGarden();fitCopy();resizeVortex();refreshGaneshLayout()},100)});
+ // A handful of additional background petals along the open edges of Frame 3.
+ for(let i=0;i<(mobile.matches?4:6);i++){
+  const im=makeImg('assets/cutouts/petal-'+(2+i*2)+'.png','leaf-fly sign-extra-petal');
+  const duration=12+i*1.55;
+  const props={top:(i%2===0?7+i*1.1:80+i*.8)+'%',size:(mobile.matches?22+i*2:32+i*3)+'px',
+   time:duration+'s',lag:-duration*(.11+i*.14)+'s',alpha:.57+i*.035,r:(i*61)+'deg',turn:(i%2?-1:1)*220+'deg',lift:'4dvh',drift:'2dvh'};
+  for(const [k,v] of Object.entries(props))im.style.setProperty('--'+k,v);
+  airBack.append(im);
+ }
+let resizeId;window.addEventListener('resize',()=>{clearTimeout(resizeId);resizeId=setTimeout(()=>{makeGarden();fitCopy();resizeVortex();refreshGaneshLayout();projectField(fieldPosition,!!boardPan);if(portraitRevealState&&!portraitRevealState.complete)portraitRevealState=null},100)});
 document.querySelectorAll('img').forEach(im=>{im.addEventListener('error',()=>im.classList.add('missing'));if(im.complete&&!im.naturalWidth)im.classList.add('missing')});
 scenes.forEach((scene,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',scene.dataset.title);b.addEventListener('click',()=>go(i));dots.append(b)});
 function mountInks(){
  states.forEach(s=>window.Template3Ink?.dispose(s));
- states=scenes.map(sc=>window.Template3Ink?.mount(sc.querySelector('.ink'))||null);
+ states=scenes.map(sc=>sc.classList.contains("scene-one")||sc.classList.contains("portrait-scene")?null:window.Template3Ink?.mount(sc.querySelector('.ink'))||null);
+ for(const [i,sc] of scenes.entries())if(sc.classList.contains('portrait-scene')){
+  portraitInks.set(i,[...sc.querySelectorAll('.ink[data-portrait-line]')].map(el=>window.Template3Ink?.mount(el)).filter(Boolean));
+ }
 }
 mountInks();
 // Fit event details only within the intended artwork aperture. The letter
 // canvases remain native-resolution while their complete containers scale.
 function fitCopy(){
- for(const el of document.querySelectorAll('.geo-copy,.wreath-copy,.board-copy')){
+ for(const el of document.querySelectorAll('.geo-copy,.wreath-copy')){
   const p=el.parentElement;
   if(!p||!p.clientWidth)continue;
   el.style.removeProperty('--content-fit');
@@ -147,66 +216,91 @@ function fitCopy(){
  }
 }
 const fitObserver=new ResizeObserver(()=>fitCopy());
-document.querySelectorAll('.geo-copy,.wreath-copy,.board-copy,.ink').forEach(el=>fitObserver.observe(el));
+document.querySelectorAll('.geo-copy,.wreath-copy,.ink').forEach(el=>fitObserver.observe(el));
 document.fonts?.ready.then(fitCopy);
 function refresh(){
  stage.classList.toggle('cover-active',active===0);
+ stage.classList.toggle('board-active',active===boardScene);
+ stage.classList.toggle('sign-active',active===vortexScene);
+ stage.classList.toggle('portrait-active',portraitInks.has(active));
  [...dots.children].forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
 function startTimer(){
- clearTimeout(timer);if(!playing||document.hidden||boardPan)return;
+ clearTimeout(timer);if(!playing||document.hidden||boardPan||signExit||portraitTransfer)return;
  timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},8000);
 }
 function setPlay(value){playing=value;auto.setAttribute('aria-pressed',String(value));auto.innerHTML=value?'<span>Ⅱ</span> Pause':'<span>▶</span> Autoplay';startTimer()}
-// A continuous lateral camera track, matching the reference clip. Keep the
-// old board and the new sign in one shared garden, rather than crossfading
-// two independent pages. The incoming names are settled before they enter.
-function panBoardToSign(){
- const outgoing=scenes[boardScene],incoming=scenes[vortexScene];
- const start=performance.now();
+// The board and the sign stand at two fixed locations in one world plane.
+// The viewport camera, not either decoration, translates through the field.
+function travelBetweenBoardAndSign(reverse=false){
+ prepareTravelField();
+ const board=scenes[boardScene],sign=scenes[vortexScene],outgoing=reverse?sign:board,incoming=reverse?board:sign;
+ const began=performance.now(),oldEntered=sceneEntered;
  clearTimeout(timer);
- incoming.classList.remove('pan-cleared');
- outgoing.classList.add('pan-out');
- incoming.classList.add('pan-in','pan-landing');
- stage.classList.add('board-camera-pan');
- active=vortexScene;sceneEntered=start-PAN_SETTLED_AGE;
- incoming.classList.add('active');
- stopCoverSound();clearVortex();
- // Use the actual model if initialized; otherwise use its decoded front
- // render. Never begin a second rotation midway through this camera shot.
- enterSignScene(sceneEntered);
- boardPan={outgoing,incoming};
+ board.classList.remove('pan-cleared');sign.classList.remove('pan-cleared');
+ board.classList.add('world-member');sign.classList.add('world-member','world-sign');
+ if(!reverse){sign.classList.remove('pan-landing','pan-approach','sign-dissolved');}
+ stage.classList.add('board-camera-pan');worldLayer.classList.add('travel-world');
+ projectField(reverse?1:0,true);
+ if(reverse){
+  board.classList.add('world-settled');
+  board.classList.add('active');
+  active=boardScene;sceneEntered=began-8000;
+  resetBoardGrowth();
+  for(const state of boardInkStates)window.Template3Ink?.setProgress(state,1);
+ }else{
+  sign.classList.add('active');
+  active=vortexScene;sceneEntered=began;
+  stopCoverSound();beginVortex();enterSignScene(sceneEntered);
+ }
+ boardPan={outgoing,incoming,board,sign,reverse,start:began,boardEntered:reverse?sceneEntered:oldEntered,signEntered:reverse?oldEntered:sceneEntered};
  refresh();fitCopy();
- let completed=false;
- const finish=()=>{
-  if(completed)return;completed=true;
-  incoming.removeEventListener('animationend',end);
-  outgoing.classList.add('pan-cleared');
-  outgoing.classList.remove('active','pan-out');
-  incoming.classList.remove('pan-in');
-  stage.classList.remove('board-camera-pan');
-  finishBoardGrowth();
-  boardPan=null;
-  lastWheel=performance.now();
-  startTimer();
- };
- const end=e=>{if(e.target===incoming&&e.animationName==='board-camera-in')finish()};
- incoming.addEventListener('animationend',end);
- setTimeout(finish,PAN_MS+100);
 }
-function go(i,force=false){
- if(!ready||boardPan)return;i=Math.max(0,Math.min(scenes.length-1,i));
- if(!force&&active===boardScene&&i===vortexScene&&!reduced.matches){panBoardToSign();return}
+function finishTravel(){
+ if(!boardPan)return;
+ const {outgoing,incoming,board,sign,reverse}=boardPan;
+ projectField(reverse?0:1,true);
+ // Removing the world transform and its fixed sign offset simultaneously
+ // leaves the new location at exactly the same screen coordinates.
+ outgoing.classList.remove('active','world-member','world-sign','pan-landing','pan-approach','world-settled');
+ outgoing.classList.add('pan-cleared');
+ incoming.classList.remove('world-member','world-sign','pan-approach');
+ worldLayer.classList.remove('travel-world');worldLayer.style.transform='';
+ stage.classList.remove('board-camera-pan');delete stage.dataset.cameraProgress;
+ if(reverse){clearVortex();sign3d?.leave();leaveRenderedSign()}
+ else {finishBoardGrowth();}
+ boardPan=null;
+ projectField(reverse?0:1,false);
+ lastWheel=performance.now();
+ startTimer();
+}
+function updateTravel(now){
+ if(!boardPan)return;
+ const t=Math.max(0,Math.min(1,(now-boardPan.start)/PAN_MS));
+ // Gentle acceleration and braking provide a believable lateral dolly.
+ const eased=t*t*t*(t*(t*6-15)+10);
+ projectField(boardPan.reverse?1-eased:eased,true);
+ if(t>=1)finishTravel();
+}
+function go(i,force=false,skipExit=false){
+ if(!ready||boardPan||signExit||portraitTransfer)return;i=Math.max(0,Math.min(scenes.length-1,i));
+ if(!force&&!skipExit&&i!==active&&portraitInks.has(active)&&portraitInks.has(i)&&!reduced.matches&&startPortraitTransfer(i))return;
+ if(!force&&!skipExit&&active===vortexScene&&i>vortexScene&&!reduced.matches){if(portraitInks.has(i)&&startPortraitTransfer(i,true))return;if(startSignExit(i))return;}
+ if(!force&&active===boardScene&&i===vortexScene&&!reduced.matches){travelBetweenBoardAndSign(false);return}
+ if(!force&&active===vortexScene&&i===boardScene&&!reduced.matches){travelBetweenBoardAndSign(true);return}
  if(active===i&&!force){startTimer();return}
  // Remove and restart only the entered scene; ambient flowers never restart.
- scenes[active].classList.remove('active','pan-landing');
+ scenes[active].classList.remove('active','pan-landing','pan-approach','world-settled','portrait-transferred');
+ if(portraitInks.has(active))portraitRevealState=null;
  if(active===0)clearGanesh();
- scenes[i].classList.remove('pan-cleared');
+ scenes[i].classList.remove('pan-cleared','sign-dissolved','portrait-dissolved','portrait-revealed','portrait-transferred');
  if(force){void scenes[i].offsetWidth}
  active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
+ if(portraitInks.has(active))startPortrait(active);
+ if(active===boardScene){prepareTravelField();projectField(0)}else if(active===0)projectField(0);else if(active===vortexScene){prepareTravelField();projectField(1);}
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
  if(active===0)startGanesh();else stopCoverSound();
- if(active===boardScene)resetBoardGrowth();else finishBoardGrowth();
+ if(active===boardScene){resetBoardGrowth();prepareRenderedSign();prepareSign3D();}else finishBoardGrowth();
  if(active===vortexScene){beginVortex();enterSignScene(sceneEntered);}else{clearVortex();sign3d?.leave();leaveRenderedSign();}
  refresh();fitCopy();startTimer();
 }
@@ -466,73 +560,24 @@ function drawGanesh(elapsed){
  ganeshContext.globalAlpha=1;
 }
 document.fonts?.ready.then(()=>{if(active===0)refreshGaneshLayout()});
-// Board growth is a four-second, registered botanical composition, after
-// the 1.85-second gravity catch. Texture, ropes and all final art stay intact.
-const boardCanvas=document.getElementById('board-growth'),boardCtx=boardCanvas.getContext('2d');
+// Frame 2: all stems, individual blossoms, text and wooden artwork stay
+// attached to the same swinging parent. CSS performs each rooted unfurl
+// and gentle breeze on the compositor; no full-size canvas redraws.
 const boardArt=document.querySelector('.board-art'),boardSway=boardArt.parentElement;
-const boardAtlas=new Image();boardAtlas.src='assets/board-growth-v2.webp';
-const BW=1005,BH=573,BOARD_DROP=1850,BOARD_GROW=4000;
-const boardBuffer=document.createElement('canvas');boardBuffer.width=BW;boardBuffer.height=BH;
-const bufferCtx=boardBuffer.getContext('2d');
-let boardAnimating=false,boardLast=-Infinity;
-const ease=(x)=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
-const clamp01=x=>Math.max(0,Math.min(1,x));
-// From the rope-side roots, each asymmetric arrangement creeps outward.
-// The three sunflowers open at staggered times, like time-lapse buds.
-const boardPlants=[
- {x:0,y:145,w:224,h:345,rx:165,ry:218,hx:137,hy:257,delay:.23,bloom:1.05,flip:-1,radius:302},
- {x:256,y:96,w:495,h:182,rx:515,ry:211,hx:515,hy:190,delay:0,bloom:.68,flip:1,radius:260},
- {x:776,y:160,w:229,h:368,rx:852,ry:218,hx:893,hy:270,delay:.44,bloom:1.35,flip:1,radius:327}
-];
-function finishBoardGrowth(){boardAnimating=false;boardSway.classList.remove('growing')}
+let boardInkLast=-Infinity;
+function finishBoardGrowth(){}
 function resetBoardGrowth(){
- boardLast=-Infinity;
- if(reduced.matches||!boardCtx||!bufferCtx||!boardAtlas.complete||!boardAtlas.naturalWidth){boardSway.classList.add('growth-fallback');finishBoardGrowth();return}
- boardSway.classList.remove('growth-fallback');boardAnimating=true;boardSway.classList.add('growing');paintBoardGrowth(0,true);
+ boardInkLast=-Infinity;
+ if(!boardInkStates.length)boardInkStates=[...boardSway.querySelectorAll('.board-line')].map(el=>window.Template3Ink?.mount(el)).filter(Boolean);
+ for(const state of boardInkStates)window.Template3Ink?.setProgress(state,0);
 }
-function paintBoardGrowth(ms,force=false){
- if(!boardAnimating)return;
- if(ms>=BOARD_DROP+BOARD_GROW){finishBoardGrowth();return}
- if(!force&&ms-boardLast<(mobile.matches?31:15))return;boardLast=ms;
- const t=Math.max(0,(ms-BOARD_DROP)/1000);
- boardCtx.clearRect(0,0,BW,BH);
- boardCtx.drawImage(boardAtlas,0,0,BW,BH,0,0,BW,BH);
- if(t<=0)return;
- for(const p of boardPlants){
-  const q=clamp01((t-p.delay)/(3.52-p.delay)),grow=ease(q);
-  if(q>0){
-   // The moving soft front follows the branching growth from the hidden root.
-   // Compress the first unfurl, then extend outward, without scaling the wood.
-   bufferCtx.clearRect(0,0,BW,BH);
-   bufferCtx.save();bufferCtx.translate(p.rx,p.ry);
-   const fold=1-.22*(1-grow),curl=p.flip*(-.12*(1-grow)+.028*Math.sin(q*Math.PI*2)*(1-grow));
-   bufferCtx.rotate(curl);bufferCtx.scale(fold,.72+.28*grow);
-   bufferCtx.drawImage(boardAtlas,p.x,BH+p.y,p.w,p.h,p.x-p.rx,p.y-p.ry,p.w,p.h);
-   bufferCtx.restore();
-   bufferCtx.save();bufferCtx.globalCompositeOperation='destination-in';
-   const r=Math.max(2,p.radius*(.06+.98*grow));
-   const g=bufferCtx.createRadialGradient(p.rx,p.ry,Math.max(0,r-29),p.rx,p.ry,r);
-   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');
-   bufferCtx.fillStyle=g;bufferCtx.fillRect(0,0,BW,BH);bufferCtx.restore();
-   boardCtx.save();boardCtx.globalAlpha=ease(q*5);boardCtx.drawImage(boardBuffer,0,0);boardCtx.restore();
-  }
-  const b=clamp01((t-p.bloom)/1.82);
-  if(b>0){
-   // Petals unfurl from the stem, move forward over the top edge and settle.
-   const k=ease(b),overshoot=.055*Math.sin(b*Math.PI*2)*Math.sin(b*Math.PI);
-   const x=p.rx+(p.hx-p.rx)*k,y=p.ry+(p.hy-p.ry)*k;
-   boardCtx.save();boardCtx.translate(x,y+13*(1-k));
-   boardCtx.rotate(p.flip*(-.38*(1-k)+.055*Math.sin(b*Math.PI*2)*(1-k)));
-   boardCtx.scale(.08+.92*k+overshoot,.045+.955*k+overshoot);
-   boardCtx.globalAlpha=ease(b*3);
-   boardCtx.drawImage(boardAtlas,p.x,2*BH+p.y,p.w,p.h,p.x-p.hx,p.y-p.hy,p.w,p.h);
-   boardCtx.restore();
-  }
- }
- // Blend only at the end to the exact original supplied artwork.
- const settle=ease((t-3.52)/.48);
- if(settle>0&&boardArt.complete&&boardArt.naturalWidth){
-  boardCtx.save();boardCtx.globalAlpha=settle;boardCtx.drawImage(boardArt,0,0,BW,BH);boardCtx.restore()
+function drawBoardInk(now,entered=sceneEntered){
+ if(now-boardInkLast<31)return;
+ boardInkLast=now;
+ for(const state of boardInkStates){
+  if(!state.ready)continue;
+  const t=Math.max(0,now-entered-Number(state.el.dataset.start));
+  window.Template3Ink?.setProgress(state,reduced.matches?1:Math.min(1,t/Number(state.el.dataset.duration)));
  }
 }
 // Rendered turntable fallback is made from the same physical GLB (not the
@@ -540,8 +585,8 @@ function paintBoardGrowth(ms,force=false){
 const renderSlot=document.querySelector('.sign-position'),renderCanvas=renderSlot.querySelector('.sign3d-turntable');
 const renderCtx=renderCanvas.getContext('2d'),framesAtlas=new Image(),frontRender=new Image();
 const renderedSign={active:false,ready:false,frontReady:false,loading:false,start:0,last:-Infinity,final:false,w:0,h:0};
-const signAngles=[[0,0],[.32,18],[.92,130],[1.932,330],[2.944,530],[3.818,680],[4.324,720],[4.6,720]];
-function renderedAngle(t){for(let i=1;i<signAngles.length;i++){const a=signAngles[i-1],b=signAngles[i];if(t<=b[0]){let u=Math.max(0,(t-a[0])/(b[0]-a[0]));if(i===1)u*=u;else if(i===6)u=1-(1-u)*(1-u);return a[1]+(b[1]-a[1])*u}}return 720}
+const SIGN_TURN_SECONDS=4.2;
+function renderedAngle(t){const u=Math.max(0,Math.min(1,t/SIGN_TURN_SECONDS));return 360*u*u*(3-2*u)}
 async function prepareRenderedSign(){
  if(renderedSign.loading)return;renderedSign.loading=true;
  framesAtlas.src='assets/sign3d/turntable.webp';frontRender.src='assets/sign3d/front.webp';
@@ -558,7 +603,7 @@ function enterSignScene(start){
 function drawRenderedSign(now,force=false){
  if(!renderedSign.active)return;
  const t=reduced.matches?5.7:Math.max(0,(now-renderedSign.start)/1000);
- const bounds=renderSlot.getBoundingClientRect(),w=bounds.width,h=bounds.height;
+ const w=renderSlot.clientWidth,h=renderSlot.clientHeight;
  if(w<2||h<2)return;
  const resized=Math.abs(w-renderedSign.w)>.5||Math.abs(h-renderedSign.h)>.5;
  if(!force&&!resized&&renderedSign.final)return;
@@ -568,43 +613,366 @@ function drawRenderedSign(now,force=false){
  renderCtx.clearRect(0,0,w,h);
  const portrait=innerHeight>innerWidth*1.1,cut=portrait?1:.735,baseW=760,baseH=980;
  const scale=Math.min(w/baseW,h/(baseH*cut)),dw=baseW*scale,dh=baseH*cut*scale,dx=(w-dw)/2,dy=h-dh,fullHeight=baseH*scale;
- if(t<4.6){
-   const frame=((Math.round(renderedAngle(t)/12)%30)+30)%30;const x=(frame%6)*288,y=Math.floor(frame/6)*372;
+ renderCanvas.dataset.turnAngle=renderedAngle(t).toFixed(1);
+ if(t>0&&t<4.2){
+   renderCanvas.dataset.nameOpacity='0';const frame=((Math.round(renderedAngle(t)/12)%30)+30)%30;const x=(frame%6)*288,y=Math.floor(frame/6)*372;
    renderCtx.drawImage(framesAtlas,x,y,288,372*cut,dx,dy,dw,dh);
  }else{
    renderCtx.drawImage(frontRender,0,0,frontRender.naturalWidth,frontRender.naturalHeight*cut,dx,dy,dw,dh);
-   const a=reduced.matches?1:Math.max(0,Math.min(1,(t-4.65)/.85));
+   const a=reduced.matches?1:Math.max(0,Math.min(1,(t-4.25)/.85));
+   renderCanvas.dataset.nameOpacity=a.toFixed(3);
    if(a>0){renderCtx.save();renderCtx.globalAlpha=a*a*(3-2*a);renderCtx.textAlign='center';renderCtx.textBaseline='middle';renderCtx.fillStyle='#593615';
-    const labels=[['.groom-sign',.49,.222,.267],['.bride-sign',.465,.380,.422]];
-    for(const [cls,x,yp,yn] of labels){const el=renderSlot.querySelector(cls);renderCtx.font='600 '+Math.round(dw*.030)+'px "Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('small').textContent,dx+dw*x,dy+fullHeight*yp,dw*.60);
+    const labels=[['.groom-sign',.49,.29,.222,.274],['.bride-sign',.465,.65,.377,.427]];
+    for(const [cls,x,hx,yp,yn] of labels){const el=renderSlot.querySelector(cls);renderCtx.font='400 '+Math.round(dw*.039)+'px "MR-tillana","Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('small').textContent,dx+dw*hx,dy+fullHeight*yp,dw*.34);
     renderCtx.font='400 '+Math.round(dw*.085)+'px "Yatra One","Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('h2').textContent,dx+dw*x,dy+fullHeight*yn,dw*.60);}
     renderCtx.restore();
    }
    if(a>=1)renderedSign.final=true;
  }
 }
+// Snapshot the sign and its actual inscriptions, then unwind the same
+// watercolor-coloured square particles used in the Ganesh introduction.
+const signPixels=document.getElementById('sign-pixels'),pixelCtx=signPixels.getContext('2d');
+function startSignExit(target){
+ if(!pixelCtx)return false;
+ const rect=renderSlot.getBoundingClientRect(),stageRect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight;
+ if(rect.width<4||rect.height<4)return false;
+ const image=document.createElement('canvas'),ratio=Math.min(1.35,devicePixelRatio||1);
+ image.width=Math.ceil(rect.width*ratio);image.height=Math.ceil(rect.height*ratio);
+ const ic=image.getContext('2d',{willReadFrequently:true});if(!ic)return false;
+ let source=renderedSign.active?renderCanvas:sign3d?.snapshot?.();
+ if(!source||!source.width||!source.height){source=frontRender.complete&&frontRender.naturalWidth?frontRender:renderSlot.querySelector('.sign-art')}
+ try{ic.drawImage(source,0,0,image.width,image.height)}catch{return false}
+ const raw=ic.getImageData(0,0,image.width,image.height),data=raw.data;
+ if(!data.some((v,i)=>i%4===3&&v>50))return false;
+ const dpr=Math.min(devicePixelRatio||1,mobile.matches?1:1.25);
+ signPixels.width=Math.ceil(W*dpr);signPixels.height=Math.ceil(H*dpr);pixelCtx.setTransform(dpr,0,0,dpr,0,0);
+ // Halve the previous square's side: each fragment has at most one
+ // quarter of its former area. Keep the original image intact until a
+ // particular tile releases, rather than crossfading the whole sign.
+ const oldPitch=Math.max(2,Math.ceil(Math.sqrt(image.width*image.height/(mobile.matches?6200:8500))));
+ const pitch=Math.max(1,Math.floor(oldPitch/2));
+ const groups=new Map(),queue=[],r=rng(3721),x0=rect.left-stageRect.left,y0=rect.top-stageRect.top,
+ sx=rect.width/image.width,sy=rect.height/image.height;
+ for(let y=0;y<image.height;y+=pitch)for(let x=0;x<image.width;x+=pitch){
+  const bw=Math.min(pitch,image.width-x),bh=Math.min(pitch,image.height-y);
+  let aa=0,rr=0,gg=0,bb=0;
+  for(let iy=0;iy<bh;iy++)for(let ix=0;ix<bw;ix++){
+   const j=((y+iy)*image.width+x+ix)*4,a=data[j+3];
+   aa+=a;rr+=a*data[j];gg+=a*data[j+1];bb+=a*data[j+2];
+  }
+  if(!aa)continue;
+  const key=[rr/aa,gg/aa,bb/aa].map(v=>Math.min(255,Math.round(v/20)*20)).join(',');
+  if(!groups.has(key))groups.set(key,[]);
+  // Stagger each release in a soft right-to-left wind front. A unique
+  // ballistic lifetime begins immediately at the very moment of release.
+  const release=.018+.95*(.57*(1-x/image.width)+.13*y/image.height+.30*r()),
+   theta=(r()-.5)*Math.PI*.95,velocity=45+r()*W*.18;
+  queue.push({ox:x,oy:y,bw,bh,x:x0+x*sx,y:y0+y*sy,
+   group:groups.get(key),release,life:.48+r()*.36,
+   vx:Math.cos(theta)*velocity,vy:-35-r()*H*.14+Math.sin(theta)*velocity*.4,
+   curl:(r()-.5)*63,sz:Math.max(.65,pitch*Math.min(sx,sy)),
+   opacity:Math.min(1,aa/(255*bw*bh))});
+ }
+ if(!queue.length)return false;
+ queue.sort((a,b)=>a.release-b.release);
+ clearTimeout(timer);
+ signExit={target,started:performance.now(),image,ic,x:x0,y:y0,w:rect.width,h:rect.height,groups,queue,next:0,W,H};
+ signPixels.dataset.pitch=pitch.toString();signPixels.dataset.previousPitch=oldPitch.toString();
+ signPixels.dataset.fragments=queue.length.toString();
+ stage.classList.add('sign-dissolving');signPixels.style.visibility='visible';
+ renderSignExit(signExit.started);return true;
+}
+function renderSignExit(now){
+ if(!signExit)return;
+ const e=signExit,elapsed=Math.max(0,(now-e.started)/1000),duration=1.84,t=elapsed/duration;
+ // Excise only the specific tiles whose own release time has arrived.
+ // If the browser misses a frame, elapsed time catches each tile up.
+ while(e.next<e.queue.length&&e.queue[e.next].release<=elapsed){
+  const p=e.queue[e.next++];
+  e.ic.clearRect(p.ox,p.oy,p.bw,p.bh);
+  if(elapsed-p.release<p.life)p.group.push(p);
+ }
+ pixelCtx.clearRect(0,0,e.W,e.H);
+ pixelCtx.globalAlpha=1;
+ pixelCtx.drawImage(e.image,e.x,e.y,e.w,e.h);
+ let inFlight=0;
+ for(const [rgb,points] of e.groups){
+  if(!points.length)continue;
+  pixelCtx.fillStyle='rgb('+rgb+')';
+  let keep=0;
+  for(let i=0;i<points.length;i++){
+   const p=points[i],age=elapsed-p.release,u=age/p.life;
+   if(u>=1)continue;
+   points[keep++]=p;inFlight++;
+   // No zero-velocity easing or waiting phase: position advances from
+   // age=0, with gentle acceleration and a small curved gust.
+   const x=p.x+p.vx*age+p.curl*u*u,
+    y=p.y+p.vy*age-22*u*u,
+    size=p.sz*(1-.36*u);
+   pixelCtx.globalAlpha=p.opacity*(1-u)*(1-.15*u);
+   pixelCtx.fillRect(x,y,size,size);
+  }
+  points.length=keep;
+ }
+ pixelCtx.globalAlpha=1;
+ signPixels.dataset.progress=Math.min(1,t).toFixed(3);
+ signPixels.dataset.released=e.next.toString();
+ signPixels.dataset.inFlight=inFlight.toString();
+ signPixels.dataset.vanished=(e.next-inFlight).toString();
+ if(t>=1||e.next===e.queue.length&&!inFlight){
+  const target=e.target;signExit=null;pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';
+  signPixels.dataset.progress='1.000';
+  scenes[vortexScene].classList.add('sign-dissolved');go(target,false,true);stage.classList.remove('sign-dissolving');
+ }
+}
+
+// Full line-art reveal from the circular centre. Every tiny square flies
+// outwards before its precise original gold artwork tile settles.
+function portraitTiles(img,side,step){
+ const raster=document.createElement('canvas');raster.width=raster.height=side;
+ const ctx=raster.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,side,side);
+ const pixels=ctx.getImageData(0,0,side,side).data,tiles=[];
+ for(let y=0;y<side;y+=step)for(let x=0;x<side;x+=step){
+  const bw=Math.min(step,side-x),bh=Math.min(step,side-y);let a=0,rr=0,gg=0,bb=0;
+  for(let v=0;v<bh;v++)for(let u=0;u<bw;u++){
+   const k=((y+v)*side+x+u)*4,alpha=pixels[k+3];a+=alpha;rr+=pixels[k]*alpha;gg+=pixels[k+1]*alpha;bb+=pixels[k+2]*alpha;
+  }
+  if(a<5)continue;
+  tiles.push({x,y,bw,bh,radius:Math.hypot(x+bw/2-side/2,y+bh/2-side/2)/side,
+   color:'rgb('+[rr/a,gg/a,bb/a].map(v=>Math.round(v)).join(',')+')',alpha:Math.min(1,a/(255*bw*bh))});
+ }
+ tiles.sort((a,b)=>a.radius-b.radius);
+ return {raster,tiles};
+}
+// One permanent art canvas per portrait, used during particle landing AND
+// after it lands. No visibility swap between a canvas sprite and DOM image.
+function drawPortraitArtwork(sc,canvas,outline,seconds,bloom,photoAlpha){
+ const c=canvas.getContext('2d'),side=canvas.width;
+ if(!c||side<10)return;
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,side,side);c.globalAlpha=1;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.save();c.translate(side/2,side/2);c.rotate(seconds*Math.PI*2/49);
+ c.drawImage(outline,-side/2,-side/2,side,side);c.restore();
+ const flower=sc.querySelector('.portrait-flower'),photo=sc.querySelector('.portrait-photo');
+ if(bloom>0&&flower.complete&&flower.naturalWidth){
+  c.save();c.globalAlpha=Math.min(1,bloom*1.5);c.translate(side/2,side/2);
+  c.beginPath();c.arc(0,0,side*(.18+.55*bloom),0,Math.PI*2);c.clip();
+  const k=.76+.24*bloom;c.drawImage(flower,-side*k/2,-side*k/2,side*k,side*k);c.restore();
+ }
+ if(photoAlpha>0&&photo.complete&&photo.naturalWidth){
+  c.globalAlpha=photoAlpha;c.drawImage(photo,side*.3094,side*.3094,side*.3812,side*.3812);c.globalAlpha=1;
+ }
+ canvas.dataset.rotation=(seconds*360/49).toFixed(3);canvas.dataset.bloom=bloom.toFixed(3);
+ canvas.dataset.photo=photoAlpha.toFixed(3);
+}
+function startPortrait(index){
+ const sc=scenes[index],transferred=portraitHandoff===index,hand=transferred?portraitHandoffArt:null;
+ portraitHandoff=-1;portraitHandoffArt=null;portraitHandoffAngle=0;
+ sc.classList.remove('portrait-revealed','portrait-dissolved','portrait-transferred','portrait-incoming');
+ const canvas=sc.querySelector('.portrait-reveal');canvas.style.visibility='';
+ if(transferred&&hand){
+  // Do not resize, clear, hide or replace the art canvas at the handoff.
+  // Its exact last particle-deposited raster and phase remain on screen.
+  sc.classList.add('portrait-transferred','portrait-revealed');
+  portraitRevealState={index,complete:true,canvas,outline:hand.outline,rotationOffset:hand.seconds,last:-Infinity};
+  canvas.dataset.progress='1.000';
+ }else portraitRevealState=null;
+ for(const st of portraitInks.get(index)||[])window.Template3Ink?.setProgress(st,0);
+}
+function initPortraitReveal(index){
+ const sc=scenes[index],art=sc.querySelector('.portrait-layered'),image=sc.querySelector('.portrait-lineart'),canvas=sc.querySelector('.portrait-reveal');
+ if(!image.complete||!image.naturalWidth||!art.clientWidth)return null;
+ const side=Math.round(Math.min(1200,art.clientWidth*Math.min(1.85,Math.max(devicePixelRatio||1,mobile.matches?1.5:1.65)))),step=Math.max(1,Math.round(side/art.clientWidth*1.4));
+ if(side<20)return null;
+ const {raster,tiles}=portraitTiles(image,side,step),settled=document.createElement('canvas'),surface=document.createElement('canvas');
+ settled.width=settled.height=surface.width=surface.height=side;canvas.width=canvas.height=side;
+ const rr=rng(index*6007),first=tiles[0]?.radius||.17,last=tiles.at(-1)?.radius||.48;
+ for(const tile of tiles){
+  tile.start=.07+2.65*Math.max(0,Math.min(1,(tile.radius-first)/(last-first)))+rr()*.19;
+  tile.life=.42+rr()*.38;
+ }
+ tiles.sort((a,b)=>a.start-b.start);
+ return {index,canvas,ctx:surface.getContext('2d'),surface,settled,scx:settled.getContext('2d'),raster,tiles,next:0,flying:[],side,complete:false,rotationOffset:0,last:-Infinity};
+}
+function tickPortrait(now){
+ if(!portraitInks.has(active))return;
+ const sc=scenes[active],t=Math.max(0,(now-sceneEntered)/1000),transferred=sc.classList.contains('portrait-transferred');
+ const times=transferred?[.80,1.80]:[3.65,4.65],still=reduced.matches;
+ for(const [i,st] of (portraitInks.get(active)||[]).entries())if(st.ready)window.Template3Ink?.setProgress(st,still?1:Math.max(0,Math.min(1,(t-times[i])*1000/Number(st.el.dataset.duration))));
+ if(!portraitRevealState||portraitRevealState.index!==active)portraitRevealState=initPortraitReveal(active);
+ const q=portraitRevealState;if(!q)return;
+ const smooth=u=>(u=Math.max(0,Math.min(1,u)),u*u*(3-2*u)),
+  bloom=still||transferred?1:smooth((t-.46)/3),photo=still?1:smooth((t-(transferred?.15:3.06))/1);
+ if(q.complete){
+  if(now-q.last<(mobile.matches?30:15))return;q.last=now;
+  drawPortraitArtwork(sc,q.canvas,q.outline||q.raster,still?0:q.rotationOffset+t,bloom,photo);
+  return;
+ }
+ if(still){q.complete=true;q.outline=q.raster;sc.classList.add('portrait-revealed');drawPortraitArtwork(sc,q.canvas,q.raster,0,1,1);return}
+ const c=q.ctx,side=q.side;
+ while(q.next<q.tiles.length&&q.tiles[q.next].start<=t)q.flying.push(q.tiles[q.next++]);
+ c.clearRect(0,0,side,side);
+ let keep=0;
+ for(const p of q.flying){
+  if(t>=p.start+p.life)q.scx.drawImage(q.raster,p.x,p.y,p.bw,p.bh,p.x,p.y,p.bw,p.bh);
+  else q.flying[keep++]=p;
+ }
+ q.flying.length=keep;
+ c.globalAlpha=1;c.drawImage(q.settled,0,0);
+ for(const p of q.flying){
+  const u=Math.max(0,(t-p.start)/p.life),e=1-(1-u)*(1-u),f=.72+.28*e;
+  c.globalAlpha=p.alpha*Math.min(1,u*5);c.fillStyle=p.color;
+  c.fillRect(side/2+(p.x-side/2)*f,side/2+(p.y-side/2)*f,p.bw,p.bh);
+ }
+ c.globalAlpha=1;canvasData(q.canvas,'progress',Math.min(1,q.next/Math.max(1,q.tiles.length)).toFixed(3));
+ if(q.next===q.tiles.length&&!q.flying.length){q.complete=true;q.outline=sc.querySelector('.portrait-lineart');sc.classList.add('portrait-revealed');}
+ drawPortraitArtwork(sc,q.canvas,q.complete?q.outline:q.surface,t,bloom,photo);
+}
+function canvasData(canvas,key,value){canvas.dataset[key]=value}
+// Paint the current artwork exactly as shown: the independently rotating
+// outline, fixed petals, faded photo, ornament and native pen-rendered text.
+function capturePortrait(sc){
+ const el=sc.querySelector('.portrait-layout'),rect=el.getBoundingClientRect(),ratio=Math.min(1.25,devicePixelRatio||1);
+ const image=document.createElement('canvas');image.width=Math.ceil(rect.width*ratio);image.height=Math.ceil(rect.height*ratio);
+ const ic=image.getContext('2d',{willReadFrequently:true});if(!ic)return null;
+ const arrange=['.portrait-reveal','.portrait-divider-img','.profile-honor canvas','.profile-name canvas','.portrait-flourish'];
+ for(const selector of arrange){
+  const node=sc.querySelector(selector);if(!node)continue;
+  const cs=getComputedStyle(node),parent=node.parentElement,opacity=Number(cs.opacity)*Number(getComputedStyle(parent).opacity);
+  if(opacity<.01||cs.visibility==='hidden'||cs.display==='none'||(node.tagName==='IMG'&&!node.naturalWidth))continue;
+  let b=node.getBoundingClientRect();if(b.width<1||b.height<1)continue;
+  ic.save();ic.globalAlpha=opacity;ic.scale(ratio,ratio);
+  const cx=b.left-rect.left+b.width/2,cy=b.top-rect.top+b.height/2;
+  if(selector==='.portrait-lineart'||selector==='.portrait-reveal'||selector==='.portrait-divider-img'){
+   const matrix=new DOMMatrixReadOnly(cs.transform==='none'?undefined:cs.transform);
+   ic.translate(cx,cy);ic.rotate(Math.atan2(matrix.b,matrix.a));ic.drawImage(node,-node.clientWidth/2,-node.clientHeight/2,node.clientWidth,node.clientHeight);
+  }else ic.drawImage(node,b.left-rect.left,b.top-rect.top,b.width,b.height);
+  ic.restore();
+ }
+ return {image,ic,rect};
+}
+function captureSignForPortrait(){
+ const rect=renderSlot.getBoundingClientRect(),ratio=Math.min(1.35,devicePixelRatio||1);
+ const image=document.createElement('canvas');image.width=Math.ceil(rect.width*ratio);image.height=Math.ceil(rect.height*ratio);
+ const ic=image.getContext('2d',{willReadFrequently:true});if(!ic)return null;
+ let frame=renderedSign.active?renderCanvas:sign3d?.snapshot?.();
+ if(!frame||!frame.width||!frame.height)frame=frontRender.complete&&frontRender.naturalWidth?frontRender:renderSlot.querySelector('.sign-art');
+ try{ic.drawImage(frame,0,0,image.width,image.height)}catch{return null}
+ return {image,ic,rect};
+}
+function startPortraitTransfer(target,fromSign=false){
+ if(!pixelCtx)return false;
+ const sourceIndex=active,source=scenes[sourceIndex],destination=scenes[target];
+ const captured=fromSign?captureSignForPortrait():capturePortrait(source),tart=destination.querySelector('.portrait-layered'),line=destination.querySelector('.portrait-lineart'),flower=destination.querySelector('.portrait-flower');
+ if(!captured||!line.complete||!line.naturalWidth||!flower.complete||!flower.naturalWidth||!tart.clientWidth)return false;
+ const {image,ic,rect}=captured,stageRect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,
+  to=tart.getBoundingClientRect(),offsetX=rect.left-stageRect.left,offsetY=rect.top-stageRect.top,
+  tx=to.left-stageRect.left,ty=to.top-stageRect.top,
+  destSide=Math.round(Math.min(1200,to.width*Math.min(1.85,Math.max(devicePixelRatio||1,mobile.matches?1.5:1.65)))),ds=Math.max(2,Math.round(destSide/to.width*1.5)),
+  {raster,tiles:landing}=portraitTiles(line,destSide,ds);
+ if(!landing.length)return false;
+ const dest=document.createElement('canvas');dest.width=dest.height=destSide;const dc=dest.getContext('2d');
+ const raw=ic.getImageData(0,0,image.width,image.height).data,
+   sx=rect.width/image.width,sy=rect.height/image.height,r=rng(sourceIndex*313),
+   baseStep=fromSign?Math.max(1,Math.floor(Math.max(2,Math.ceil(Math.sqrt(image.width*image.height/(mobile.matches?6200:8500))))/2)):Math.max(2,Math.floor(Math.sqrt(image.width*image.height/(mobile.matches?20000:30000)))),
+   // More actual independent release tiles, but half the visible side length.
+   // Avoid a fourfold increase in per-frame calls on touch devices.
+   step=Math.max(1,Math.round(baseStep*.71)),queue=[],flightGroups=new Map();
+ for(let y=0;y<image.height;y+=step)for(let x=0;x<image.width;x+=step){
+  let a=0,rr=0,gg=0,bb=0;const bw=Math.min(step,image.width-x),bh=Math.min(step,image.height-y);
+  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const k=((y+j)*image.width+x+i)*4,v=raw[k+3];a+=v;rr+=raw[k]*v;gg+=raw[k+1]*v;bb+=raw[k+2]*v}
+  if(!a)continue;
+  const px=offsetX+x*sx,py=offsetY+y*sy,nx=x/image.width;
+  queue.push({ox:x,oy:y,bw,bh,x:px,y:py,release:.018+1.04*((target>sourceIndex?nx:1-nx)*.52+.48*r()),
+   life:1.46+.63*r(),color:'rgb('+[rr/a,gg/a,bb/a].map(v=>Math.min(255,Math.round(v/24)*24)).join(',')+')',alpha:Math.min(1,a/(255*bw*bh)),size:Math.max(.45,baseStep*sx*.5),arc:(mobile.matches?(.045+r()*.07):(.10+r()*.14))*H})
+  const frag=queue[queue.length-1];if(!flightGroups.has(frag.color))flightGroups.set(frag.color,[]);frag.group=flightGroups.get(frag.color);
+ }
+ if(!queue.length)return false;
+ queue.sort((a,b)=>a.release-b.release);
+ const cx=tx+to.width/2,cy=ty+to.height/2;
+ let j=0;for(const p of queue){
+  const l=landing[Math.min(landing.length-1,Math.floor(j++*landing.length/queue.length))];
+  p.tx=tx+l.x/destSide*to.width;p.ty=ty+l.y/destSide*to.height;
+  p.radius0=Math.hypot(p.x-cx,p.y-cy);p.radius1=Math.hypot(p.tx-cx,p.ty-cy);
+  p.angle0=Math.atan2(p.y-cy,p.x-cx);p.angle1=Math.atan2(p.ty-cy,p.tx-cx);
+  p.sweep=((p.angle1-p.angle0+Math.PI*4)%(Math.PI*2))+Math.PI*2;
+ }
+ clearTimeout(timer);const dpr=Math.min(devicePixelRatio||1,mobile.matches?1:1.25);
+ signPixels.width=Math.round(W*dpr);signPixels.height=Math.round(H*dpr);pixelCtx.setTransform(dpr,0,0,dpr,0,0);
+ portraitTransfer={sourceIndex,target,started:performance.now(),image,ic,rectX:offsetX,rectY:offsetY,rectW:rect.width,rectH:rect.height,
+  dest,dc,raster,landing,flower,fromSign,tx,ty,cx,cy,tw:to.width,th:to.height,queue,next:0,arrived:0,landed:0,flightGroups,last:-Infinity,W,H};
+ const liveCanvas=destination.querySelector('.portrait-reveal');
+ liveCanvas.width=liveCanvas.height=destSide;liveCanvas.style.visibility='';
+ destination.classList.remove('portrait-dissolved','portrait-revealed','portrait-transferred','pan-cleared');
+ destination.classList.add('portrait-incoming');portraitTransfer.liveCanvas=liveCanvas;
+ if(fromSign){stage.classList.add('sign-dissolving');source.classList.add('sign-dissolved');}else source.classList.add('portrait-dissolved');
+ signPixels.style.visibility='visible';signPixels.dataset.portraitTransfer='0';signPixels.dataset.transferSource=fromSign?'sign':'portrait';signPixels.dataset.transferFragments=queue.length.toString();signPixels.dataset.pixelSide=(baseStep*sx*.5).toFixed(2);signPixels.dataset.previousPixelSide=(baseStep*sx).toFixed(2);signPixels.dataset.releaseTile=step.toString();
+ drawPortraitTransfer(portraitTransfer.started);return true;
+}
+function drawPortraitTransfer(now){
+ const e=portraitTransfer;if(!e)return;const t=Math.max(0,(now-e.started)/1000);
+ if(now-e.last<(mobile.matches?25:12)&&t<3.45)return;e.last=now;
+ while(e.next<e.queue.length&&e.queue[e.next].release<=t){
+  const p=e.queue[e.next++];e.ic.clearRect(p.ox,p.oy,p.bw,p.bh);p.group.push(p);
+ }
+ for(const group of e.flightGroups.values()){let keep=0;for(const p of group){if(t>=p.release+p.life)e.arrived++;else group[keep++]=p;}group.length=keep;}
+ const limit=Math.floor(e.arrived/e.queue.length*e.landing.length);
+ while(e.landed<limit){const l=e.landing[e.landed++];e.dc.drawImage(e.raster,l.x,l.y,l.bw,l.bh,l.x,l.y,l.bw,l.bh);}
+ pixelCtx.clearRect(0,0,e.W,e.H);pixelCtx.globalAlpha=1;
+ pixelCtx.drawImage(e.image,e.rectX,e.rectY,e.rectW,e.rectH);
+ const rotation=t*Math.PI*2/49;
+ const b=Math.max(0,Math.min(1,(t-.30)/2.40)),bloom=b*b*(3-2*b);
+ // Deposit and bloom directly into the destination's permanent canvas.
+ // The global canvas only carries the outgoing pieces and flying pixels.
+ drawPortraitArtwork(scenes[e.target],e.liveCanvas,e.dest,t,bloom,0);
+ for(const [color,group] of e.flightGroups){if(!group.length)continue;pixelCtx.fillStyle=color;
+ for(const p of group){
+  const u=Math.max(0,Math.min(1,(t-p.release)/p.life)),ease=u*(2-u);
+  // Each fragment follows a true spiral around the destination ring,
+  // starting with its original polar coordinates and exactly joining
+  // the moving gold line at the end of its personal flight.
+  const radial=1-Math.pow(1-u,2.8),angular=u*u*(3-2*u);
+  const rad=p.radius0+(p.radius1-p.radius0)*radial,angle=p.angle0+(p.sweep+rotation)*angular;
+  const x=e.cx+rad*Math.cos(angle),y=e.cy+rad*Math.sin(angle);
+  pixelCtx.globalAlpha=p.alpha*(1-.32*u);
+  pixelCtx.fillRect(x,y,p.size*(1-.32*u),p.size*(1-.32*u));
+ }}
+ pixelCtx.globalAlpha=1;signPixels.dataset.portraitTransfer=Math.min(1,e.arrived/e.queue.length).toFixed(3);
+ signPixels.dataset.bloom=bloom.toFixed(3);signPixels.dataset.lineTurn=(rotation*180/Math.PI).toFixed(2);
+ if((e.arrived===e.queue.length&&b>=1)||t>3.45){
+  if(e.landed<e.landing.length){e.dc.clearRect(0,0,e.dest.width,e.dest.height);e.dc.drawImage(e.raster,0,0);drawPortraitArtwork(scenes[e.target],e.liveCanvas,e.dest,t,1,0);}
+  drawPortraitArtwork(scenes[e.target],e.liveCanvas,scenes[e.target].querySelector('.portrait-lineart'),t,1,0);
+  const target=e.target;portraitHandoffArt={outline:scenes[e.target].querySelector('.portrait-lineart'),seconds:t};portraitTransfer=null;portraitHandoff=target;portraitHandoffAngle=t;go(target,false,true);
+  stage.classList.remove('sign-dissolving');
+  pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';signPixels.dataset.portraitTransfer='1.000';signPixels.dataset.bloom='1.000';
+ }
+}
 function tick(now){
  if(!document.hidden&&ready){
-  const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-(active===boardScene&&boardSway.classList.contains('growth-fallback')?1600:inkStarts[active]));window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
+  if(boardPan)updateTravel(now);
+  if(signExit)renderSignExit(now);
+  if(portraitTransfer)drawPortraitTransfer(now);
+  if(!portraitTransfer)tickPortrait(now);
+  const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-inkStarts[active]);window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)))}
   if(active===0){
    const elapsed=(now-sceneEntered)/1000;
    const audioTime=coverOutput&&coverAudio.state==='running'?coverAudio.currentTime-coverOrigin:elapsed;
    drawGanesh(audioTime);
   }
-  if(active===vortexScene){drawVortex(now);if(renderedSign.active)drawRenderedSign(now);else if(sign3d?.status()==='failed'&&renderedSign.ready)startRenderedSign(sceneEntered);else sign3d?.frame(now);}
-  if(active===boardScene&&boardAnimating)paintBoardGrowth(now-sceneEntered);
+  if(active===vortexScene&&!signExit&&!portraitTransfer){drawVortex(now);if(renderedSign.active)drawRenderedSign(now);else if(sign3d?.status()==='failed'&&renderedSign.ready)startRenderedSign(sceneEntered);else sign3d?.frame(now);}
+  if(active===boardScene)drawBoardInk(now);else if(boardPan)drawBoardInk(now,boardPan.boardEntered);
  }
  raf=requestAnimationFrame(tick);
 }
 // Shut the loading gate only when the backdrop and first board have loaded,
 // or allow navigation after a bounded slow-network wait. Broken images never flash.
 async function boot(){
- const critical=[...document.querySelectorAll('.board-art,.ganesh-symbol'),boardAtlas].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
+ const critical=[...document.querySelectorAll('.ganesh-symbol')].map(im=>im.decode?.().catch(()=>{})||Promise.resolve());
  const bg=new Image();bg.src='assets/cutouts/watercolor.jpg';critical.push(bg.decode?.().catch(()=>{})||Promise.resolve());
- if(document.fonts)critical.push(document.fonts.load('400 28px "MR-darpan"',ganeshCaption.textContent).catch(()=>{}));
+ if(document.fonts){critical.push(document.fonts.load('400 28px "MR-darpan"',ganeshCaption.textContent).catch(()=>{}));document.fonts.load('400 24px "MR-kalam"','संपूर्ण पाटील कुटुंबाकडून').catch(()=>{});document.fonts.load('400 40px "MR-rozhaone"','आग्रहाचे निमंत्रण').catch(()=>{});document.fonts.load('400 50px "MR-tillana"','चि. सौ. कां.').catch(()=>{});}
  await Promise.race([Promise.all(critical),new Promise(r=>setTimeout(r,6500))]);
  scenes[0].classList.remove('active');void scenes[0].offsetWidth;sceneEntered=performance.now();scenes[0].classList.add('active');
- startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);setTimeout(()=>{prepareRenderedSign();prepareSign3D()},7000);
+ startGanesh();refresh();fitCopy();document.documentElement.classList.remove('loading');loader.classList.add('finished');ready=true;requestAnimationFrame(tick);setTimeout(()=>{prepareRenderedSign();prepareSign3D();if(!boardInkStates.length&&active===boardScene)resetBoardGrowth()},7000);
 }
 boot();
 })();

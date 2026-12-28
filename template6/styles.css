@@ -310,22 +310,25 @@
 .sign-position.rendered-sign-active .sign3d-canvas{visibility:hidden}
 
 
-/* Page 2 -> 3: a single lateral camera track across the same garden.
-   The two objects keep their position, proportions and depth as the camera
-   passes them. Ambient plants and floating leaves remain uninterrupted. */
-.scene.pan-out,.scene.pan-in{
- visibility:visible;opacity:1;transition:none!important;
- pointer-events:none;will-change:transform;
-}
-.scene.pan-out{animation:board-camera-out 1.5s cubic-bezier(.42,.08,.48,.98) both}
-.scene.pan-in{animation:board-camera-in 1.5s cubic-bezier(.42,.08,.48,.98) both}
+/* Frame 2 and 3 occupy fixed positions on a shared world plane. */
 .scene.pan-cleared{visibility:hidden!important;opacity:0!important;transition:none!important}
-@keyframes board-camera-out{from{transform:translate3d(0,0,0)}to{transform:translate3d(-126%,0,0)}}
-@keyframes board-camera-in{from{transform:translate3d(126%,0,0)}to{transform:translate3d(0,0,0)}}
-/* A short, subtle parallax displacement changes only lighting. The garden
-   itself stays continuous at both edges and no duplicate flowers are needed. */
-.board-camera-pan .sunlight{animation:pan-sunlight 1.5s ease-in-out both}
-@keyframes pan-sunlight{0%,100%{transform:translateX(0)}48%{transform:translateX(-3%)}}
+.scenes.travel-world{will-change:transform;transform:translate3d(0,0,0)}
+.scenes.travel-world .scene.world-member{visibility:visible;opacity:1;transition:none!important;pointer-events:none;animation:none!important;transform:none!important}
+.scenes.travel-world .scene.world-sign{left:118vw;right:-118vw;top:0;bottom:0}
+#stage .paper{transform:translate3d(var(--paper-camera-x,0px),0,0) scale(var(--paper-camera-scale,1));transform-origin:50% 50%}
+#stage .garden{transform:translate3d(var(--garden-camera-x,0px),0,0)}
+.garden-tile.garden-depth-far{translate:calc(-50% + var(--garden-depth-comp,0px)) 0}
+.garden-extension{visibility:hidden;animation-play-state:paused}
+.garden-extension *{animation-play-state:paused}
+#stage.travel-field .garden-extension{visibility:visible;animation-play-state:running}
+#stage.travel-field .garden-extension *{animation-play-state:running}
+#stage.board-camera-pan .garden,#stage.board-camera-pan .paper{will-change:transform}
+#stage.field-landed .garden-origin:not(.garden-depth-far){visibility:hidden;animation-play-state:paused}
+#stage.field-landed .garden-origin:not(.garden-depth-far) *{animation-play-state:paused}
+#stage.board-camera-pan .air-front{opacity:.74}
+.scene-one.world-settled .board-drop{opacity:1;animation:none!important;transform:none}
+.scene-one.world-settled .board-plant img{opacity:1;transform:none;animation:board-v26-breeze var(--period) ease-in-out infinite!important}
+.scene-one.world-settled .board-watercolor{opacity:.77;transform:translate(-50%,-50%) scale(1);animation:board-wash-breathe 11s ease-in-out infinite!important}
 .scene-two.pan-landing .sign-spin{animation:none!important;transform:none}
 .scene-two.pan-landing .sign-names{animation:none!important;opacity:1;transform:none}
 .scene-two.pan-landing .model3d-active .sign-names{opacity:0!important}
@@ -442,3 +445,288 @@
   mask-image:radial-gradient(ellipse 53% 38% at 50% 43%,transparent 70%,#000 100%);
  }
 }
+
+
+/* Frame 2 v26: exact supplied bare board with independently moving watercolor sprigs. */
+@font-face{font-family:"MR-kalam";src:url("../marathi_calligraphic_fonts/fonts/kalam/font.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"MR-rozhaone";src:url("../marathi_calligraphic_fonts/fonts/rozhaone/font.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+.scene-one .hang-anchor{
+  width:min(74vw,98dvh,960px);
+  top:calc(57dvh - min(41.98vw,55.6dvh,545px));
+  container-type:inline-size;perspective:1150px;perspective-origin:50% 35%;
+}
+.scene-one .board-drop{transform-origin:50% 0;position:relative;opacity:0;}
+.scene-one.active .board-drop{animation:board-v26-drop 1.62s both;opacity:1;}
+.scene-one .board-sway{position:relative;transform-origin:50% 0;transform-style:preserve-3d;will-change:transform}
+.scene-one.active .board-sway{animation:board-v26-pendulum 8.2s 1.55s ease-in-out infinite both;}
+.scene-one .board-art{width:100%;height:auto;position:relative;display:block;filter:drop-shadow(0 7px 9px #93632925)}
+.scene-one .board-sway::before,.scene-one .board-sway::after{
+  background:url("assets/board-v26/rope.webp") center bottom/100% auto repeat-y;
+  position:absolute;top:-110vh;height:calc(110vh + 2px);width:1.35%;content:"";pointer-events:none;
+}
+.scene-one .board-sway::before{left:23.25%}.scene-one .board-sway::after{left:75.62%}
+@keyframes board-v26-drop{
+  0%{transform:translate3d(0,-117vh,0)}
+  69%{transform:translate3d(0,1.4%,0);animation-timing-function:cubic-bezier(.18,.72,.20,1)}
+  82%{transform:translate3d(0,-.7%,0)}
+  100%{transform:translate3d(0,0,0)}
+}
+@keyframes board-v26-pendulum{
+  0%,100%{transform:rotateX(0deg) rotateZ(0deg) translateZ(0)}
+  25%{transform:rotateX(13deg) rotateZ(.48deg) translateZ(15px)}
+  50%{transform:rotateX(0deg) rotateZ(0deg) translateZ(0)}
+  75%{transform:rotateX(-10deg) rotateZ(-.42deg) translateZ(-13px)}
+}
+.board-botanicals{position:absolute;inset:0;overflow:visible;pointer-events:none;transform:translateZ(.5px);}
+.board-plant{position:absolute;width:var(--w);height:var(--h);left:var(--x);top:var(--y);transform-origin:50% var(--pivot);transform:translate(-50%,calc(-1 * var(--pivot))) rotate(var(--rot));}
+.board-plant img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:50% var(--pivot);opacity:0;transform:scale(.03);filter:none;will-change:transform,opacity}
+.scene-one.active .board-plant img{animation:board-v26-grow var(--grow) var(--lag) cubic-bezier(.19,.73,.25,1) both,board-v26-breeze var(--period) calc(var(--lag) + var(--grow)) ease-in-out infinite;}
+@keyframes board-v26-grow{
+  0%{opacity:0;transform:rotate(-24deg) scale(.06,.04)}
+  22%{opacity:1;transform:rotate(-13deg) scale(.34,.48)}
+  72%{opacity:1;transform:rotate(2deg) scale(1.035,1.02)}
+  100%{opacity:1;transform:rotate(0) scale(1)}
+}
+@keyframes board-v26-breeze{
+  0%,100%{transform:rotate(0deg) scale(1)}
+  25%{transform:rotate(calc(var(--tilt) * 1.6)) scale(1.013,.995)}
+  75%{transform:rotate(calc(var(--tilt) * -1.3)) scale(.995,1.01)}
+}
+.scene-one .board-copy{
+  left:16%;right:17%;top:44%;bottom:6%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(0px,.35cqw,4px);opacity:1;transform:none!important;animation:none!important;z-index:2;pointer-events:none;
+}
+.scene-one .board-copy .board-line{
+  width:100%;max-width:100%;margin:0;flex:0 0 auto;color:#754722;line-height:1.35;
+  text-align:center;white-space:nowrap;word-break:normal;overflow-wrap:normal;letter-spacing:normal;font-synthesis:none;
+}
+.scene-one .board-copy .board-family{
+  font-family:"MR-kalam","Noto Serif Devanagari",serif;font-weight:400;font-size:clamp(13px,3.5vw,44px);font-size:clamp(13px,5cqw,44px);
+}
+.scene-one .board-copy .board-invitation{
+  font-family:"MR-rozhaone","Noto Serif Devanagari",serif;font-weight:400;font-size:clamp(25px,6vw,83px);font-size:clamp(25px,9.05cqw,83px);color:#693b20;
+}
+.scene-one .board-copy .board-line canvas{max-width:100%;height:auto;}
+.scene-one .board-copy .board-line:not(.ink-ready){opacity:0}
+.scene-one.active .board-copy .board-family:not(.ink-ready){animation:board-native-fallback .4s 3.9s both}
+.scene-one.active .board-copy .board-invitation:not(.ink-ready){animation:board-native-fallback .4s 5.25s both}
+@keyframes board-native-fallback{from{opacity:0}to{opacity:1}}
+@media(max-aspect-ratio:11/10){
+ .scene-one .hang-anchor{width:min(96vw,75dvh,590px);top:calc(57dvh - min(54.5vw,42.6dvh,335px))}
+ .scene-one .board-sway::before,.scene-one .board-sway::after{top:-110vh}
+}
+@media(max-height:420px) and (min-aspect-ratio:11/10){
+ .scene-one .hang-anchor{width:min(70vw,100dvh);top:calc(60dvh - min(39.7vw,56.7dvh))}
+ .scene-one .board-copy{gap:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .scene-one.active .board-drop,.scene-one.active .board-sway{animation:none!important;transform:none}
+ .scene-one.active .board-plant img{animation:none!important;opacity:1;transform:none}
+ .scene-one.active .board-copy .board-line{animation:none!important;opacity:1}
+}
+
+/* Keep the near-camera yellow petals off the board's lettering. */
+#stage.board-active .air-front{
+ -webkit-mask-image:radial-gradient(ellipse 35% 33% at 50% 40%,transparent 0 88%,#000 100%);
+ mask-image:radial-gradient(ellipse 35% 33% at 50% 40%,transparent 0 88%,#000 100%);
+}
+@media(max-aspect-ratio:11/10){
+ #stage.board-active .air-front{-webkit-mask-image:radial-gradient(ellipse 57% 20% at 50% 47%,transparent 0 87%,#000 100%);mask-image:radial-gradient(ellipse 57% 20% at 50% 47%,transparent 0 87%,#000 100%)}
+}
+
+/* v27: lettering is individually centred on the three physical planks,
+   with the top row clear of the upper sunflower crown and both seams. */
+.scene-one .board-copy{inset:0;display:block;transform:none!important;position:absolute;}
+.scene-one .board-copy .board-line{
+ position:absolute;left:18%;width:64%;max-width:64%;margin:0;transform:translateY(-50%);
+ text-align:center;line-height:1.16;white-space:nowrap;
+}
+.scene-one .board-copy .board-family{
+ top:49.2%;font-size:clamp(13px,3.7vw,45px);font-size:clamp(13px,5.4cqw,45px);
+}
+.scene-one .board-copy .board-invitation{
+ font-size:clamp(22px,5.8vw,76px);font-size:clamp(22px,8.55cqw,76px);
+}
+.scene-one .board-copy .board-agrahache{top:69.15%}
+.scene-one .board-copy .board-nimantran{top:88.15%}
+.scene-one .board-copy .board-line canvas{filter:drop-shadow(0 .7px .45px #653c1b66)}
+.scene-one.active .board-copy .board-nimantran:not(.ink-ready){animation:board-native-fallback .4s 6.48s both}
+.scene-one .board-watercolor{
+ position:absolute;left:50%;top:42%;width:min(84vw,119dvh,1180px);aspect-ratio:1000/650;
+ transform:translate(-50%,-50%) scale(.94);pointer-events:none;opacity:0;z-index:0;
+}
+.scene-one .board-watercolor img{width:100%;height:100%;display:block;filter:none;}
+.scene-one.active .board-watercolor{animation:board-wash-expand 2.9s .65s ease-out both,board-wash-breathe 11s 3.55s ease-in-out infinite;}
+@keyframes board-wash-expand{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.63)}
+ 100%{opacity:.77;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes board-wash-breathe{
+ 0%,100%{opacity:.77;transform:translate(-50%,-50%) scale(1)}
+ 50%{opacity:.90;transform:translate(-49.3%,-50.6%) scale(1.045)}
+}
+.scene-one .hang-anchor{z-index:1}
+@media(max-aspect-ratio:11/10){
+ .scene-one .board-watercolor{width:min(116vw,99dvh,690px);top:47%;}
+}
+@media(prefers-reduced-motion:reduce){.scene-one.active .board-watercolor{animation:none!important;opacity:.77;transform:translate(-50%,-50%) scale(1)}}
+
+/* Stagger the two title words within their own wood planks. */
+.scene-one .board-copy .board-agrahache{left:12.5%}
+.scene-one .board-copy .board-nimantran{left:23.5%}
+@media(max-width:360px){.scene-one .board-copy .board-agrahache{left:14%}.scene-one .board-copy .board-nimantran{left:22%}}
+
+/* Frame 3: fixed ground-rooted signpost, foreground garden above it. */
+.scene-two .sign-position{top:auto;bottom:12dvh;transform:translateX(-50%);}
+.scene-two .sign-spin{transform-origin:50% 50%;}
+.scene-two .sign-spin::after{content:"";position:absolute;left:46.5%;top:96%;width:8.5%;height:19dvh;background:url("assets/pole-grain.webp") 50% 0/100% auto repeat-y;z-index:-1;}
+.scene-two.active .sign-spin{animation:sign-ground-turn 4.2s cubic-bezier(.42,0,.58,1) both;}
+.scene-two.active .sign-names{animation:text-arrive .85s 4.25s both;}
+@keyframes sign-ground-turn{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+.scene-two.pan-approach .sign-spin{animation:none!important;transform:none!important;}
+.scene-two.pan-approach .sign-names{animation:none!important;opacity:0!important;}
+.scene-two .sign-position.model3d-active{bottom:-1dvh;top:auto;transform:translateX(-50%);}
+.scene-two::before{content:"";position:absolute;bottom:1%;left:50%;width:min(28vw,300px);height:9dvh;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(110,100,49,.18),transparent 70%);pointer-events:none;}
+@media(max-aspect-ratio:11/10){
+ .scene-two .sign-position{bottom:16dvh;top:auto;width:min(93vw,calc(100dvh*.68));transform:translateX(-50%)}
+ .scene-two .sign-spin::after{height:21dvh}
+ .scene-two .sign-position.model3d-active{width:min(98vw,480px);height:min(77dvh,145vw);bottom:-1dvh;top:auto;transform:translateX(-50%)}
+}
+@media(prefers-reduced-motion:reduce){.scene-two.active .sign-names{opacity:1}}
+
+/* Frame 3 only: rooted breeze, watercolor and particle departure. */
+@font-face{font-family:"MR-tillana";src:url("../marathi_calligraphic_fonts/fonts/tillana/font.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+.scene-two .sign-name small{font-family:"MR-tillana",serif;font-weight:400;line-height:1.24;white-space:nowrap;font-size:clamp(12px,1.7vw,20px);}
+.scene-two .groom-sign small{align-self:flex-start;margin-left:13%}
+.scene-two .bride-sign small{align-self:flex-end;margin-right:13%}
+.scene-two.active .sign-position{transform-origin:50% 98%;animation:sign-rooted-breeze 8s 4.2s ease-in-out infinite;}
+@keyframes sign-rooted-breeze{
+ 0%,100%{transform:translateX(-50%) rotateZ(0deg) rotateY(0deg)}
+ 24%{transform:translateX(-50%) rotateZ(1.1deg) rotateY(2.4deg)}
+ 71%{transform:translateX(-50%) rotateZ(-.95deg) rotateY(-2deg)}
+}
+.scene-two .sign-wash{position:absolute;left:50%;top:44%;width:min(85vw,112dvh,1050px);height:auto;aspect-ratio:1000/650;opacity:0;transform:translate(-50%,-50%) scale(.88);pointer-events:none;z-index:0;}
+.scene-two .sign-wash img{width:100%;height:100%;display:block;filter:none}
+.scene-two.active .sign-wash{animation:sign-wash-open 2.1s ease-out both,sign-wash-breathe 12s 2.1s ease-in-out infinite}
+@keyframes sign-wash-open{from{opacity:0;transform:translate(-50%,-50%) scale(.78)}to{opacity:.65;transform:translate(-50%,-50%) scale(1)}}
+@keyframes sign-wash-breathe{0%,100%{opacity:.65;transform:translate(-50%,-50%) scale(1)}50%{opacity:.50;transform:translate(-50%,-50%) scale(1.055)}}
+.sign-extra-petal{visibility:hidden;animation-play-state:paused}
+#stage.sign-active .sign-extra-petal{visibility:visible;animation-play-state:running}
+#sign-pixels{position:absolute;inset:0;width:100%;height:100%;z-index:5;visibility:hidden;pointer-events:none}
+#stage.sign-dissolving .scene-two .sign-position{opacity:0!important}
+#stage.sign-dissolving .scene-two .sign-wash{animation:none!important;opacity:0;transition:opacity 1.4s}
+@media(max-aspect-ratio:11/10){.scene-two .sign-wash{width:118vw;top:53%}.scene-two .sign-name small{font-size:clamp(11px,3.6vw,17px)}}
+@media(prefers-reduced-motion:reduce){.scene-two.active .sign-position{animation:none!important}.scene-two.active .sign-wash{animation:none!important;opacity:.58}}
+
+.scene-two.sign-dissolved .sign-position,.scene-two.sign-dissolved .sign-wash{opacity:0!important;animation:none!important}
+
+/* Frames 4–5. Separate, registered artwork on a common 800px square.
+   Only gold line art rotates; flowers and circular photographs stay fixed. */
+@font-face{font-family:"MR-gotu";src:url("../marathi_calligraphic_fonts/fonts/gotu/font.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+.portrait-scene .portrait-layout{width:min(92vw,calc(100dvh*1.7),1460px);height:min(75dvh,65vw);top:43%;grid-template-columns:minmax(0,1fr) minmax(18px,4.2vw) minmax(0,1fr);gap:clamp(8px,1.7vw,24px)}
+.portrait-scene .portrait-layered{position:relative;display:block;justify-self:center;width:min(100%,73dvh);height:auto;aspect-ratio:1;min-height:0;opacity:1;animation:none!important;transform:none!important;isolation:isolate;}
+.portrait-scene .portrait-layered>img,.portrait-scene .portrait-reveal{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;display:block;animation:none;opacity:0;transform:none;}
+.portrait-scene .portrait-layered .portrait-reveal{opacity:1;z-index:1;pointer-events:none;}
+.portrait-scene.portrait-revealed .portrait-lineart{opacity:1;z-index:0;animation:portrait-line-turn 49s linear infinite;}
+.portrait-scene.portrait-revealed .portrait-reveal{visibility:hidden}
+@keyframes portrait-line-turn{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.portrait-scene .portrait-layered .portrait-flower{z-index:2;transform-origin:50% 50%;}
+.portrait-scene .portrait-layered .portrait-photo{inset:30.94%;width:38.12%;height:38.12%;z-index:3;border-radius:50%;object-fit:cover;}
+.portrait-scene.active .portrait-layered .portrait-flower{animation:portrait-half-bloom 1.2s 1.72s cubic-bezier(.21,.68,.24,1) both;}
+.portrait-scene.active .portrait-layered .portrait-photo{animation:portrait-fade .95s 2.35s ease both;}
+@keyframes portrait-half-bloom{0%{opacity:0;transform:scale(.72);clip-path:circle(19% at 50% 50%)}100%{opacity:1;transform:scale(1);clip-path:circle(72% at 50% 50%)}}
+@keyframes portrait-fade{from{opacity:0}to{opacity:1}}
+.portrait-scene .profile-divider{position:relative;display:flex;justify-content:center;align-items:center;width:100%;height:min(52dvh,100%);max-height:100%;opacity:0;transform:none;}
+.portrait-scene .profile-divider img{display:block;width:100%;height:100%;object-fit:contain;max-width:none;}
+.portrait-scene.active .profile-divider{animation:portrait-fade 1.15s 1.7s ease both;}
+.portrait-scene .profile-copy{opacity:1;animation:none!important;gap:clamp(3px,1.1dvh,12px);width:100%;min-width:0;align-self:center}
+.portrait-scene .profile-copy .ink{font-family:"MR-gotu","Noto Serif Devanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:0;line-height:1.25;color:#795024;width:94%;text-align:center;}
+.portrait-scene .profile-copy .profile-honor{font-size:clamp(17px,2.3vw,37px);color:#90652c;}
+.portrait-scene .profile-copy .profile-name{font-size:clamp(38px,6vw,98px);color:#684328;}
+.portrait-scene .portrait-flourish{width:min(75%,310px);height:auto;opacity:0;object-fit:contain}
+.portrait-scene.active .portrait-flourish{animation:portrait-fade 1.1s 4.8s ease both}
+.portrait-scene.portrait-transferred{transition:none!important}
+.portrait-scene.portrait-transferred.active .portrait-layered .portrait-flower{animation-delay:.06s;}
+.portrait-scene.portrait-transferred.active .portrait-layered .portrait-photo{animation-delay:.65s;}
+.portrait-scene.portrait-transferred.active .profile-divider{animation-delay:.35s;}
+.portrait-scene.portrait-transferred.active .portrait-flourish{animation-delay:3.15s;}
+.portrait-scene.portrait-dissolved .portrait-layout{opacity:0!important}
+@media(max-aspect-ratio:11/10){
+ .portrait-scene .portrait-layout{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;top:43%;height:auto;width:min(96vw,500px);}
+ .portrait-scene .portrait-layered{order:0;width:min(90vw,43dvh,470px);height:auto;flex:none;aspect-ratio:1;}
+ .portrait-scene .profile-divider{order:1;display:block;width:110px;height:26px;flex:0 0 26px;overflow:visible;}
+ .portrait-scene .profile-divider img{position:absolute;left:50%;top:50%;width:26px;height:110px;transform:translate(-50%,-50%) rotate(90deg);}
+ .portrait-scene .profile-copy{order:2;gap:2px;width:93%;flex:0 0 auto;}
+ .portrait-scene .profile-copy .profile-honor{font-size:clamp(17px,5vw,25px);width:90%}
+ .portrait-scene .profile-copy .profile-name{font-size:clamp(38px,11.5vw,63px);width:88%}
+ .portrait-scene .portrait-flourish{width:min(54%,220px)}
+}
+@media(max-height:420px) and (min-aspect-ratio:11/10){.portrait-scene .profile-copy .profile-honor{font-size:clamp(13px,4dvh,22px)}.portrait-scene .profile-copy .profile-name{font-size:clamp(28px,10dvh,48px)}}
+@media(prefers-reduced-motion:reduce){.portrait-scene.active .portrait-layered>img,.portrait-scene.active .profile-divider,.portrait-scene.active .portrait-flourish{opacity:1!important;animation:none!important}.portrait-scene.active .portrait-reveal{visibility:hidden}}
+.portrait-scene.active.portrait-revealed .portrait-layered .portrait-lineart{opacity:1;animation:portrait-line-turn 49s linear infinite;}
+.portrait-scene .profile-copy .ink:not(.ink-ready){visibility:hidden}
+@media(prefers-reduced-motion:reduce){.portrait-scene.active.portrait-revealed .portrait-layered .portrait-lineart{animation:none!important}}
+
+/* Keep the full-size partition visible on wide screens and keep close
+   foreground petals away from these readable portrait/name regions. */
+@media(min-aspect-ratio:11/10){.portrait-scene .profile-divider img{width:min(18dvh,110px);height:100%;max-width:none;flex:none}}
+#stage.portrait-active .air-front{-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 8%,transparent 20%,transparent 69%,#000 86%,#000 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 8%,transparent 20%,transparent 69%,#000 86%,#000 100%)}
+
+/* Refined Frame 4–5 choreography. Larger fixed artwork, independently
+   rotating line-art from the first reveal pixel, and a watercolor name wash. */
+.portrait-scene .portrait-layout{width:min(97vw,calc(100dvh*1.86),1530px);height:min(84dvh,70vw);top:42%;gap:clamp(6px,1.15vw,19px)}
+.portrait-scene .bride-layout{grid-template-columns:minmax(0,1.25fr) minmax(18px,3.8vw) minmax(0,1fr)}
+.portrait-scene .groom-layout{grid-template-columns:minmax(0,1fr) minmax(18px,3.8vw) minmax(0,1.25fr)}
+.portrait-scene .portrait-layered{width:min(100%,82dvh);}
+.portrait-scene.active .portrait-layered .portrait-lineart,.portrait-scene.active .portrait-layered .portrait-reveal,.portrait-scene.active.portrait-revealed .portrait-layered .portrait-lineart{animation:portrait-line-turn 49s linear var(--portrait-turn-delay,0s) infinite;}
+/* Both rotating layers start together; switching visibility does not reset rotation. */
+.portrait-scene.active .portrait-layered .portrait-flower{animation:portrait-half-bloom 3s .46s cubic-bezier(.24,.62,.24,1) both;}
+.portrait-scene.active .portrait-layered .portrait-photo{animation:portrait-fade 1s 3.06s ease both;}
+.portrait-scene.active .profile-divider{animation:portrait-fade 1.25s 2.43s ease both;}
+.portrait-scene.active .portrait-flourish{animation:portrait-fade 1.1s 5.95s ease both;}
+.portrait-scene.portrait-transferred.active .portrait-layered .portrait-flower{opacity:1;animation:none!important;transform:none;clip-path:none;}
+.portrait-scene.portrait-transferred.active .portrait-layered .portrait-photo{animation-delay:.15s}
+.portrait-scene.portrait-transferred.active .profile-divider{animation-delay:.12s}
+.portrait-scene.portrait-transferred.active .portrait-flourish{animation-delay:3.45s}
+.portrait-scene .profile-copy{position:relative;isolation:isolate}
+.portrait-scene .profile-copy::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:125%;aspect-ratio:1000/650;transform:translate(-50%,-50%) scale(.8);background:url("assets/board-v26/watercolor-wash.svg") center/contain no-repeat;opacity:0;pointer-events:none;}
+.portrait-scene.active .profile-copy::before{animation:portrait-name-wash 2.8s .9s ease-out both,portrait-name-breathe 12s 3.7s ease-in-out infinite}
+.portrait-scene.portrait-transferred.active .profile-copy::before{animation-delay:.1s,2.9s}
+@keyframes portrait-name-wash{from{opacity:0;transform:translate(-50%,-50%) scale(.78)}to{opacity:.72;transform:translate(-50%,-50%) scale(1)}}
+@keyframes portrait-name-breathe{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(1)}50%{opacity:.54;transform:translate(-50%,-50%) scale(1.04)}}
+@media(max-aspect-ratio:11/10){
+ .portrait-scene .portrait-layout{width:min(98vw,530px);height:auto;top:43%;gap:4px}
+ .portrait-scene .portrait-layered{width:min(99vw,49dvh,520px);}
+ .portrait-scene .profile-copy::before{width:100%;max-height:220px;}
+}
+@media(prefers-reduced-motion:reduce){.portrait-scene.active .portrait-layered .portrait-lineart,.portrait-scene.active .portrait-layered .portrait-reveal,.portrait-scene.active .profile-copy::before{animation:none!important}.portrait-scene.active .profile-copy::before{opacity:.62;transform:translate(-50%,-50%)}}
+
+/* Unified portrait renderer: the exact same canvas remains visible from
+   the first landed pixel through the partition and name animations. */
+.portrait-scene .portrait-layered>img{opacity:0!important;visibility:hidden!important;animation:none!important;transform:none!important}
+.portrait-scene .portrait-layered .portrait-reveal,.portrait-scene.portrait-revealed .portrait-layered .portrait-reveal{visibility:visible!important;opacity:1!important;animation:none!important;transform:none!important;z-index:1}
+.scene.portrait-incoming{visibility:visible!important;opacity:1!important;transition:none!important;pointer-events:none!important}
+.portrait-scene.portrait-incoming .profile-copy,.portrait-scene.portrait-incoming .profile-divider{opacity:0!important;visibility:hidden!important}
+.portrait-scene .profile-copy .profile-honor{height:1.65em;flex:none;display:grid;place-items:center;overflow:visible}
+.portrait-scene .profile-copy .profile-name{height:1.55em;flex:none;display:grid;place-items:center;overflow:visible}
+.portrait-scene .profile-copy .ink>canvas{width:100%;height:100%;object-fit:contain}
+.portrait-scene .portrait-flourish{aspect-ratio:964/124;flex:none;object-fit:contain}
+@media(min-aspect-ratio:11/10){
+ .portrait-scene .portrait-layout{width:min(96vw,calc(100dvh*2.0),1600px);height:min(91dvh,72vw);gap:0;top:42%;}
+ .portrait-scene .bride-layout{grid-template-columns:minmax(0,1.26fr) minmax(26px,4.2vw) minmax(0,1fr)}
+ .portrait-scene .groom-layout{grid-template-columns:minmax(0,1fr) minmax(26px,4.2vw) minmax(0,1.26fr)}
+ .portrait-scene .portrait-layered{width:min(100%,91dvh)}
+ .portrait-scene .bride-layout .portrait-layered{justify-self:end}
+ .portrait-scene .groom-layout .portrait-layered{justify-self:start}
+ .portrait-scene .profile-copy{width:91%}
+ .portrait-scene .bride-layout .profile-copy{justify-self:start}
+ .portrait-scene .groom-layout .profile-copy{justify-self:end}
+ .portrait-scene .profile-copy::before{width:112%}
+}
+@media(max-aspect-ratio:11/10){
+ .portrait-scene .portrait-layout{width:min(100vw,535px);top:42.5%;gap:2px;}
+ .portrait-scene .portrait-layered{width:min(calc(100vw - 2px),52dvh,525px)}
+ .portrait-scene .profile-divider{height:22px;flex-basis:22px}
+ .portrait-scene .profile-copy{gap:1px}
+}
+.portrait-scene.active .portrait-layered>img{opacity:0!important;visibility:hidden!important;animation:none!important;transform:none!important}

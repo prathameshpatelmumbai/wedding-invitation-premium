@@ -34,6 +34,29 @@
     return ink;
   }
 
+  // Carved lettering obtains its grain from the exact supplied board texture.
+  // Tint only the RGB values: the font alpha mask remains intact.
+  let boardWoodTile=null;
+  function woodInk(ctx,fallback){
+    if(!boardWoodTile){
+      const art=document.querySelector('.scene-one .board-art');
+      if(!art?.naturalWidth)return fallback;
+      try{
+        const tile=document.createElement('canvas');tile.width=360;tile.height=86;
+        const g=tile.getContext('2d',{willReadFrequently:true});
+        g.drawImage(art,art.naturalWidth*.25,art.naturalHeight*.62,art.naturalWidth*.50,art.naturalHeight*.16,0,0,360,86);
+        const img=g.getImageData(0,0,360,86),px=img.data;
+        for(let i=0;i<px.length;i+=4){
+          const l=.28*px[i]+.54*px[i+1]+.18*px[i+2];
+          const variation=Math.max(-19,Math.min(29,(l-187)*.56));
+          px[i]=Math.round(88+variation);px[i+1]=Math.round(45+variation*.62);px[i+2]=Math.round(19+variation*.34);px[i+3]=255;
+        }
+        g.putImageData(img,0,0);boardWoodTile=tile;
+      }catch(e){return fallback;}
+    }
+    return ctx.createPattern(boardWoodTile,'repeat')||fallback;
+  }
+
   function prepare(state) {
     const el=state.el;
     if(!el.isConnected)return;
@@ -42,7 +65,8 @@
     const oldProgress=state.progress||0;
     state.width=width;
     const css=getComputedStyle(el);
-    const density=2, W=width*density, pad=4;
+    const boardLine=el.dataset.boardLine==="true",oneLine=boardLine||el.dataset.portraitLine==="true";
+    const density=boardLine?Math.min(2,Math.max(1,720/width)):2, W=Math.round(width*density), pad=4;
     const source=state.source;
     const direction=css.direction==='rtl'?'rtl':'ltr';
     const cv=state.canvas, ctx=cv.getContext('2d',{willReadFrequently:true});
@@ -50,7 +74,7 @@
     const baseSize=parseFloat(css.fontSize)*density;
     let size=baseSize;
     const text=source.trim().replace(/\s+/g,' ') || '';
-    function setFont(n){ctx.font=`${css.fontStyle} ${css.fontWeight} ${n}px ${family}`;ctx.direction=direction;ctx.textAlign='center';ctx.textBaseline='alphabetic';}
+    function setFont(n){ctx.font=`${css.fontStyle} ${css.fontWeight} ${n}px ${family}`;ctx.direction=direction;ctx.textAlign='center';ctx.textBaseline='alphabetic';if(oneLine&&'lang' in ctx)ctx.lang='mr';}
     function wrap() {
       const max=W-2*pad, words=text.split(' '), rows=[];
       let row='';
@@ -71,18 +95,21 @@
     // Prefer one line for ordinary auspicious captions. This keeps
     // punctuation such as the closing double danda attached to the phrase.
     const measured=ctx.measureText(text).width;
-    if(measured>W-2*pad && graphemes(text).length<=35 && measured<(W-2*pad)*1.65){
+    if(!oneLine&&measured>W-2*pad && graphemes(text).length<=35 && measured<(W-2*pad)*1.65){
       size=Math.max(17,size*(W-2*pad)/measured*.985);
       setFont(size);
     }
-    let lines=wrap();
+    if(oneLine&&measured>W-2*pad){size=size*(W-2*pad)/Math.max(1,measured)*.985;setFont(size);}
+    let lines=oneLine?[text]:wrap();
     while((lines.length>2||lines.some(t=>ctx.measureText(t).width>W-2*pad))&&size>17){
-      size*=.90;setFont(size);lines=wrap();
+      size*=.90;setFont(size);lines=oneLine?[text]:wrap();
     }
-    const lineH=Math.ceil(size*1.38), H=Math.max(12,Math.ceil(lines.length*lineH+pad*2));
+    const mm=ctx.measureText(text);
+    const lineH=Math.ceil(boardLine?Math.max(size*1.22,(mm.actualBoundingBoxAscent||size)+(mm.actualBoundingBoxDescent||0)+6):size*1.38), H=Math.max(12,Math.ceil(lines.length*lineH+pad*2));
     cv.width=W;cv.height=H;cv.style.width='100%';cv.style.height='auto';
     setFont(size);ctx.clearRect(0,0,W,H);
-    if(el.classList.contains('t3-family-title') || el.classList.contains('t3-marathi-bride-title') || el.classList.contains('t3-engagement-title')){
+    if(boardLine){ctx.fillStyle=woodInk(ctx,css.color);}
+    else if(el.classList.contains('t3-family-title') || el.classList.contains('t3-marathi-bride-title') || el.classList.contains('t3-engagement-title')){
       const color=ctx.createLinearGradient(0,0,W,H);
       color.addColorStop(0,'#79248a');color.addColorStop(1,'#e81a70');
       ctx.fillStyle=color;
@@ -97,7 +124,7 @@
     let count=0;
     lines.forEach((line,j)=>{
       const metrics=ctx.measureText(line), tw=metrics.width,
-        baseline=pad+j*lineH+size*1.02;
+        baseline=boardLine?pad+j*lineH+(lineH-(metrics.actualBoundingBoxAscent||size)-(metrics.actualBoundingBoxDescent||0))/2+(metrics.actualBoundingBoxAscent||size):pad+j*lineH+size*1.02;
       ctx.fillText(line,W/2,baseline);
       const units=graphemes(line), bounds=[0];let prefix='';
       for(const u of units){prefix+=u;bounds.push(ctx.measureText(prefix).width);}
