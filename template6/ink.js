@@ -59,8 +59,12 @@
 
   // Brushed gold with dark bevel bands and a narrow polished highlight.
   // Render each fully shaped line against its own glyph bounds.
-  function metallicFill(ctx,top,bottom){
+  function metallicFill(ctx,top,bottom,coffee=false){
     const g=ctx.createLinearGradient(0,top,0,Math.max(top+1,bottom));
+    if(coffee){
+      [[0,'#452817'],[.14,'#59351b'],[.35,'#664023'],[.49,'#795030'],[.55,'#50301a'],[.73,'#654022'],[1,'#432715']].forEach(([p,c])=>g.addColorStop(p,c));
+      return g;
+    }
     [[0,'#77420f'],[.08,'#ab7626'],[.24,'#bd8732'],[.40,'#9f681e'],[.47,'#dfae4a'],[.53,'#c18c32'],[.64,'#8d591b'],[.82,'#b98129'],[1,'#7b4713']].forEach(([p,c])=>g.addColorStop(p,c));
     return g;
   }
@@ -73,8 +77,24 @@
       const base=document.createElement('canvas');base.width=W;base.height=H;base.getContext('2d').putImageData(state.original,0,0);state.shineBase=base;
     }
     c.save();c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.drawImage(state.shineBase,0,0);
-    c.globalCompositeOperation='source-atop';const x=((now/6800)%1)*W*1.6-W*.3,g=c.createLinearGradient(x-W*.15,H,x+W*.15,0);
-    g.addColorStop(0,'rgba(255,246,195,0)');g.addColorStop(.5,'rgba(255,244,177,.16)');g.addColorStop(1,'rgba(255,246,195,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
+    c.globalCompositeOperation='source-atop';
+    if(state.el.dataset.goldTone==='coffee'){
+      // Wide, soft pools of reflected warm light moving over the relief,
+      // rather than a sharp luminous stripe. The dark coffee base remains.
+      const phase=(now/5200)%1,center=(-.20+phase*1.40)*W,cy=H*(.42+.12*Math.sin(phase*Math.PI*2));
+      const r=Math.max(H*.9,W*.24),g=c.createRadialGradient(center,cy,0,center,cy,r);
+      g.addColorStop(0,'rgba(255,226,154,.86)');g.addColorStop(.22,'rgba(229,169,74,.76)');
+      g.addColorStop(.55,'rgba(193,119,39,.40)');g.addColorStop(1,'rgba(193,119,39,0)');
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+      const reflected=c.createRadialGradient(center-r*.48,H*.78,0,center-r*.48,H*.78,r*.82);
+      reflected.addColorStop(0,'rgba(229,179,90,.33)');reflected.addColorStop(1,'rgba(229,179,90,0)');
+      c.fillStyle=reflected;c.fillRect(0,0,W,H);
+    }else{
+      const x=((now/6800)%1)*W*1.6-W*.3,g=c.createLinearGradient(x-W*.15,H,x+W*.15,0);
+      g.addColorStop(0,'rgba(255,246,195,0)');g.addColorStop(.5,'rgba(255,244,177,.16)');g.addColorStop(1,'rgba(255,246,195,0)');
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+    }
+    c.restore();
   }
 
   function prepare(state) {
@@ -85,7 +105,7 @@
     const oldProgress=state.progress||0;
     state.width=width;state.shineBase=null;
     const css=getComputedStyle(el);
-    const boardLine=el.dataset.boardLine==="true",oneLine=boardLine||el.dataset.portraitLine==="true";
+    const boardLine=el.dataset.boardLine==="true",oneLine=boardLine||el.dataset.portraitLine==="true"||(el.dataset.mobileOneLine==="true"&&matchMedia("(max-aspect-ratio:11/10)").matches);
     const density=matchMedia("(max-width:820px) and (max-aspect-ratio:1/1), (hover:none) and (pointer:coarse) and (max-height:480px)").matches?1.25:Math.min(1.5,1100/width), W=Math.round(width*density), pad=4;
     const source=state.source;
     const direction=css.direction==='rtl'?'rtl':'ltr';
@@ -150,7 +170,7 @@
     lines.forEach((line,j)=>{
       const metrics=ctx.measureText(line), tw=metrics.width,
         baseline=(boardLine||goldHeading)?pad+j*lineH+(lineH-(metrics.actualBoundingBoxAscent||size)-(metrics.actualBoundingBoxDescent||0))/2+(metrics.actualBoundingBoxAscent||size):pad+j*lineH+size*1.02;
-      if(el.dataset.goldPlating==='true')ctx.fillStyle=metallicFill(ctx,baseline-(metrics.actualBoundingBoxAscent||size),baseline+(metrics.actualBoundingBoxDescent||size*.15));
+      if(el.dataset.goldPlating==='true')ctx.fillStyle=metallicFill(ctx,baseline-(metrics.actualBoundingBoxAscent||size),baseline+(metrics.actualBoundingBoxDescent||size*.15),el.dataset.goldTone==='coffee');
       ctx.fillText(line,W/2,baseline);
       const units=graphemes(line), bounds=[0];let prefix='';
       for(const u of units){prefix+=u;bounds.push(ctx.measureText(prefix).width);}
@@ -165,6 +185,13 @@
       let i=0;
       while(i<r.num-1&&local>r.bounds[i+1])i++;
       return r.rowStart+i;
+    }
+    // Particle-formed ceremony headings need only the full, shaped raster.
+    // Skip pixel-skeleton tracing; the shared scene canvas performs motion.
+    if(el.dataset.particleTitle==='true'){
+      state.original=original;state.ctx=ctx;state.ready=true;state.particleTitle=true;
+      state.last=-1;state.progress=oldProgress;el.classList.add('ink-ready');
+      paint(state,oldProgress);return;
     }
     if(el.dataset.letterReveal){
       const timing=new Float32Array(W*H);
@@ -258,6 +285,7 @@
     if(progress===state.last)return;
     state.last=progress;
     state.el.dataset.inkProgress=progress.toFixed(3);
+    if(state.particleTitle){state.ctx.putImageData(state.original,0,0);state.canvas.style.opacity=String(progress);return;}
     if(progress>=1){state.ctx.putImageData(state.original,0,0);return;}
     const rgba=state.original.data,out=state.output.data,t=state.timing;
     for(let p=0;p<t.length;p++)out[p*4+3]=Math.round(rgba[p*4+3]*clamp((progress-t[p])/.018));

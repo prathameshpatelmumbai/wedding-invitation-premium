@@ -33,13 +33,13 @@ function prepareSign3D(){
  if(!sign3dPromise){
  const canvas=document.querySelector(".sign3d-canvas");
  try{if(!canvas.getContext("webgl2",{alpha:true,antialias:!mobile.matches,powerPreference:"low-power",premultipliedAlpha:true,failIfMajorPerformanceCaveat:true})){canvas.dataset.model="fallback";sign3dPromise=Promise.resolve(null);return sign3dPromise;}}catch{canvas.dataset.model="fallback";sign3dPromise=Promise.resolve(null);return sign3dPromise;}
- sign3dPromise=import("./assets/sign3d/sign-renderer.mjs?v=53").then(m=>{sign3d=m;if(active===vortexScene&&!renderedSign.active&&m.status()==='ready'&&performance.now()-sceneEntered<750)m.enter(sceneEntered);return m;}).catch(()=>null)}
+ sign3dPromise=import("./assets/sign3d/sign-renderer.mjs?v=60").then(m=>{sign3d=m;if(active===vortexScene&&!renderedSign.active&&m.status()==='ready'&&performance.now()-sceneEntered<750)m.enter(sceneEntered);return m;}).catch(()=>null)}
  return sign3dPromise;
 }
 let active=0,ready=false,playing=false,timer=0,sceneEntered=0,raf=0,lastWheel=0,swipe=null,states=[],boardInkStates=[];
 let pendingChapter=null,departingScene=-1,departureTimer=0;
 let wheelAt=-Infinity,wheelUsed=false,wheelAmount=0,wheelDir=0;
-function navigationBase(){return pendingChapter??groomBurst?.target??haldiExit?.target??portraitTransfer?.target??signExit?.target??active}
+function navigationBase(){return pendingChapter??groomBurst?.target??haldiExit?.target??receptionExit?.target??portraitTransfer?.target??signExit?.target??active}
 function finishDeparture(){
  clearTimeout(departureTimer);
  const old=departingScene;if(old<0)return;departingScene=-1;
@@ -52,7 +52,9 @@ function finishDeparture(){
   portraitRevealState=null;
  }
  if(old===0)clearGanesh();
- if(old===haldiIndex)clearHaldi();
+ if(isSpiralCeremony(old))clearHaldi(old);
+ if(old===mangalIndex)releaseMangal();
+ if(old===eventIndex)releaseFrameGlint(old);
  if(old===vortexScene){clearVortex();sign3d?.leave();leaveRenderedSign();releaseHDSign()}
 }
 function beginDeparture(old){
@@ -67,7 +69,10 @@ let fieldPosition=0,fieldBuilt=false;
 const inkStarts=[0,5850,0,900,950,5850,0,1650,0];
 const haldiIndex=scenes.findIndex(scene=>scene.classList.contains("scene-haldi"));
 const mangalIndex=scenes.findIndex(scene=>scene.classList.contains("scene-mangal"));
-let haldiExit=null;
+const receptionIndex=scenes.findIndex(scene=>scene.classList.contains("scene-reception"));
+const thankIndex=scenes.findIndex(scene=>scene.classList.contains("scene-seven"));
+const isSpiralCeremony=index=>index===haldiIndex||index===receptionIndex;
+let haldiExit=null,receptionExit=null;
 const boardScene=scenes.findIndex(scene=>scene.classList.contains("scene-one"));
 const vortexScene=scenes.findIndex(scene=>scene.contains(document.getElementById("vortex")));
 const rng=(seed)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return(seed>>>0)/4294967296};
@@ -329,12 +334,52 @@ function refresh(){
  stage.classList.toggle('board-active',active===boardScene);
  stage.classList.toggle('sign-active',active===vortexScene);
  stage.classList.toggle('portrait-active',portraitInks.has(active));
- stage.classList.toggle('ceremony-active',active===eventIndex||active===haldiIndex||active===mangalIndex);
+ stage.classList.toggle('ceremony-active',active===eventIndex||active===haldiIndex||active===mangalIndex||active===receptionIndex);
  [...dots.children].forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
+// Autoplay is synchronized to the finite reveal of each chapter, not
+// an arbitrary 8/11-second interval. Continuous breezes and metal
+// reflections never hold up the next chapter.
+const AUTO_REVEAL_MS=[6850,7690,5100,6250,6250,9000,8500,9600,8500,6850];
+const AUTO_SETTLE_MS=[650,650,650,650,650,850,850,1100,850,650];
+let actionInteracting=false;
+function autoDeadline(index){
+ let ms=AUTO_REVEAL_MS[index]||8000;
+ if(reduced.matches)return 850;
+ if(portraitInks.has(index)&&mobilePortraitState?.index===index)ms+=Math.max(0,mobilePortraitState.sketchStart||0)*1000;
+ return ms;
+}
+function finiteRevealComplete(index){
+ if(reduced.matches)return true;
+ if(index===0)return ganeshIntro.style.transform==='scale(1)'||scenes[0].classList.contains('ganesh-static');
+ if(index===boardScene)return boardInkStates.every(st=>!st.ready||st.progress>=.995);
+ if(index===vortexScene)return !renderedSign.active||renderCanvas.dataset.nameOpacity==='1.000';
+ if(portraitInks.has(index))return scenes[index].classList.contains('portrait-revealed')&&(portraitInks.get(index)||[]).every(st=>!st.ready||st.progress>=.995);
+ if(index===eventIndex)return eventDone&&(engagementFormed||states[eventIndex]?.el?.classList.contains('ink-fallback'));
+ if(isSpiralCeremony(index))return scenes[index].classList.contains('haldi-static')||scenes[index].dataset.spiralProgress==='1.000';
+ if(index===mangalIndex)return mangalDone;
+ if(index===thankIndex)return scenes[thankIndex].classList.contains('thank-dissolved')&&!groomBurst;
+ return true;
+}
 function startTimer(){
- clearTimeout(timer);if(!playing||document.hidden||boardPan||signExit||portraitTransfer||groomBurst||haldiExit)return;
- timer=setTimeout(()=>{if(active===scenes.length-1){setPlay(false);return}go(active+1)},active===eventIndex||active===haldiIndex||active===mangalIndex?11000:8000);
+ clearTimeout(timer);
+ if(!playing||document.hidden||boardPan||signExit||portraitTransfer||groomBurst||haldiExit||receptionExit)return;
+ const index=active,entered=sceneEntered,minimum=performance.now()+550;
+ const total=()=>autoDeadline(index)+(reduced.matches?1100:AUTO_SETTLE_MS[index]);
+ stage.dataset.autoplayRevealMs=String(Math.round(autoDeadline(index)));
+ stage.dataset.autoplayTargetMs=String(Math.round(total()));
+ function advance(){
+  if(!playing||document.hidden||index!==active||entered!==sceneEntered)return;
+  if(boardPan||signExit||portraitTransfer||groomBurst||haldiExit||receptionExit)return;
+  const now=performance.now(),elapsed=now-entered,remaining=Math.max(minimum-now,total()-elapsed);
+  if(remaining>0){timer=setTimeout(advance,Math.max(60,remaining));return}
+  if(index===mangalIndex&&actionInteracting){timer=setTimeout(advance,250);return}
+  // Slow asset/font preparation gets a short bounded grace period.
+  if(!finiteRevealComplete(index)&&elapsed<total()+2500){timer=setTimeout(advance,150);return}
+  if(index===scenes.length-1){setPlay(false);return}
+  go(index+1);
+ }
+ timer=setTimeout(advance,Math.max(550,total()-(performance.now()-entered)));
 }
 function setPlay(value){playing=value;auto.setAttribute('aria-pressed',String(value));auto.innerHTML=value?'<span>Ⅱ</span> Pause':'<span>▶</span> Autoplay';startTimer()}
 // The board and the sign stand at two fixed locations in one world plane.
@@ -390,8 +435,13 @@ function updateTravel(now){
  if(t>=1)finishTravel();
 }
 function go(i,force=false,skipExit=false){
- if(!ready)return;i=Math.max(0,Math.min(scenes.length-1,i));if(boardPan||signExit||portraitTransfer||groomBurst||haldiExit){if(!force&&!skipExit)pendingChapter=i;return;}
+ if(!ready)return;i=Math.max(0,Math.min(scenes.length-1,i));if(boardPan||signExit||portraitTransfer||groomBurst||haldiExit||receptionExit){if(!force&&!skipExit)pendingChapter=i;return;}
  finishDeparture();
+ if(!force&&!skipExit&&active===receptionIndex&&i===thankIndex&&!reduced.matches){
+  clearTimeout(timer);clearHaldi(receptionIndex);
+  scenes[receptionIndex].classList.add('reception-exiting');
+  receptionExit={target:i,started:performance.now()};return;
+ }
  if(!force&&!skipExit&&active===haldiIndex&&i===mangalIndex&&!reduced.matches){try{if(startHaldiExit(i))return}catch{haldiExit=null;signPixels.style.visibility='hidden'}}
  if(!force&&!skipExit&&active===groomIndex&&i===eventIndex&&!reduced.matches){try{if(startPortraitBlast(i,false,true))return}catch(error){console.warn('Groom blast fallback',error);groomBurst=null;signPixels.style.visibility='hidden';stage.classList.remove('portrait-blast-active')}}
  if(!force&&!skipExit&&i!==active&&portraitInks.has(active)&&portraitInks.has(i)&&!reduced.matches&&startPortraitTransfer(i))return;
@@ -407,14 +457,16 @@ function go(i,force=false,skipExit=false){
   scenes[old].classList.remove('active','pan-landing','pan-approach','world-settled','portrait-transferred');
   if(portraitInks.has(old)){clearPhoneDirectDust();portraitRevealState=null;mobilePortraitState=null;scenes[old].classList.remove('portrait-mobile-live','portrait-pixel-forming','portrait-petal-forming','portrait-petal-complete')}
   if(old===0)clearGanesh();
-  if(old===haldiIndex)clearHaldi();
+  if(isSpiralCeremony(old))clearHaldi(old);
+ if(old===mangalIndex)releaseMangal();
+ if(old===eventIndex)releaseFrameGlint(old);
  }
- scenes[i].classList.remove('haldi-exiting','pan-cleared','sign-dissolved','portrait-dissolved','portrait-revealed','portrait-transferred');
+ scenes[i].classList.remove('haldi-exiting','reception-exiting','thank-dissolved','pan-cleared','sign-dissolved','portrait-dissolved','portrait-revealed','portrait-transferred');
  if(force){void scenes[i].offsetWidth}
- active=i;sceneEntered=performance.now();scenes[active].classList.add('active');
+ active=i;actionInteracting=false;sceneEntered=performance.now();if(active===thankIndex)scenes[thankIndex].dataset.finaleBurst='0.000';scenes[active].classList.add('active');
  if(portraitInks.has(active))startPortrait(active);
  if(active===eventIndex)resetEventReveal();
- if(active===haldiIndex)startHaldi();
+ if(isSpiralCeremony(active))startHaldi(active);
  if(active===mangalIndex)resetMangal();
  if(active===boardScene){prepareTravelField();projectField(0)}else if(active===0)projectField(0);else if(active===vortexScene){prepareTravelField();projectField(1);}
  if(states[active]) window.Template3Ink?.setProgress(states[active],0);
@@ -425,6 +477,25 @@ function go(i,force=false,skipExit=false){
 }
 scenes[0].addEventListener('click',()=>{if(active===0)go(1)});
 replay.addEventListener('click',()=>go(active,true));auto.addEventListener('click',()=>{if(!playing&&active===scenes.length-1)go(0);setPlay(!playing)});
+const mangalActionArea=scenes[mangalIndex].querySelector('.event-actions');
+if(mangalActionArea){
+ mangalActionArea.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')actionInteracting=true});
+ mangalActionArea.addEventListener('pointerleave',()=>{actionInteracting=false});
+ mangalActionArea.addEventListener('focusin',()=>{actionInteracting=true});
+ mangalActionArea.addEventListener('focusout',e=>{if(!mangalActionArea.contains(e.relatedTarget))actionInteracting=false});
+ mangalActionArea.addEventListener('click',()=>{if(playing)setPlay(false)});
+ const dateLink=mangalActionArea.querySelector('.save-date-button');
+ if(dateLink){
+  const selectDate=()=>{
+   dateLink.classList.add('date-selected');dateLink.querySelector('.save-date-label').textContent='दिनांक निवडला';
+   dateLink.setAttribute('aria-label','दिनांक निवडला — दिनदर्शिकेत जतन करण्यासाठी पुन्हा उघडा');
+  };
+  try{if(sessionStorage.getItem('t6-date-opened')==='1')selectDate()}catch{}
+  // The original link opens the external calendar form; the tick
+  // acknowledges the guest's selection, not an unverified calendar save.
+  dateLink.addEventListener('click',()=>{selectDate();try{sessionStorage.setItem('t6-date-opened','1')}catch{}});
+ }
+}
 document.addEventListener('visibilitychange',()=>{if(portraitTransfer)portraitTransfer.clockLast=performance.now();if(document.hidden){clearTimeout(timer);clearVortex();stopCoverSound()}else{if(active===vortexScene&&performance.now()-sceneEntered<4600)beginVortex();startTimer()}});
 window.addEventListener('wheel',ev=>{
  if(!ready||!ev.deltaY||ev.ctrlKey)return;ev.preventDefault();
@@ -724,6 +795,8 @@ async function prepareHDSign(){
 }
 function releaseHDSign(){++hdSign.generation;for(const im of hdSign.groups)im.src='';hdSign.groups=[];hdSign.ready=hdSign.loading=false}
 const renderedSign={active:false,ready:false,frontReady:false,loading:false,start:0,last:-Infinity,final:false,w:0,h:0};
+let signNameFontReady=!document.fonts;
+if(document.fonts)document.fonts.load('400 64px "MR-rozhaone"','आदित्य अदिती').catch(()=>{}).then(()=>{signNameFontReady=true;renderedSign.final=false});
 const SIGN_TURN_SECONDS=4.2;
 function renderedAngle(t){const u=Math.max(0,Math.min(1,t/SIGN_TURN_SECONDS));return 360*u*u*(3-2*u)}
 async function prepareRenderedSign(){
@@ -781,13 +854,25 @@ function drawRenderedSign(now,force=false){
    renderCtx.drawImage(frontRender,0,0,frontRender.naturalWidth,frontRender.naturalHeight*cut,dx,dy,dw,dh);
    const a=reduced.matches?1:Math.max(0,Math.min(1,(t-4.25)/.85));
    renderCanvas.dataset.nameOpacity=a.toFixed(3);
-   if(a>0){renderCtx.save();renderCtx.globalAlpha=a*a*(3-2*a);renderCtx.textAlign='center';renderCtx.textBaseline='middle';renderCtx.fillStyle='#593615';
-    const labels=[['.groom-sign',.49,.29,.222,.274],['.bride-sign',.465,.65,.377,.427]];
-    for(const [cls,x,hx,yp,yn] of labels){const el=renderSlot.querySelector(cls);renderCtx.font='400 '+Math.round(dw*.039)+'px "MR-tillana","Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('small').textContent,dx+dw*hx,dy+fullHeight*yp,dw*.34);
-    renderCtx.font='400 '+Math.round(dw*.085)+'px "Yatra One","Noto Serif Devanagari",serif';renderCtx.fillText(el.querySelector('h2').textContent,dx+dw*x,dy+fullHeight*yn,dw*.60);}
+   if(a>0){
+    renderCtx.save();renderCtx.globalAlpha=a*a*(3-2*a);renderCtx.textAlign='center';renderCtx.textBaseline='alphabetic';renderCtx.fillStyle='#593615';
+    if('lang' in renderCtx)renderCtx.lang='mr';
+    // The visible centers of the two actual wood planks are different
+    // because the arrows point in opposite directions. Draw each complete
+    // shaped name in a single pass and center its actual ink bounds.
+    const labels=[['.groom-sign',.539,.248],['.bride-sign',.467,.405]];
+    for(const [cls,x,y] of labels){
+     const name=renderSlot.querySelector(cls+' h2').textContent.trim();
+     let size=Math.round(dw*.096);renderCtx.font='400 '+size+'px "MR-rozhaone","Noto Serif Devanagari",serif';
+     let m=renderCtx.measureText(name);const limit=dw*.56;
+     if(m.width>limit){size=Math.floor(size*limit/m.width);renderCtx.font='400 '+size+'px "MR-rozhaone","Noto Serif Devanagari",serif';m=renderCtx.measureText(name)}
+     const inkX=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2||0;
+     const inkY=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2||size*.28;
+     renderCtx.fillText(name,dx+dw*x+inkX,dy+fullHeight*y+inkY);
+    }
     renderCtx.restore();
    }
-   if(a>=1)renderedSign.final=true;
+   if(a>=1&&signNameFontReady)renderedSign.final=true;
  }
 }
 // Snapshot the sign and its actual inscriptions, then unwind the same
@@ -1026,7 +1111,7 @@ function captureSignForPortrait(){
 }
 function startPortraitTransfer(target,fromSign=false){
  if(!pixelCtx)return false;
- if(stableRender){try{return startPortraitBlast(target,fromSign)}catch(error){console.warn('Portrait burst fallback',error);return false}}
+ if(stableRender){try{return startPortraitBlast(target,fromSign,true)}catch(error){console.warn('Portrait burst fallback',error);return false}}
  const sourceIndex=active,source=scenes[sourceIndex],destination=scenes[target];
  const captured=fromSign?captureSignForPortrait():capturePortrait(source),tart=destination.querySelector('.portrait-layered'),line=destination.querySelector('.portrait-lineart'),flower=destination.querySelector('.portrait-flower');
  if(!captured||!line.complete||!line.naturalWidth||!flower.complete||!flower.naturalWidth||!tart.clientWidth)return false;
@@ -1165,7 +1250,8 @@ function prepareEventOrnament(o){
  o.visible=c.createImageData(w,h);o.last=-1;o.drawn=0;return true;
 }
 function resetEventReveal(){
- eventDone=false;eventLast=-Infinity;
+ releaseFrameGlint(eventIndex);
+ clearEngagementTitle();eventDone=false;eventLast=-Infinity;
  borderFinal.style.opacity='0';borderCanvas.style.visibility='visible';borderCanvas.getContext('2d')?.clearRect(0,0,borderCanvas.width,borderCanvas.height);
  for(const o of eventOrnaments){o.canvas.getContext('2d').clearRect(0,0,o.canvas.width,o.canvas.height);o.last=-1;o.drawn=0;if(o.visible)o.visible.data.fill(0);}
 
@@ -1248,14 +1334,79 @@ function renderGroomBurst(now){
  if(t>=1.68||e.next===e.queue.length&&!live){groomBurst=null;pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';signPixels.dataset.burstProgress='1.000';signPixels.dataset.burstInFlight='0';signPixels.width=signPixels.height=1;lastWheel=performance.now();startTimer();}
 }
 
+// Sakharpuda uses the same left-to-centre spiral formation as Haldi.
+// The particles are sampled from the already shaped gold glyph canvas,
+// and land at its measured position inside the animated frame.
+const engagementSpiral=eventScene.querySelector('.engagement-spiral'),engagementSpiralCtx=engagementSpiral.getContext('2d');
+let engagementDust=null,engagementFormed=false;
+function clearEngagementTitle(){
+ engagementDust=null;engagementFormed=false;
+ engagementSpiral.style.visibility='hidden';engagementSpiral.width=engagementSpiral.height=1;
+}
+function buildEngagementTitle(st){
+ if(!engagementSpiralCtx||!st?.original)return null;
+ const W=stage.clientWidth,H=stage.clientHeight,raw=st.original.data,sw=st.original.width,sh=st.original.height;
+ let occupied=0;for(let i=3;i<raw.length;i+=4)if(raw[i]>90)occupied++;
+ const quota=phoneViewport.matches?1900:3400,step=Math.max(1,Math.ceil(Math.sqrt(occupied/quota))),random=rng(126287);
+ const groups=Array.from({length:6},()=>[]),palette=['#75471a','#98611c','#b77b25','#ca9234','#dcab4e','#d6a34a'];
+ for(let y=0;y<sh;y+=step)for(let x=0;x<sw;x+=step){
+  const n=(y*sw+x)*4;if(raw[n+3]<85)continue;
+  const group=Math.max(0,Math.min(5,Math.round((raw[n]-100)/30)));
+  groups[group].push({x:(x+.5)/sw-.5,y:(y+.5)/sh-.5,wave:Math.floor(random()*18),rad:.78+random()*.32,lane:(random()-.5)*.85,size:.88+random()*.38});
+ }
+ const ratio=canvasRatio(W,H,1);
+ engagementSpiral.width=Math.round(W*ratio);engagementSpiral.height=Math.round(H*ratio);
+ engagementSpiralCtx.setTransform(ratio,0,0,ratio,0,0);
+ engagementSpiral.dataset.particleCount=String(groups.reduce((n,g)=>n+g.length,0));
+ engagementSpiral.dataset.motion='left-spiral-in';engagementSpiral.style.visibility='visible';
+ return {W,H,groups,palette,last:-Infinity};
+}
+function drawEngagementTitle(now){
+ const st=states[eventIndex];if(!st?.ready)return;
+ const elapsed=Math.max(0,(now-sceneEntered)/1000),t=elapsed-2.45,END=4.85;
+ if(reduced.matches){window.Template3Ink?.setProgress(st,1);return}
+ if(t<0){window.Template3Ink?.setProgress(st,0);return}
+ const opacity=smooth01((t-3.6)/1.25);
+ if(t>=END){
+  window.Template3Ink?.setProgress(st,1);
+  st.canvas.style.transform='none';
+  if(!engagementFormed){clearEngagementTitle();engagementFormed=true}
+  eventScene.dataset.titleParticleProgress='1.000';window.Template3Ink?.shine(st,now);return;
+ }
+ if(!engagementDust)engagementDust=buildEngagementTitle(st);
+ const e=engagementDust;
+ st.canvas.style.transform='scale('+(.82+.18*smooth01(t/END)).toFixed(3)+')';
+ window.Template3Ink?.setProgress(st,opacity);
+ if(!e||now-e.last<30)return;e.last=now;
+ const b=st.canvas.getBoundingClientRect(),r=stage.getBoundingClientRect(),cx=b.left-r.left+b.width*.5,cy=b.top-r.top+b.height*.5;
+ const rx=cx+24,ry=Math.min(e.H*.31,rx*.90),waves=[];
+ for(let i=0;i<18;i++){
+  const f=ganeshClamp01((t-i*.045)/3.85),p=f*Math.PI*4.4,orbit=Math.pow(Math.sin(Math.PI*f),.8)*Math.pow(1-f,.65);
+  waves.push({visible:f>0,center:-24+rx*(1-Math.pow(1-f,1.25)),co:Math.cos(p)*orbit,si:Math.sin(p)*orbit,rad:1-f,land:smooth01((f-.20)/.80)});
+ }
+ const c=engagementSpiralCtx;c.clearRect(0,0,e.W,e.H);c.globalAlpha=(1-opacity)*smooth01(t/.25);
+ for(let i=0;i<e.groups.length;i++){
+  c.fillStyle=e.palette[i];c.beginPath();
+  for(let j=0;j<e.groups[i].length;j+=visualStride){
+   const q=e.groups[i][j],w=waves[q.wave];if(!w.visible)continue;
+   const x=w.center+rx*.55*q.rad*w.si+rx*.22*q.lane*w.co+q.x*b.width*w.land,
+         y=cy+ry*.82*q.rad*w.co+ry*q.lane*(.52*w.rad+.50*w.si)+q.y*b.height*w.land,s=q.size*(.84+.18*w.land);
+   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>e.W||y>e.H)continue;
+   c.rect(x-s*.5,y-s*.5,s,s);
+  }c.fill();
+ }
+ c.globalAlpha=1;eventScene.dataset.titleParticleProgress=Math.min(1,t/END).toFixed(3);
+}
+
 // Haldi: sample the actual fully shaped Marathi gold title into a fine
 // particle mask. Both the dust and final raster share a single zoom pivot.
-const haldiScene=scenes[haldiIndex],haldiContent=haldiScene.querySelector('.haldi-content'),
+let haldiEngineIndex=haldiIndex,haldiScene=scenes[haldiIndex],haldiContent=haldiScene.querySelector('.haldi-content'),
  haldiTitle=haldiScene.querySelector('.haldi-title'),haldiArt=haldiScene.querySelector('.haldi-title-art'),
  haldiCanvas=haldiScene.querySelector('.haldi-spiral'),haldiCtx=haldiCanvas.getContext('2d'),haldiNative=haldiTitle.querySelector('.haldi-title-source');
 let haldiDust=null;
 const HALDI_FORM_END=5.35,HALDI_ZOOM_END=6.55;
-function clearHaldi(){
+function clearHaldi(index=haldiEngineIndex){
+ if(index!==haldiEngineIndex)return;
  if(haldiDust&&haldiCtx)haldiCtx.clearRect(0,0,haldiDust.W,haldiDust.H);
  haldiDust=null;haldiCanvas.width=haldiCanvas.height=1;
 }
@@ -1304,13 +1455,17 @@ function buildHaldiTitle(){
  haldiCanvas.dataset.motion='left-spiral-in';haldiCanvas.dataset.pixelPitch=pitch.toFixed(2);
  return true;
 }
-function startHaldi(){
- clearHaldi();haldiArt.style.opacity='0';haldiNative.style.opacity='0';haldiScene.dataset.spiralProgress='0.000';haldiScene.classList.remove('haldi-static');
+function startHaldi(index=haldiIndex){
+ clearHaldi();
+ haldiEngineIndex=index;haldiScene=scenes[index];haldiContent=haldiScene.querySelector('.haldi-content');
+ haldiTitle=haldiScene.querySelector('.haldi-title');haldiArt=haldiScene.querySelector('.haldi-title-art');
+ haldiCanvas=haldiScene.querySelector('.haldi-spiral');haldiCtx=haldiCanvas.getContext('2d');haldiNative=haldiTitle.querySelector('.haldi-title-source');
+haldiArt.style.opacity='0';haldiNative.style.opacity='0';haldiScene.dataset.spiralProgress='0.000';haldiScene.classList.remove('haldi-static');
  try{if(!buildHaldiTitle())throw Error('Title canvas unavailable');drawHaldi(sceneEntered)}
  catch(e){haldiScene.classList.remove('haldi-canvas-ready');haldiScene.classList.add('haldi-static');haldiContent.style.setProperty('--haldi-zoom','1');haldiArt.style.opacity='0';haldiNative.style.opacity='1';clearHaldi();}
 }
 function refreshHaldi(){
- if(!ready||active!==haldiIndex)return;
+ if(!ready||!isSpiralCeremony(active)||active!==haldiEngineIndex)return;
  try{if(buildHaldiTitle())drawHaldi(performance.now())}catch(e){haldiScene.classList.remove('haldi-canvas-ready');haldiContent.style.setProperty('--haldi-zoom','1');haldiNative.style.opacity='1';clearHaldi()}
 }
 function drawHaldi(now){
@@ -1349,65 +1504,88 @@ function drawHaldi(now){
  }
  haldiCtx.globalAlpha=1;
 }
-if(document.fonts)document.fonts.load('700 45px "MR-gotu"','हळदी समारंभ').then(()=>{if(ready&&active===haldiIndex)refreshHaldi()}).catch(()=>{});
+if(document.fonts)document.fonts.load('700 45px "MR-gotu"','हळदी समारंभ स्वागत समारंभ').then(()=>{if(ready&&isSpiralCeremony(active))refreshHaldi()}).catch(()=>{});
 
-// Paired branches: the time map follows the connected stem network;
-// pixels progressively bloom along that network, then a continuous
-// bend field gently moves all branches and flowers without seams.
-const mangalScene=scenes[mangalIndex],mangalBranches=[...mangalScene.querySelectorAll('.mangal-branch')].map(el=>{
- const side=el.dataset.side,src=el.querySelector('img'),map=new Image();map.src='assets/mangal-v46/'+side+'-time.png';
- return {side,el,src,map,canvas:el.querySelector('canvas'),buf:null,last:-32,done:false,lastFrame:-Infinity};
-});
-function prepareMangalBranch(b){
- if(b.buf)return true;
- if(!b.src.complete||!b.src.naturalWidth||!b.map.complete||!b.map.naturalWidth)return false;
- const k=Math.min(1,(phoneViewport.matches?480:630)/b.src.naturalHeight),w=Math.round(b.src.naturalWidth*k),h=Math.round(b.src.naturalHeight*k),buf=document.createElement('canvas');buf.width=w;buf.height=h;
- const ctx=buf.getContext('2d',{willReadFrequently:true});ctx.drawImage(b.src,0,0,w,h);
- const source=ctx.getImageData(0,0,w,h);ctx.clearRect(0,0,w,h);ctx.drawImage(b.map,0,0,w,h);
- const time=ctx.getImageData(0,0,w,h).data,bins=Array.from({length:256},()=>[]);
- for(let i=0;i<source.data.length;i+=4)if(source.data[i+3])bins[time[i]].push(i);
- const visible=ctx.createImageData(w,h);visible.data.set(source.data);for(let i=3;i<visible.data.length;i+=4)visible.data[i]=0;
- ctx.clearRect(0,0,w,h);
- Object.assign(b,{buf,ctx,source,visible,bins,w,h,last:-32,done:false});
- b.canvas.width=w+28;b.canvas.height=h;b.el.style.setProperty('--settled-scale',(w/(w+28)).toFixed(5));
- return true;
+// The user-provided sunflower lineart has an offline stroke-distance
+// clock. The tiny draw front follows connected ink; the finished art
+// replaces its pixel-identical canvas and releases the render buffers.
+const mangalScene=scenes[mangalIndex],mangalBorder=mangalScene.querySelector('.mangal-frame-art'),
+ mangalImage=mangalBorder.querySelector('img'),mangalCanvas=mangalBorder.querySelector('canvas:not(.gilded-frame-glint)'),
+ mangalClock=new Image();
+mangalClock.src='assets/mangal-v64/stroke-time.png';
+let mangalDraw=null,mangalDone=false;
+function finishMangal(){
+ mangalDone=true;mangalBorder.classList.add('frame-drawn');mangalCanvas.width=mangalCanvas.height=1;
+ mangalDraw=null;mangalScene.dataset.drawProgress='1.000';
+}
+function releaseMangal(){
+ releaseFrameGlint(mangalIndex);
+ mangalCanvas.width=mangalCanvas.height=1;mangalDraw=null;mangalDone=false;
+ mangalBorder.classList.remove('frame-drawn');
 }
 function resetMangal(){
- mangalScene.dataset.bloomProgress='0.000';
- for(const b of mangalBranches){b.last=-32;b.done=false;b.lastFrame=-Infinity;if(b.w&&b.h){b.canvas.width=b.w+28;b.canvas.height=b.h;}
-  b.canvas.getContext('2d').clearRect(0,0,b.canvas.width,b.canvas.height);
-  if(b.visible){for(let i=3;i<b.visible.data.length;i+=4)b.visible.data[i]=0;b.ctx.clearRect(0,0,b.w,b.h)}
-  b.el.classList.remove('branch-settled');if(!reduced.matches)b.el.classList.add('branch-ready');else b.el.classList.remove('branch-ready');
- }
+ releaseMangal();mangalScene.dataset.drawProgress='0.000';
+ if(reduced.matches)finishMangal();
+}
+function prepareMangal(){
+ if(mangalDraw)return true;
+ if(!mangalImage.complete||!mangalImage.naturalWidth||!mangalClock.complete||!mangalClock.naturalWidth)return false;
+ const w=phoneViewport.matches?800:1100,h=Math.round(w*900/1600),c=mangalCanvas;
+ c.width=w;c.height=h;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(mangalClock,0,0,w,h);const times=ctx.getImageData(0,0,w,h).data;
+ ctx.clearRect(0,0,w,h);ctx.drawImage(mangalImage,0,0,w,h);
+ const src=ctx.getImageData(0,0,w,h),visible=ctx.createImageData(w,h),bins=Array.from({length:256},()=>[]);
+ visible.data.set(src.data);
+ for(let i=0;i<src.data.length;i+=4){if(src.data[i+3])bins[times[i]].push(i+3);visible.data[i+3]=0}
+ ctx.clearRect(0,0,w,h);mangalDraw={ctx,src,visible,bins,last:-12,frame:-Infinity};return true;
 }
 function drawMangal(now){
- if(reduced.matches){mangalScene.dataset.bloomProgress='1.000';return}
- const t=Math.max(0,(now-sceneEntered)/1000),p=smooth01((t-.12)/4.7),front=Math.min(270,Math.floor(p*270));
- mangalScene.dataset.bloomProgress=p.toFixed(3);
- for(const b of mangalBranches){
-  if(b.done||!prepareMangalBranch(b))continue;
-  if(now-b.lastFrame<40)continue;b.lastFrame=now;
-  if(!b.done&&front!==b.last){
-   // Reveal each new pigment pixel in the true branch-distance order.
-   // Feather the frontier so buds unfold continuously, without hard cuts.
-   for(let j=Math.max(0,b.last-24);j<=Math.min(255,front);j++){
-    const f=smooth01((front-j)/24);
-    for(const i of b.bins[j])b.visible.data[i+3]=Math.round(b.source.data[i+3]*f);
-   }
-   b.ctx.putImageData(b.visible,0,0);b.last=front;
-   if(front===270){b.ctx.clearRect(0,0,b.w,b.h);b.ctx.drawImage(b.src,0,0,b.w,b.h);b.done=true;b.el.classList.add('branch-settled');b.el.classList.remove('branch-ready');b.canvas.width=b.canvas.height=1;continue;}
-  }
-  const c=b.canvas.getContext('2d'),art=b.done&&!phoneViewport.matches?b.src:b.buf; c.clearRect(0,0,b.canvas.width,b.h);
-  // Increasing flexibility toward each stem's tip; the root remains
-  // planted, and the entire artwork bends with no disjoint sprites.
-  const phase=t*.88+(b.side==='left'?.18:2.1),dir=b.side==='left'?1:-1;
-  const step=6;
-  for(let y=0;y<b.h;y+=step){
-   const height=Math.min(step+1,b.h-y),n=1-y/b.h,
-    bend=dir*(Math.sin(phase+n*1.85)*8+Math.sin(phase*.68+n*4.5)*3.2)*n*n;
-   c.drawImage(art,0,y,b.w,height,14+bend,y,b.w,height);
-  }
+ if(mangalDone)return;
+ if(reduced.matches){finishMangal();return}
+ const t=Math.max(0,(now-sceneEntered)/1000);
+ if(t>=6.5){finishMangal();return}
+ if(!prepareMangal())return;
+ const d=mangalDraw;
+ if(now-d.frame<34)return;d.frame=now;
+ const p=Math.min(1,Math.max(0,(t-2.0)/4.38)),front=Math.floor(p*263);
+ if(front===d.last)return;
+ for(let j=Math.max(0,d.last-8);j<=Math.min(255,front);j++){
+  const f=smooth01((front-j)/8);
+  for(const i of d.bins[j])d.visible.data[i]=Math.round(d.src.data[i]*f);
  }
+ d.ctx.putImageData(d.visible,0,0);d.last=front;
+ mangalScene.dataset.drawProgress=p.toFixed(3);
+}
+// Real metallic glints: a narrow, angled band clipped to the actual
+// alpha of the gold border. Static border remains visible at all times;
+// release overlay backing store outside each brief sweep.
+const giltFrames=new Map([
+ [eventIndex,{canvas:eventScene.querySelector('.gilded-frame-glint'),src:borderSource,ready:()=>eventDone,start:5.65}],
+ [mangalIndex,{canvas:mangalBorder.querySelector('.gilded-frame-glint'),src:mangalImage,ready:()=>mangalDone,start:6.6}]
+]);
+function releaseFrameGlint(index){
+ const g=giltFrames.get(index);if(!g)return;
+ g.canvas.style.visibility='hidden';g.canvas.width=g.canvas.height=1;g.last=-Infinity;g.on=false;
+}
+function drawFrameGlint(now){
+ const g=giltFrames.get(active);if(!g||!g.ready()||reduced.matches)return;
+ const age=(now-sceneEntered)/1000-g.start;
+ const phase=age%6.8;
+ if(age<0||phase>2.5){if(g.on)releaseFrameGlint(active);return}
+ if(now-(g.last||0)<(phoneViewport.matches?50:34))return;g.last=now;
+ const c=g.canvas;
+ if(!g.on){
+  const w=phoneViewport.matches?650:900,h=Math.round(w*g.src.naturalHeight/g.src.naturalWidth);
+  if(!h)return;c.width=w;c.height=h;c.style.visibility='visible';g.on=true;
+ }
+ const ctx=c.getContext('2d'),W=c.width,H=c.height,x=-.28*W+(phase/2.5)*1.56*W;
+ ctx.save();ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,W,H);ctx.drawImage(g.src,0,0,W,H);
+ ctx.globalCompositeOperation='source-in';
+ const f=ctx.createLinearGradient(x-W*.14,H,x+W*.14,0);
+ for(const [v,color] of [[0,'rgba(255,227,141,0)'],[.32,'rgba(255,227,141,0)'],[.43,'rgba(255,211,108,.40)'],[.49,'rgba(255,248,210,.92)'],[.52,'rgba(255,255,239,.94)'],[.57,'rgba(250,205,97,.42)'],[.68,'rgba(255,227,141,0)'],[1,'rgba(255,227,141,0)']])f.addColorStop(v,color);
+ ctx.fillStyle=f;ctx.fillRect(0,0,W,H);ctx.restore();
+ c.dataset.glintPhase=(phase/2.5).toFixed(3);
 }
 // Snapshot the already-shaped Haldi title into immediately released tiny
 // chips. The other sections fade; the next scene starts only after the
@@ -1539,7 +1717,7 @@ function finishLanding(d){
 }
 const portraitSketchMap=new Image();portraitSketchMap.src='assets/portrait-v54/lineart-sketch-time.png';
 const petalTimeMaps={left:new Image(),right:new Image()};
-for(const side of ['left','right'])petalTimeMaps[side].src='assets/portrait-v55/'+side+'-petal-time.png';
+for(const side of ['left','right'])petalTimeMaps[side].src='assets/portrait-v67/'+side+'-petal-time.png';
 const PETAL_BEGIN=.64,PETAL_SECONDS=3.72;
 function preparePetalBloom(sc){
  const art=sc.querySelector('.portrait-layered'),im=art.querySelector('.portrait-flower'),canvas=art.querySelector('.portrait-bloom-canvas'),map=petalTimeMaps[sc.dataset.person==='groom'?'right':'left'];
@@ -1645,7 +1823,7 @@ function tickMobilePortrait(now){
   else if(elapsed>1.6){q.petalWaiting=false;sc.classList.remove('portrait-petal-forming')}
  }
  const t=Math.max(0,elapsed-q.sketchStart);
- for(const [i,st] of (portraitInks.get(active)||[]).entries())if(st.ready)window.Template3Ink?.setProgress(st,still?1:Math.max(0,Math.min(1,(t-[3.6,4.32][i])*1000/Number(st.el.dataset.duration))));
+ for(const [i,st] of (portraitInks.get(active)||[]).entries())if(st.ready){window.Template3Ink?.setProgress(st,still?1:Math.max(0,Math.min(1,(t-[3.6,4.32][i])*1000/Number(st.el.dataset.duration))));if(i===1&&!still)window.Template3Ink?.shine(st,now);}
  if(now-q.last<31)return;q.last=now;
  if(q.waiting)return;
  if(t>4.95&&!still&&sc.querySelector('.portrait-layered').dataset.phonePhoto==='1.000'){
@@ -1656,8 +1834,8 @@ function tickMobilePortrait(now){
  if(!q.sketch&&t>=4.28)sc.classList.add('portrait-revealed');
 }
 // Frame 3 and the portraits now depart as a true all-screen firecracker.
-// The burst completes before the next chapter begins drawing; it never
-// feeds a particle assembly or a heavy morphing transition.
+// Incoming portrait drawing starts on the same beat as the burst; it
+// never feeds a particle assembly or a heavy morphing transition.
 function startPortraitBlast(target,fromSign,enterDuringBlast=false){
  if(!pixelCtx)return false;
  const source=scenes[active],captured=fromSign?captureSignForPortrait():capturePortrait(source);
@@ -1683,24 +1861,67 @@ function startPortraitBlast(target,fromSign,enterDuringBlast=false){
  clearTimeout(timer);clearPhoneDirectDust();
  if(fromSign){stage.classList.add('sign-dissolving');source.classList.add('sign-dissolved');leaveRenderedSign();sign3d?.leave();releaseHDSign()}
  else source.classList.add('portrait-dissolved');
- // For groom -> engagement, enter exactly once while the tiny sparks
+ // For portraits and engagement, enter exactly once while the tiny sparks
  // expand. Never show a coarse tiled source or a second blast.
  if(enterDuringBlast){go(target,false,true);clearTimeout(timer)}
  stage.classList.add('portrait-blast-active');
  const ratio=canvasRatio(W,H,1);signPixels.width=Math.round(W*ratio);signPixels.height=Math.round(H*ratio);pixelCtx.setTransform(ratio,0,0,ratio,0,0);
  groomBurst={kind:'portrait-blast',target,source,fromSign,enterDuringBlast,started:performance.now(),last:-Infinity,W,H,x0,y0,w:rect.width,h:rect.height,image,ic,imageData,bins,erode:-1,groups,points};
- signPixels.style.visibility='visible';signPixels.dataset.burstMode=enterDuringBlast?'single-groom-fine-blast':'all-screen-fine-pixels';signPixels.dataset.burstPixelRange='0.58–1.00 CSS px';signPixels.dataset.burstFragments=String(points.length);signPixels.dataset.burstProgress='0.000';signPixels.dataset.burstInFlight='0';
+ signPixels.style.visibility='visible';signPixels.dataset.burstMode=enterDuringBlast?(portraitInks.has(target)?'overlap-portrait-reveal':'single-groom-fine-blast'):'all-screen-fine-pixels';signPixels.dataset.burstPixelRange='0.58–1.00 CSS px';signPixels.dataset.burstFragments=String(points.length);signPixels.dataset.burstProgress='0.000';signPixels.dataset.burstInFlight='0';
+ renderPortraitBlast(groomBurst.started);return true;
+}
+function startFinaleBurst(){
+ const sc=scenes[thankIndex],copy=sc.querySelector('.thank-copy'),rect=copy.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+ if(!pixelCtx||rect.width<2||rect.height<2)return false;
+ const W=stage.clientWidth,H=stage.clientHeight,x0=rect.left-sr.left,y0=rect.top-sr.top;
+ const image=document.createElement('canvas'),ratio=Math.min(1.25,800/rect.width);
+ image.width=Math.max(1,Math.ceil(rect.width*ratio));image.height=Math.max(1,Math.ceil(rect.height*ratio));
+ const ic=image.getContext('2d',{willReadFrequently:true});if(!ic)return false;
+ ic.scale(ratio,ratio);ic.textAlign='center';ic.textBaseline='alphabetic';if('lang' in ic)ic.lang='mr';
+ for(const el of copy.children){
+  const r=el.getBoundingClientRect(),cs=getComputedStyle(el),cx=r.left-rect.left+r.width/2,cy=r.top-rect.top;
+  if(el.classList.contains('rule')){
+   ic.fillStyle='#af8750';for(const part of el.querySelectorAll('span')){const q=part.getBoundingClientRect();ic.fillRect(q.left-rect.left,q.top-rect.top,q.width,Math.max(1,q.height))}
+   ic.font='16px serif';ic.fillText('✺',cx,cy+r.height*.7);continue;
+  }
+  const fontSize=parseFloat(cs.fontSize)||18,fs=cs.fontStyle==='normal'?'':cs.fontStyle+' ';
+  ic.font=fs+cs.fontWeight+' '+fontSize+'px '+cs.fontFamily;ic.fillStyle=cs.color;
+  const lines=el.innerText.split(/\n/).filter(Boolean);const whole=lines.length||1;
+  const lh=parseFloat(cs.lineHeight)||fontSize*1.25;
+  for(let j=0;j<lines.length;j++){
+   const line=lines[j],m=ic.measureText(line),a=m.actualBoundingBoxAscent||fontSize*.8,d=m.actualBoundingBoxDescent||fontSize*.2;
+   const centerY=cy+r.height/2+(j-(whole-1)/2)*lh;
+   ic.fillText(line,cx,centerY+(a-d)/2);
+  }
+ }
+ ic.setTransform(1,0,0,1,0,0);
+ const {cells}=fineCells(image,phoneViewport.matches?2200:3800);
+ if(!cells.length)return false;
+ const rand=rng(91821),groups=new Map(),points=[];
+ for(const cell of cells){
+  const x=x0+cell.px*rect.width/image.width,y=y0+cell.py*rect.height/image.height,
+   angle=rand()*Math.PI*2,speed=(.5+rand()*.8)*Math.max(W,H),
+   tx=rand()<.8?(rand()*1.16-.08)*W:x+Math.cos(angle)*speed,
+   ty=rand()<.8?(rand()*1.16-.08)*H:y+Math.sin(angle)*speed;
+  const p={x,y,tx,ty,release:0,life:.92+.48*rand(),size:.58+.42*rand(),curve:(rand()-.5)*85};
+  if(!groups.has(cell.color))groups.set(cell.color,[]);groups.get(cell.color).push(p);points.push(p);
+ }
+ sc.classList.add('thank-dissolved');sc.dataset.finaleBurst='0.001';
+ clearTimeout(timer);stage.classList.add('portrait-blast-active');
+ const density=canvasRatio(W,H,1);signPixels.width=Math.round(W*density);signPixels.height=Math.round(H*density);pixelCtx.setTransform(density,0,0,density,0,0);
+ groomBurst={kind:'portrait-blast',target:thankIndex,source:sc,enterDuringBlast:true,finale:true,started:performance.now(),last:-Infinity,W,H,groups,points};
+ signPixels.style.visibility='visible';signPixels.dataset.burstMode='thank-you-fine-blast';signPixels.dataset.burstFragments=String(points.length);signPixels.dataset.burstProgress='0.000';
  renderPortraitBlast(groomBurst.started);return true;
 }
 function finishPortraitBlast(e){
- if(!e)return;const target=e.target;groomBurst=null;
+ if(!e)return;const target=e.target;groomBurst=null;if(e.finale)e.source.dataset.finaleBurst='1.000';
  pixelCtx.clearRect(0,0,e.W,e.H);signPixels.style.visibility='hidden';signPixels.width=signPixels.height=1;
  stage.classList.remove('sign-dissolving','portrait-blast-active');signPixels.dataset.burstProgress='1.000';signPixels.dataset.burstInFlight='0';
  if(!e.enterDuringBlast)go(target,false,true);lastWheel=performance.now();startTimer();
 }
 function renderPortraitBlast(now){
  const e=groomBurst;if(!e)return;const t=Math.max(0,(now-e.started)/1000),END=1.60;
- if(now-e.last<30&&t<END)return;e.last=now;
+ if(now-e.last<30&&t<END)return;e.last=now;if(e.finale)e.source.dataset.finaleBurst=Math.min(1,t/END).toFixed(3);
  if(t>=END){finishPortraitBlast(e);return}
  const n=Math.min(23,Math.floor(t*128));
  if(!e.enterDuringBlast&&n>e.erode){let changed=false;for(let j=e.erode+1;j<=n;j++)for(const i of e.bins[j]){e.imageData.data[i]=0;changed=true}if(changed)e.ic.putImageData(e.imageData,0,0);e.erode=n}
@@ -1828,7 +2049,7 @@ function tick(now){
   visualStride=slowWindows>=1?2:1;stage.dataset.particleStride=String(visualStride);
  }
  if(!document.hidden&&ready){
-  if(pendingChapter!==null&&!boardPan&&!signExit&&!portraitTransfer&&!groomBurst&&!haldiExit){const dest=pendingChapter;pendingChapter=null;if(dest!==active)go(dest)}
+  if(pendingChapter!==null&&!boardPan&&!signExit&&!portraitTransfer&&!groomBurst&&!haldiExit&&!receptionExit){const dest=pendingChapter;pendingChapter=null;if(dest!==active)go(dest)}
   if(boardPan)updateTravel(now);
   if(signExit)renderSignExit(now);
   if(portraitTransfer){
@@ -1838,12 +2059,21 @@ function tick(now){
     if(Number.isInteger(dest)){portraitHandoff=dest;portraitHandoffArt={seconds:PHONE_PORTRAIT_END,mobile:true};go(dest,false,true)}
    }}else drawPortraitTransfer(now);
   }
-  if(!portraitTransfer&&groomBurst?.kind!=='portrait-blast'){if(stableRender){try{tickPortrait(now)}catch(error){clearPhoneDirectDust();const sc=scenes[active];if(sc?.classList.contains('portrait-scene')){configurePhonePortrait(sc,4.2,true);sc.classList.remove('portrait-pixel-forming','portrait-petal-forming');sc.classList.add('portrait-revealed')}}}else tickPortrait(now);}
+  if(!portraitTransfer&&(groomBurst?.kind!=='portrait-blast'||(groomBurst.enterDuringBlast&&active===groomBurst.target))){if(stableRender){try{tickPortrait(now)}catch(error){clearPhoneDirectDust();const sc=scenes[active];if(sc?.classList.contains('portrait-scene')){configurePhonePortrait(sc,4.2,true);sc.classList.remove('portrait-pixel-forming','portrait-petal-forming');sc.classList.add('portrait-revealed')}}}else tickPortrait(now);}
   if(groomBurst){try{renderGroomBurst(now)}catch{const e=groomBurst;if(e?.kind==='portrait-blast')finishPortraitBlast(e);else{groomBurst=null;signPixels.style.visibility='hidden';startTimer()}}}
   if(active===eventIndex){try{updateEventReveal(now)}catch{eventDone=true;borderFinal.style.opacity='1';borderCanvas.style.visibility='hidden';for(const o of eventOrnaments){try{o.canvas.getContext('2d').drawImage(o.src,0,0,o.canvas.width,o.canvas.height)}catch{}}}}
-  if(haldiExit){try{drawHaldiExit(now)}catch{const dest=haldiExit.target;haldiExit=null;signPixels.style.visibility='hidden';go(dest,false,true)}}else if(active===haldiIndex){try{drawHaldi(now)}catch{haldiScene.classList.add('haldi-static');haldiNative.style.opacity='1';clearHaldi()}}
-  if(active===mangalIndex){try{drawMangal(now)}catch{for(const b of mangalBranches){b.done=true;b.el.classList.remove('branch-ready');b.el.classList.add('branch-settled')}}}
-  const st=states[active];if(st?.ready){const t=Math.max(0,now-sceneEntered-inkStarts[active]);window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)));if(active===eventIndex&&!reduced.matches)window.Template3Ink?.shine(st,now)}
+  if(haldiExit){try{drawHaldiExit(now)}catch{const dest=haldiExit.target;haldiExit=null;signPixels.style.visibility='hidden';go(dest,false,true)}}else if(isSpiralCeremony(active)&&!receptionExit){try{drawHaldi(now)}catch{haldiScene.classList.add('haldi-static');haldiNative.style.opacity='1';clearHaldi()}}
+  if(receptionExit){
+   const p=Math.min(1,(now-receptionExit.started)/1550);
+   scenes[receptionIndex].dataset.breezeExitProgress=p.toFixed(3);
+   if(p>=1){const dest=receptionExit.target;receptionExit=null;go(dest,false,true);lastWheel=performance.now()}
+  }
+  if(active===thankIndex&&!reduced.matches&&!groomBurst&&!scenes[thankIndex].classList.contains('thank-dissolved')&&now-sceneEntered>=5250){
+   try{if(!startFinaleBurst()){scenes[thankIndex].classList.add('thank-dissolved');scenes[thankIndex].dataset.finaleBurst='1.000'}}catch{scenes[thankIndex].classList.add('thank-dissolved');scenes[thankIndex].dataset.finaleBurst='1.000'}
+  }
+  if(active===mangalIndex){try{drawMangal(now)}catch{finishMangal()}}
+  if(active===eventIndex||active===mangalIndex){try{drawFrameGlint(now)}catch{releaseFrameGlint(active)}}
+  const st=states[active];if(active===eventIndex){try{drawEngagementTitle(now)}catch{clearEngagementTitle();window.Template3Ink?.setProgress(st,1)}}else{if(engagementDust)clearEngagementTitle();if(st?.ready){const t=Math.max(0,now-sceneEntered-inkStarts[active]);window.Template3Ink?.setProgress(st,reduced.matches?1:Math.min(1,t/Number(st.el.dataset.duration||2000)));}}
   if(active===0){
    const elapsed=(now-sceneEntered)/1000;
    const audioTime=coverOutput&&coverAudio.state==='running'?coverAudio.currentTime-coverOrigin:elapsed;
