@@ -21,7 +21,8 @@
     return [...sections].map(el=>{
       const start=Date.parse(el.dataset.liveStart),duration=Math.max(1,Number(el.dataset.liveDuration)||60);
       const values=el.querySelectorAll('.event-row>div b,.haldi-dates>div b,.mangal-dates>div b');
-      const time=values.length?values[values.length-1].textContent.trim():'';
+      const calendarTime=el.querySelector('.calendar-time b');
+      const time=calendarTime?calendarTime.textContent.trim():values.length?values[values.length-1].textContent.trim():'';
       let date='';try{if(dateFormatter&&Number.isFinite(start))date=dateFormatter.format(new Date(start))}catch{}
       return {name:el.dataset.title,start,end:start+duration*MINUTE,time:date?date+' · '+time:time,main:el.hasAttribute('data-live-main')};
     }).filter(e=>Number.isFinite(e.start));
