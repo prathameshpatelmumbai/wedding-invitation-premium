@@ -159,6 +159,11 @@ function makeGarden(){
   if(behind)plant.style.zIndex='-1';
   garden.append(plant);
  }
+ // A few taller, fully rooted sunflower silhouettes in the back layer.
+ // Whole plants share the existing garden's pivot, motion and ground line.
+ for(const [name,x,height] of [['stem-3',30,116],['stem-1',49,135],['stem-2',73,120]]){
+  const el=makePlant(name,x,height);el.classList.add('mobile-tall-garden','garden-depth-far');el.style.zIndex='-2';garden.append(el);
+ }
 }
 // A single continuous garden extends into the next location. Existing
 // plants retain their original position, wind seed and height. New plants
@@ -195,6 +200,10 @@ function prepareTravelField(){
   if(far)el.classList.add('garden-depth-far');
   if(i>=45||[2,4,6,8,11,13,15,32,34,36,38,40,42,44].includes(i))el.classList.add('mobile-garden-thin');
   garden.append(el);
+ }
+ // Same three grounded back-layer plants in the second camera location.
+ for(const [name,x,h] of [['stem-2',139,119],['stem-1',159,134],['stem-3',183,121]]){
+  const el=makePlant(name,x,h);el.classList.add('garden-extension','garden-depth-far','mobile-tall-garden');el.style.zIndex='-2';garden.append(el);
  }
 }
 // Camera coordinates, shared between the anchored world and parallax
