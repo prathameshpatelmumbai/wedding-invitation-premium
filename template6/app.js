@@ -335,6 +335,7 @@ function refresh(){
  stage.classList.toggle('sign-active',active===vortexScene);
  stage.classList.toggle('portrait-active',portraitInks.has(active));
  stage.classList.toggle('ceremony-active',active===eventIndex||active===haldiIndex||active===mangalIndex||active===receptionIndex);
+ stage.classList.toggle('mangal-active',active===mangalIndex);
  [...dots.children].forEach((b,i)=>{b.classList.toggle('active',i===active);if(i===active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
 }
 // Autoplay is synchronized to the finite reveal of each chapter, not
@@ -346,7 +347,7 @@ let actionInteracting=false;
 function autoDeadline(index){
  let ms=AUTO_REVEAL_MS[index]||8000;
  if(reduced.matches)return 850;
- if(isSpiralCeremony(index)&&matchMedia('(max-aspect-ratio:11/10)').matches)ms=9100;
+ if(isSpiralCeremony(index)&&matchMedia('(max-aspect-ratio:11/10)').matches)ms=10000;
  if(portraitInks.has(index)&&mobilePortraitState?.index===index)ms+=Math.max(0,mobilePortraitState.sketchStart||0)*1000;
  return ms;
 }
@@ -1954,8 +1955,7 @@ function startFinaleBurst(){
  for(const el of copy.children){
   const r=el.getBoundingClientRect(),cs=getComputedStyle(el),cx=r.left-rect.left+r.width/2,cy=r.top-rect.top;
   if(el.classList.contains('rule')){
-   ic.fillStyle='#af8750';for(const part of el.querySelectorAll('span')){const q=part.getBoundingClientRect();ic.fillRect(q.left-rect.left,q.top-rect.top,q.width,Math.max(1,q.height))}
-   ic.font='16px serif';ic.fillText('✺',cx,cy+r.height*.7);continue;
+   const im=el.querySelector('img');if(im?.complete&&im.naturalWidth){const q=im.getBoundingClientRect(),scale=Math.min(q.width/im.naturalWidth,q.height/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale;ic.drawImage(im,q.left-rect.left+(q.width-iw)*.5,q.top-rect.top+(q.height-ih)*.5,iw,ih)}continue;
   }
   const fontSize=parseFloat(cs.fontSize)||18,fs=cs.fontStyle==='normal'?'':cs.fontStyle+' ';
   ic.font=fs+cs.fontWeight+' '+fontSize+'px '+cs.fontFamily;ic.fillStyle=cs.color;
