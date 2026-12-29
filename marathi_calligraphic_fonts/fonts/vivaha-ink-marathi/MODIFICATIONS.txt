@@ -1,0 +1,2 @@
+Derived from amita, under SIL OFL 1.1. Restored missing default Indic OpenType shaping features to the Marathi language system while retaining Marathi-localized features. Dekko additionally inherited existing Indic shaping feature list from old deva script where dev2 lacked it. Renamed the derivative family to Vivaha Ink Marathi. No outlines changed. No endorsement implied.
+Added 10 equivalent existing conjunct rules for localized Marathi श/ल input shapes, reusing the original font conjunct glyphs and retaining independent localized characters.

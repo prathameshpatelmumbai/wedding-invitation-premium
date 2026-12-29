@@ -1,0 +1,1 @@
+Derived from asar under SIL OFL 1.1. Restored missing default Indic feature activation in Marathi language system, preserved localized Marathi forms and added 707 equivalent existing ligature rules for localized input glyphs. New family name: Vivaha Antique Marathi. Eczar was instantiated at weight 600 where applicable. No new outlines; no endorsement implied.

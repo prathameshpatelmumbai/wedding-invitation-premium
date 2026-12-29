@@ -1,0 +1,2 @@
+Derived from modak under SIL OFL 1.1. Restored missing default Indic feature activation in Marathi language system, preserved localized Marathi forms and added 28 equivalent existing ligature rules for localized input glyphs. New family name: Vivaha Festive Marathi. Eczar was instantiated at weight 600 where applicable. No new outlines; no endorsement implied.
+Added missing U+20B9 rupee glyph from bakbakone, scaled to the existing font em units. Donor OFL license included.

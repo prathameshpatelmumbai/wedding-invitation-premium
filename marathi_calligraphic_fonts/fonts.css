@@ -45,3 +45,29 @@
 [data-marathi-font="akshar"] {font-family:"MR-akshar","MR-notoserifdevanagari",serif;font-weight:500;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
 @font-face {font-family:"MR-sarpanch";src:url("./fonts/sarpanch/font.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap;}
 [data-marathi-font="sarpanch"] {font-family:"MR-sarpanch","MR-notoserifdevanagari",serif;font-weight:600;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-khand";src:url("./fonts/khand/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="khand"] {font-family:"MR-khand","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-rajdhani";src:url("./fonts/rajdhani/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="rajdhani"] {font-family:"MR-rajdhani","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-ink-marathi";src:url("./fonts/vivaha-ink-marathi/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="vivaha-ink-marathi"] {font-family:"MR-vivaha-ink-marathi","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-poppins";src:url("./fonts/poppins/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="poppins"] {font-family:"MR-poppins","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-adishila-dev";src:url("./fonts/adishila-dev/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="adishila-dev"] {font-family:"MR-adishila-dev","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-adishila-dev-guru";src:url("./fonts/adishila-dev-guru/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="adishila-dev-guru"] {font-family:"MR-adishila-dev-guru","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-refined-marathi";src:url("./fonts/vivaha-refined-marathi/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="vivaha-refined-marathi"] {font-family:"MR-vivaha-refined-marathi","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-adishila-letterpress";src:url("./fonts/adishila-letterpress/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="adishila-letterpress"] {font-family:"MR-adishila-letterpress","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-dramatic-marathi";src:url("./fonts/vivaha-dramatic-marathi/font.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap;}
+[data-marathi-font="vivaha-dramatic-marathi"] {font-family:"MR-vivaha-dramatic-marathi","MR-notoserifdevanagari",serif;font-weight:600;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-festive-marathi";src:url("./fonts/vivaha-festive-marathi/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="vivaha-festive-marathi"] {font-family:"MR-vivaha-festive-marathi","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-heritage-serif";src:url("./fonts/vivaha-heritage-serif/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="vivaha-heritage-serif"] {font-family:"MR-vivaha-heritage-serif","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-antique-marathi";src:url("./fonts/vivaha-antique-marathi/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="vivaha-antique-marathi"] {font-family:"MR-vivaha-antique-marathi","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}
+@font-face {font-family:"MR-vivaha-classic-serif";src:url("./fonts/vivaha-classic-serif/font.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap;}
+[data-marathi-font="vivaha-classic-serif"] {font-family:"MR-vivaha-classic-serif","MR-notoserifdevanagari",serif;font-weight:400;font-synthesis:none;letter-spacing:normal;word-break:normal;overflow-wrap:normal;}

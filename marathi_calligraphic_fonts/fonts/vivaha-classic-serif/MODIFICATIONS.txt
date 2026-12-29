@@ -1,0 +1,1 @@
+Derived from sura under SIL OFL 1.1. Restored missing default Indic feature activation in Marathi language system, preserved localized Marathi forms and added 257 equivalent existing ligature rules for localized input glyphs. New family name: Vivaha Classic Serif. Eczar was instantiated at weight 600 where applicable. No new outlines; no endorsement implied.

@@ -1,0 +1,155 @@
+{
+  "testLanguage": "mr",
+  "testedStrings": 1126,
+  "method": "HarfBuzz shaping of exact WOFF2 faces decoded to TTF; no font fallback. No missing glyphs or standalone viramas in tested conjuncts. Not exhaustive for arbitrary strings or physical devices.",
+  "fonts": [
+    {
+      "number": 24,
+      "candidateId": "C02",
+      "name": "Khand",
+      "sha256": "5e635671d4d3b8fe2cfbb6bb32bde35da273d28a0dccbc2677b7709feac20325",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/khand"
+    },
+    {
+      "number": 25,
+      "candidateId": "C03",
+      "name": "Rajdhani",
+      "sha256": "80491795e3f79f998d2508bd2b86319be9922b433e460ba09b661ada56e0b176",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/rajdhani"
+    },
+    {
+      "number": 26,
+      "candidateId": "C08",
+      "name": "Vivaha Ink Marathi",
+      "sha256": "b7fa68be904d87df0915a535157e5a0554d719c07f34d88151fb0bd121fee8f5",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/amita"
+    },
+    {
+      "number": 27,
+      "candidateId": "C06",
+      "name": "Poppins",
+      "sha256": "6f1e53be1c16ebf8f486813c7bb14a1f6c508366a401f231a2d6443abc8c8628",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/poppins"
+    },
+    {
+      "number": 28,
+      "candidateId": "C12",
+      "name": "Adishila Dev",
+      "sha256": "3841a5481d428991b6662d199409129e1ea2b3c3d8de440b92ca4ad4b581097a",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://adishila.com/fonts/"
+    },
+    {
+      "number": 29,
+      "candidateId": "C11",
+      "name": "Adishila Dev Guru",
+      "sha256": "2be75bd9768acd511b317dfd6d12cf5058cc0e546a9f70103d6ec3a88009cd51",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://adishila.com/fonts/"
+    },
+    {
+      "number": 30,
+      "candidateId": "C26",
+      "name": "Vivaha Refined Marathi",
+      "sha256": "c9816cd097a58a6ef97ef8feadb8fa22d143f208d1a888f15bf66a02bd97d84b",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/rhodiumlibre"
+    },
+    {
+      "number": 31,
+      "candidateId": "C16",
+      "name": "Adishila Letterpress",
+      "sha256": "f848dc4b5ba229b4243f848ce2f4b5b1f6bbdc91e1a91ecdaa0278818ac0c487",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://adishila.com/fonts/"
+    },
+    {
+      "number": 32,
+      "candidateId": "C19",
+      "name": "Vivaha Dramatic Marathi",
+      "sha256": "a6c95fbcb08e5142734055a6ba1262575a5621f5e0978e7e1d2a29d436e99951",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/eczar"
+    },
+    {
+      "number": 33,
+      "candidateId": "C20",
+      "name": "Vivaha Festive Marathi",
+      "sha256": "26f1ca512ee395c6a2fd483e8acf5acaec8e43989e0ebe3bd3beb3952aa499ee",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/modak"
+    },
+    {
+      "number": 34,
+      "candidateId": "C22",
+      "name": "Vivaha Heritage Serif",
+      "sha256": "9e93eb42f4b73f493accc76e0cdc1d8bf5f5a85d5b1256822dce8317a1254832",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/vesperlibre"
+    },
+    {
+      "number": 35,
+      "candidateId": "C21",
+      "name": "Vivaha Antique Marathi",
+      "sha256": "b81e85f8d4386164c8189557b57afdff9f6d81a538e66eb1b47685ba21ab6da2",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/asar"
+    },
+    {
+      "number": 36,
+      "candidateId": "C25",
+      "name": "Vivaha Classic Serif",
+      "sha256": "5f9c82cdb4b73dfafd6eac493dccfcd2dbb306a1a4503cbd02468e2d6c8fe13f",
+      "passed": 1126,
+      "testedStrings": 1126,
+      "missingGlyphs": [],
+      "standaloneViramasInTestedConjuncts": [],
+      "source": "https://github.com/google/fonts/tree/main/ofl/sura"
+    }
+  ],
+  "excludedDuplicate": {
+    "candidateId": "C10",
+    "reason": "Shared Yatra One design lineage with original #12 Darpan"
+  },
+  "notIncluded": "All other candidates were not selected."
+}
